@@ -1071,14 +1071,20 @@ The dock button toggles docking and undocking. The close button uses <code class
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">header</span><span class="w"> </span><span class="nv">$leaf</span><span class="w"> </span><span class="o">-</span>buttons<span class="w"> </span>inherit<span class="w">      </span><span class="k">;</span><span class="c"># Use the manager's button selection again.</span>
 </pre></div>
 </div>
+<p>Add <code class="docutils literal notranslate"><span class="pre">add</span></code> to the button list to enable the pane placement menu, for example <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">configure</span> <span class="pre">-headeropts</span>
+<span class="pre">{-buttons</span> <span class="pre">{add</span> <span class="pre">lock</span> <span class="pre">dock</span> <span class="pre">close}}</span></code>. The menu offers each legal edge of the current pane, its enclosing groups
+and its tab root. Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
+empty leaf and sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutPaneAdded&gt;&gt;</span></code> to the manager with its new leaf ID in <code class="docutils literal notranslate"><span class="pre">%d</span></code>. Applications can
+populate <code class="docutils literal notranslate"><span class="pre">[$manager</span> <span class="pre">frame</span> <span class="pre">$leaf]</span></code> from this event. Floating headers and layouts without a permitted placement
+disable the button.</p>
 <p>An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
 drag-to-undock or an explicit undock command when constraints allow it. A visible button is disabled whenever
 its operation is prohibited. For example, <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> disables a cross configured to hide, while <code class="docutils literal notranslate"><span class="pre">-closeaction</span>
 <span class="pre">none</span></code> disables the cross regardless of constraints. Use <code class="docutils literal notranslate"><span class="pre">inherit</span></code> for <code class="docutils literal notranslate"><span class="pre">-buttons</span></code> or <code class="docutils literal notranslate"><span class="pre">-closeaction</span></code> to resume
 following its manager default. Overrides survive hide/show and undock/dock.</p>
-<p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code> accepts <code class="docutils literal notranslate"><span class="pre">dock</span></code>, <code class="docutils literal notranslate"><span class="pre">undock</span></code>, <code class="docutils literal notranslate"><span class="pre">delete</span></code>, <code class="docutils literal notranslate"><span class="pre">lock</span></code>, and <code class="docutils literal notranslate"><span class="pre">unlock</span></code> for pane headers, and
-<code class="docutils literal notranslate"><span class="pre">tabadd</span></code>, <code class="docutils literal notranslate"><span class="pre">tabclose</span></code>, and <code class="docutils literal notranslate"><span class="pre">tabclosedisabled</span></code> for the notebook. Values are existing
-Tk image names, not filenames or raw SVG data. PNG and SVG files/data can be loaded into Tk photo images first:</p>
+<p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code> accepts <code class="docutils literal notranslate"><span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">dock</span></code>, <code class="docutils literal notranslate"><span class="pre">undock</span></code>, <code class="docutils literal notranslate"><span class="pre">delete</span></code>, <code class="docutils literal notranslate"><span class="pre">lock</span></code>, and <code class="docutils literal notranslate"><span class="pre">unlock</span></code> for pane headers, and <code class="docutils literal notranslate"><span class="pre">tabadd</span></code>,
+<code class="docutils literal notranslate"><span class="pre">tabclose</span></code>, and <code class="docutils literal notranslate"><span class="pre">tabclosedisabled</span></code> for the notebook. Values are existing Tk image names, not filenames or raw
+SVG data. PNG and SVG files/data can be loaded into Tk photo images first:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>undockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>undock.png<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>dockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>dock.svg<span class="w"> </span><span class="o">-</span>format<span class="w"> </span>svg<span class="k">]</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>headeropts<span class="w"> </span><span class="k">{</span><span class="nv">-titlealign</span><span class="w"> </span>left<span class="k">}</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>undock<span class="w"> </span><span class="nv">$undockImage</span><span class="w"> </span>dock<span class="w"> </span><span class="nv">$dockImage</span><span class="k">]</span>
@@ -1494,108 +1500,114 @@ explicit per-instance overrides. No option instances are created.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">hover</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">add</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutAddImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutAddImage</span></code></p></td>
+<td><p>Empty</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dock</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutDockImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutDockImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">undock</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutUndockImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutUndockImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">delete</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutDeleteImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutDeleteImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">lock</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLockImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLockImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">unlock</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutUnlockImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutUnlockImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tabadd</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabAddImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabAddImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tabclose</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabCloseImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabCloseImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tabclosedisabled</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabCloseDisabledImage</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabCloseDisabledImage</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTooltips</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTooltips</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">800</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-height</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-height</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutHeight</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutHeight</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#909090</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#909090</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-activecolor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureActiveColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureActiveColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#448aff</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-borderwidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-padding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructurePadding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructurePadding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutSashPreviewColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutSashPreviewColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#606060</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutSashPreviewWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutSashPreviewWidth</span></code></p></td>
@@ -1951,7 +1963,7 @@ database; see the namespace resource reference.</p>
 <dd class="field-odd"><p>Readable, writable. Hull border width, delegated to the ttk frame.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary mapping dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk images. Empty values select built-in bitmaps and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Buttons and header height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
+<dd class="field-even"><p>Readable, writable. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk images. Empty values select built-in bitmaps and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Buttons and header height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-class</span></code><span class="colon">:</span></dt>
 <dd class="field-odd"><p>Readable. Read-only hull class override; empty when the default ttk class is used.</p>

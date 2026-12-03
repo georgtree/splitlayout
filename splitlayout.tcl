@@ -1146,15 +1146,22 @@ namespace eval ::splitlayout {
         $manager header $leaf -buttons inherit      ;# Use the manager's button selection again.
         ```
 
+        Add `add` to the button list to enable the pane placement menu, for example `$manager configure -headeropts
+        {-buttons {add lock dock close}}`. The menu offers each legal edge of the current pane, its enclosing groups
+        and its tab root. Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
+        empty leaf and sends `<<SplitlayoutPaneAdded>>` to the manager with its new leaf ID in `%d`. Applications can
+        populate `[$manager frame $leaf]` from this event. Floating headers and layouts without a permitted placement
+        disable the button.
+
         An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
         drag-to-undock or an explicit undock command when constraints allow it. A visible button is disabled whenever
         its operation is prohibited. For example, `-nohide` disables a cross configured to hide, while `-closeaction
         none` disables the cross regardless of constraints. Use `inherit` for `-buttons` or `-closeaction` to resume
         following its manager default. Overrides survive hide/show and undock/dock.
 
-        `-buttonimages` accepts `dock`, `undock`, `delete`, `lock`, and `unlock` for pane headers, and
-        `tabadd`, `tabclose`, and `tabclosedisabled` for the notebook. Values are existing
-        Tk image names, not filenames or raw SVG data. PNG and SVG files/data can be loaded into Tk photo images first:
+        `-buttonimages` accepts `add`, `dock`, `undock`, `delete`, `lock`, and `unlock` for pane headers, and `tabadd`,
+        `tabclose`, and `tabclosedisabled` for the notebook. Values are existing Tk image names, not filenames or raw
+        SVG data. PNG and SVG files/data can be loaded into Tk photo images first:
         ```tcl
         set undockImage [image create photo -file undock.png]
         set dockImage [image create photo -file dock.svg -format svg]
@@ -1384,6 +1391,7 @@ namespace eval ::splitlayout {
         | `-tabaddcommand`   |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`              |
         | `-tabrename`       |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`            |
         | `-tabclosebutton`  |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`           |
+        | `-buttonimages`    | `add`              | `splitlayoutAddImage`              | `SplitlayoutAddImage`              | Empty             |
         | `-buttonimages`    | `dock`             | `splitlayoutDockImage`             | `SplitlayoutDockImage`             | Empty             |
         | `-buttonimages`    | `undock`           | `splitlayoutUndockImage`           | `SplitlayoutUndockImage`           | Empty             |
         | `-buttonimages`    | `delete`           | `splitlayoutDeleteImage`           | `SplitlayoutDeleteImage`           | Empty             |
@@ -1694,6 +1702,7 @@ namespace eval ::splitlayout {
     }
     variable appearanceResources {
         buttonimages {
+            add {splitlayoutAddImage image {}}
             dock {splitlayoutDockImage image {}}
             undock {splitlayoutUndockImage image {}}
             delete {splitlayoutDeleteImage image {}}
@@ -1764,7 +1773,7 @@ proc ::splitlayout::CreationArguments {} {
         {-tabaddcommand= -help {Command prefix to invoke with the layout when adding a tab}}
         {-tabrename= -type boolean -help {Enable interactive tab renaming}}
         {-tabclosebutton= -enum {hover always none} -help {Visibility of notebook tab close buttons}}
-        {-buttonimages= -default {} -help {Application-owned images for dock, undock, delete, lock, unlock, tabadd,\
+        {-buttonimages= -default {} -help {Application-owned images for add, dock, undock, delete, lock, unlock, tabadd,\
                                                    tabclose and tabclosedisabled}}
         {-tooltips= -type boolean -help {Enable header and button tooltips when Tklib tooltip is available}}
         {-opaqueresize= -type boolean -help {Resize panes continuously while moving a sash}}
@@ -1837,11 +1846,11 @@ oo::configurable create ::splitlayout::splitlayout {
                     Notebook tab close cross visibility: hover (default), always, or none.
                 }
                 -buttonimages {
-                    Dictionary mapping dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk
-                    images. Empty values select built-in bitmaps and are the default. Updates merge atomically; an
-                    empty value restores one default. Supplied images are application-owned. Buttons and header height
-                    accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave
-                    existing overrides unchanged.
+                    Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled
+                    to Tk images. Empty values select built-in bitmaps and are the default. Updates merge atomically;
+                    an empty value restores one default. Supplied images are application-owned. Buttons and header
+                    height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries
+                    leave existing overrides unchanged.
                 }
                 -headeropts {
                     Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons and -closeaction.
@@ -3031,7 +3040,8 @@ oo::configurable create ::splitlayout::splitlayout {
             set action [expr {[dict exists $Floating $id] ? {dock} : {undock}}]
             set lockAction [expr {[my constraints $id -locked] ? {unlock} : {lock}}]
             set visible [dict get $header -buttons]
-            foreach button {lock dock close} kind [list $lockAction $action delete] name {lock toggle delete} {
+            foreach button {add lock dock close} kind [list add $lockAction $action delete]\
+                    name {add lock toggle delete} {
                 if {$button ni $visible} {
                     continue
                 }
@@ -5172,8 +5182,11 @@ oo::configurable create ::splitlayout::splitlayout {
                 dict set model $id [dict create type split parent [my parent $id] widget @split orient $orient\
                                             children [list $a $b]]
             }
-            insert {
+            add - insert {
                 lassign $args id side
+                if {$operation eq {add}} {
+                    my ValidatePlacement $model $id $side
+                }
                 set source [my ModelLeaf model {}]
                 my ModelAttach model $source $id $side
             }
@@ -5302,6 +5315,9 @@ oo::configurable create ::splitlayout::splitlayout {
         #  id - Leaf or floating token.
         #  action - dock, undock, delete, lock, or unlock.
         # Returns: Boolean. Unexpected implementation errors remain errors.
+        if {$action eq {add}} {
+            return [expr {[llength [my AddChoices $id 1]] != 0}]
+        }
         if {$action eq {none}} {return 0}
         if {$action in {lock unlock}} {
             return 1
@@ -5951,7 +5967,10 @@ oo::configurable create ::splitlayout::splitlayout {
         for {set y 0} {$y < 12} {incr y} {
             set bits 0
             for {set x 0} {$x < 12} {incr x} {
-                if {$kind eq {delete}} {
+                if {$kind eq {add}} {
+                    set on [expr {(($x == 5 || $x == 6) && $y >= 2 && $y <= 9) || (($y == 5 || $y == 6) && $x >= 2 &&\
+                                                                                           $x <= 9)}]
+                } elseif {$kind eq {delete}} {
                     set on [expr {($x>=2) && ($x<=9) && (($x==$y) || ($x==(11-$y)))}]
                 } elseif {$kind in {lock unlock}} {
                     # Image keys describe the action. The padlock depicts the current state: open for the
@@ -6003,12 +6022,12 @@ oo::configurable create ::splitlayout::splitlayout {
     method CheckButtons {buttons} {
         # Validate the public button names and return them in the header's display order.
         foreach button $buttons {
-            if {$button ni {lock dock close}} {
-                return -code error "unknown header button '$button': expected lock, dock or close"
+            if {$button ni {add lock dock close}} {
+                return -code error "unknown header button '$button': expected add, lock, dock or close"
             }
         }
         set result {}
-        foreach button {lock dock close} {
+        foreach button {add lock dock close} {
             if {$button in $buttons} {
                 lappend result $button
             }
@@ -6164,6 +6183,135 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return $sides
     }
+    method AddChoices {leaf {firstOnly 0}} {
+        # Return legal {target side} entries from the clicked leaf out to its tab root.
+        if {![dict exists $Nodes $leaf] || ([dict get $Nodes $leaf type] ne {leaf})} {
+            return
+        }
+        set choices {}
+        for {set target $leaf} {$target ne {}} {set target [my parent $target]} {
+            foreach side {left right top bottom} {
+                try {
+                    my ValidateOperation add $target $side
+                } trap {SPLITLAYOUT CONSTRAINT} {} {
+                    continue
+                }
+                lappend choices [list $target $side]
+                if {$firstOnly} {
+                    return $choices
+                }
+            }
+        }
+        return $choices
+    }
+    method PostAddMenu {leaf} {
+        set menu [my BuildAddMenu $leaf]
+        if {$menu eq {}} {
+            return
+        }
+        set button [winfo parent $menu]
+        tk_popup $menu [winfo rootx $button] [expr {[winfo rooty $button]+[winfo height $button]}]
+        # Native Windows popups return after dismissal. X11 unposts asynchronously.
+        if {[tk windowingsystem] eq {win32}} {
+            my ClearAddPreview $W.addMark$leaf
+        }
+    }
+    method BuildAddMenu {leaf} {
+        set choices [my AddChoices $leaf]
+        if {![llength $choices]} {
+            return
+        }
+        set button [my HeaderGrip $leaf].add
+        set menu $button.menu
+        set mark $W.addMark$leaf
+        destroy $menu
+        menu $menu -tearoff 0
+        set entries {}
+        set previous {}
+        foreach choice $choices {
+            lassign $choice target side
+            if {$target ne $previous} {
+                if {$previous ne {}} {
+                    $menu add separator
+                    lappend entries {}
+                }
+                if {$target eq $leaf} {
+                    set region {this pane}
+                } elseif {[my parent $target] eq {}} {
+                    set region {whole tab}
+                } else {
+                    lassign [my ModelStats $Nodes $target] count
+                    set region "group ($count panes)"
+                }
+                set previous $target
+            }
+            set label [dict get {left {Left of} right {Right of} top Above bottom Below} $side]
+            $menu add command -label "$label $region" -command [namespace code [list my AddAt $leaf $target $side]]
+            lappend entries $choice
+        }
+        bind $menu <<MenuSelect>> [namespace code [list my AddPreview $menu $mark $entries]]
+        bind $menu <Unmap> [list destroy $mark ${mark}Right ${mark}Top ${mark}Bottom]
+        bind $menu <Destroy> [bind $menu <Unmap>]
+        return $menu
+    }
+    method ClearAddPreview {mark} {
+        destroy $mark ${mark}Right ${mark}Top ${mark}Bottom
+    }
+    method AddPreview {menu mark entries} {
+        set index [$menu index active]
+        if {($index eq {none}) || ([lindex $entries $index] eq {})} {
+            my ClearAddPreview $mark
+            return
+        }
+        lassign [lindex $entries $index] target side
+        if {![dict exists $Nodes $target] || ![winfo ismapped [set pane [my widget $target]]]} {
+            my ClearAddPreview $mark
+            return
+        }
+        set x [expr {$side eq {right} ? 0.5 : 0.0}]
+        set y [expr {$side eq {bottom} ? 0.5 : 0.0}]
+        set w [expr {$side in {left right} ? 0.5 : 1.0}]
+        set h [expr {$side in {top bottom} ? 0.5 : 1.0}]
+        set t [dict get $Settings dockopts -linewidth]
+        # Four hull-child strips leave the existing content visible inside the proposed pane.
+        set right [expr {$x+$w}]
+        set bottom [expr {$y+$h}]
+        foreach strip [list [list {} $x $y nw 0 $h $t 0] [list Right $right $y ne 0 $h $t 0]\
+                               [list Top $x $y nw $w 0 0 $t] [list Bottom $x $bottom sw $w 0 0 $t]] {
+            lassign $strip suffix rx ry anchor rw rh width height
+            set path $mark$suffix
+            if {![winfo exists $path]} {
+                frame $path -background [dict get $Settings dockopts -color] -borderwidth 0 -takefocus 0
+            }
+            place $path -in $pane -bordermode outside -relx $rx -rely $ry -anchor $anchor -relwidth $rw -relheight $rh\
+                    -width $width -height $height
+            raise $path
+        }
+    }
+    method AddAt {leaf target side} {
+        # Permissions or topology may have changed while the menu was posted.
+        my ClearAddPreview $W.addMark$leaf
+        if {[list $target $side] ni [my AddChoices $leaf]} {
+            return
+        }
+        set page [my NodePage $target]
+        lassign [my Placement $Nodes $target $side] parent orient before wrap
+        my CancelDrag
+        my CaptureAll [list $page]
+        if {$wrap} {
+            lassign [my NewWrapper $target $orient] wrapper pw
+            my Detach [my widget $target] $parent
+        }
+        set new [my NewLeaf $parent]
+        if {$wrap} {
+            my WrapTarget $new $target $wrapper $pw $orient $before {0.5 0.5}
+        } else {
+            my InsertSibling $new $target $before
+        }
+        my Rebuild [list $page]
+        event generate $W <<SplitlayoutPaneAdded>> -data $new
+        return $new
+    }
     method GripAction {id action} {
         # Executes an explicit header action independently of the native close policy.
         #  id - Docked leaf or floating token.
@@ -6178,6 +6326,9 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my CancelDrag
         switch $action {
+            add {
+                my PostAddMenu $id
+            }
             lock -
             unlock {
                 if {[my constraints $id -locked]} {
@@ -6259,7 +6410,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set header [my HeaderSettings $frame]
         set leaf [my LeafSettings $frame]
         set visible [dict get $header -buttons]
-        foreach button {lock dock close} name {lock toggle delete} actions {{lock unlock} {dock undock} delete} {
+        foreach button {add lock dock close} name {add lock toggle delete} actions {add {lock unlock} {dock undock} delete} {
             if {$button ni $visible} {
                 continue
             }
@@ -6320,7 +6471,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {!$TooltipReady} {
             return
         }
-        foreach path [list $grip $grip.lock $grip.toggle $grip.delete] {
+        foreach path [list $grip $grip.add $grip.lock $grip.toggle $grip.delete] {
             ::tooltip::tooltip clear [regsub -all {[][?*\\]} $path {\\&}]
         }
     }
@@ -6420,6 +6571,9 @@ oo::configurable create ::splitlayout::splitlayout {
                                         {Drag to rearrange this pane or move it outside the layout to undock}}]
                 if {[my HandleDragAllowed $id]} {
                     ::tooltip::tooltip $grip $hint
+                }
+                if {[winfo exists $grip.add]} {
+                    ::tooltip::tooltip $grip.add {Add a pane}
                 }
                 if {[winfo exists $grip.lock]} {
                     ::tooltip::tooltip $grip.lock [my LockTooltip $id]
@@ -6584,7 +6738,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set settings [my HeaderSettings $frame]
         set widths {}
         set lockAction [expr {[my constraints $id -locked] ? {unlock} : {lock}}]
-        foreach button {lock dock close} name {lock toggle delete} kind [list $lockAction $action delete] {
+        foreach button {add lock dock close} name {add lock toggle delete} kind [list add $lockAction $action delete] {
             if {$button ni [dict get $settings -buttons]} {
                 if {[winfo exists $grip.$name]} {
                     destroy $grip.$name
