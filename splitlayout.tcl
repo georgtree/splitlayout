@@ -3753,8 +3753,6 @@ oo::configurable create ::splitlayout::splitlayout {
         set frame [my frame $id]
         set parent [my parent $id]
         my ValidateOperation undock $id
-        set top [winfo toplevel $frame]
-        set tags [my BindingSnapshot $frame]
         set width [expr {max(1,[winfo width $frame])}]
         set height [expr {max(1,[winfo height $frame])}]
         set geometry ${width}x${height}+[winfo rootx $frame]+[winfo rooty $frame]
@@ -3768,9 +3766,7 @@ oo::configurable create ::splitlayout::splitlayout {
         my Detach $frame $parent
         # Do not mutate the tree until the platform has accepted promotion and the window options.
         if {[catch {
-            wm manage $frame
-            wm title $frame [dict get $opts title]
-            wm geometry $frame $geometry
+            set token [my MakeFloating $frame $placement [dict get $opts title] $geometry [dict get $opts onclose]]
         } message options]} {
             if {[winfo exists $frame] && ([winfo toplevel $frame] eq $frame)} {
                 wm forget $frame
@@ -3778,10 +3774,8 @@ oo::configurable create ::splitlayout::splitlayout {
             my Rebuild [list $page]
             return -options $options $message
         }
-        set token [my RegisterFloating $frame $placement [dict get $opts onclose] $tags $top]
         my ReleaseLeaf $id $parent $page
-        wm deiconify $frame
-        raise $frame
+        my SetFloatingState $frame normal
         my RefreshNestedOwners $frame
         my Changed undock {} {} page $page leaf $id frame $frame token $token
         return $token
@@ -4178,21 +4172,8 @@ oo::configurable create ::splitlayout::splitlayout {
                 dict set Hidden $frame $placement
             } else {
                 set win [dict get $pane window]
-                set tags [my BindingSnapshot $frame]
-                set owner [winfo toplevel $frame]
-                wm manage $frame
-                wm title $frame [dict get $win title]
-                wm geometry $frame [dict get $win geometry]
-                my RegisterFloating $frame $placement [dict get $win onclose] $tags $owner
-                set windowState [dict get $win state]
-                if {$windowState in {normal zoomed}} {
-                    # A newly promoted labelframe can still lack its native wrapper until raised.
-                    wm deiconify $frame
-                    raise $frame
-                }
-                if {$windowState ne {normal}} {
-                    wm state $frame $windowState
-                }
+                my MakeFloating $frame $placement [dict get $win title] [dict get $win geometry] [dict get $win onclose]
+                my SetFloatingState $frame [dict get $win state]
             }
         }
         if {$Book ne {}} {
@@ -6329,21 +6310,45 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return {}
     }
-    method RegisterFloating {frame placement onclose tags top} {
-        # Installs bindings, close policy and header for a newly promoted content frame.
-        #  frame - Managed window.
+    method MakeFloating {frame placement title geometry onclose} {
+        # Promotes a content frame and registers it with the layout manager.
+        #  frame - Content frame detached from its geometry manager.
         #  placement - Saved docking position.
+        #  title - Native window title.
+        #  geometry - Tk window geometry.
         #  onclose - Native close policy.
-        #  tags - Bindtags captured before promotion.
-        #  top - Former toplevel.
         # Returns: New floating token.
+        set top [winfo toplevel $frame]
+        set tags [my BindingSnapshot $frame]
+        wm manage $frame
+        wm title $frame $title
+        wm geometry $frame $geometry
         set token ${W}#f[incr Serial]
         set changed [my RetargetBindings $tags $top $frame]
         dict set Floating $token [dict create frame $frame onclose $onclose bindings $changed placement $placement]
-        bindtags $frame [linsert [bindtags $frame] 1 ${Tag}Floating]
-        wm protocol $frame WM_DELETE_WINDOW [namespace code [list my FloatingClose $token]]
-        my SyncFloatingGrip $token
+        try {
+            bindtags $frame [linsert [bindtags $frame] 1 ${Tag}Floating]
+            wm protocol $frame WM_DELETE_WINDOW [namespace code [list my FloatingClose $token]]
+            my SyncFloatingGrip $token
+        } on error {message options} {
+            my UnmanageFloating $token $frame
+            dict unset Floating $token
+            return -options $options $message
+        }
         return $token
+    }
+    method SetFloatingState {frame state} {
+        # Applies the native window state after the floating frame has been registered.
+        #  frame - Promoted content frame.
+        #  state - Normal, zoomed, iconic or withdrawn.
+        if {$state in {normal zoomed}} {
+            # A newly promoted labelframe can still lack its native wrapper until raised.
+            wm deiconify $frame
+            raise $frame
+        }
+        if {$state ne {normal}} {
+            wm state $frame $state
+        }
     }
     method FloatingClose {id} {
         # Handles the native close button according to the floating record's close policy.
@@ -7090,9 +7095,11 @@ oo::configurable create ::splitlayout::splitlayout {
         set frame [my FloatingFrame $id]
         $frame configure -labelwidget {}
         destroy [dict get $Floating $id grip]
-        destroy [dict get $Floating $id reserve]
         dict unset Floating $id grip
-        dict unset Floating $id reserve
+        if {[dict exists $Floating $id reserve]} {
+            destroy [dict get $Floating $id reserve]
+            dict unset Floating $id reserve
+        }
     }
     method HeaderHeight {id grip} {
         # Computes header height with a full border, or only the bottom border when leaf outlines are enabled.

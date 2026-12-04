@@ -2064,6 +2064,23 @@ namespace eval ::sltest {
     }
 }
 
+test splitlayout-float-18.13 {a floating header failure restores the live pane and its bindings} -setup {
+    set m [::sltest::setup -draghandles true]
+    set leaf [$m root]
+    set frame [$m frame $leaf]
+    set text [::sltest::fill $m $leaf kept]
+    bindtags $text [linsert [bindtags $text] 1 Custom]
+    set tags [bindtags $text]
+    oo::objdefine $m {::oo::objdefine::method HeaderHeight {id grip} {
+        if {$id in [my floating]} {error {test header failure}}
+        next $id $grip
+    }}
+} -body {
+    set failed [catch {$m undock $leaf} message]
+    list $failed $message [$m floating] [expr {[$m frame $leaf] eq $frame}] [winfo toplevel $text] \
+            [expr {[bindtags $text] eq $tags}] [$text get 1.0 end-1c] [::sltest::check $m]
+} -cleanup {::sltest::cleanup} -result {1 {test header failure} {} 1 .sltest 1 kept 1}
+
 test splitlayout-floating-gestures-19.1 {outside preview is transient; release undocks retained content} -setup {
     lassign [::sltest::docksetup] m root a b
     set frame [$m frame $a]
