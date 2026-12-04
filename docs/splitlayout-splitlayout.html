@@ -108,7 +108,10 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#saving-and-restoring-a-layout">Saving and restoring a layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#bindings">Bindings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#bindings">Bindings</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#pane-context-menus">Pane context menus</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#inspecting-the-layout">Inspecting the layout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#classes">Classes</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout"><code class="docutils literal notranslate"><span class="pre">splitlayout</span></code></a><ul>
@@ -1876,7 +1879,7 @@ ordinary new panes should handle <code class="docutils literal notranslate"><spa
 </section>
 <section id="bindings">
 <span id="r-splitlayout-bindings"></span><span id="r-3a3asplitlayoutqzbindings"></span><h2>Bindings<a class="headerlink" href="#bindings" title="Link to this heading"></a></h2>
-<p>Bind to the manager widget. In both virtual events, <code class="docutils literal notranslate"><span class="pre">%W</span></code> is the manager and <code class="docutils literal notranslate"><span class="pre">%d</span></code> is one Tcl dictionary.
+<p>Bind to the manager widget. For the virtual events below, <code class="docutils literal notranslate"><span class="pre">%W</span></code> is the manager and <code class="docutils literal notranslate"><span class="pre">%d</span></code> is one Tcl dictionary.
 A successful layout edit sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> after the manager has updated its model. Commands and
 the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
 previews and unchanged selections or placements are silent.</p>
@@ -2041,6 +2044,52 @@ The proportions list follows child order. Sash motion and ordinary window resize
 <span class="nv">bind</span><span class="w"> </span><span class="nv">$manager</span><span class="w"> </span><span class="o">&lt;&lt;</span>SplitlayoutChanged<span class="o">&gt;&gt;</span><span class="w"> </span><span class="k">{</span><span class="nv">layoutChanged</span><span class="w"> </span><span class="o">%</span>W<span class="w"> </span><span class="o">%</span>d<span class="k">}</span>
 </pre></div>
 </div>
+<section id="pane-context-menus">
+<span id="r-splitlayout-pane-context-menus"></span><span id="r-3a3asplitlayoutqzpane20context20menus"></span><h3>Pane context menus<a class="headerlink" href="#pane-context-menus" title="Link to this heading"></a></h3>
+<p>A Tk <code class="docutils literal notranslate"><span class="pre">&lt;&lt;ContextMenu&gt;&gt;</span></code> gesture on a pane header or empty content frame sends
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutPaneContext&gt;&gt;</span></code> to the manager. Its <code class="docutils literal notranslate"><span class="pre">%d</span></code> dictionary contains these fields:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 50.0%" />
+<col style="width: 50.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Value</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>area</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">header</span></code> for the handle or its title, or <code class="docutils literal notranslate"><span class="pre">empty</span></code> for the empty content frame.</p></td>
+</tr>
+<tr class="row-odd"><td><p>id</p></td>
+<td><p>Current docked leaf ID or floating token.</p></td>
+</tr>
+<tr class="row-even"><td><p>frame</p></td>
+<td><p>Content frame pathname, stable across docking and undocking.</p></td>
+</tr>
+<tr class="row-odd"><td><p>rootx, rooty</p></td>
+<td><p>Screen coordinates suitable for <code class="docutils literal notranslate"><span class="pre">tk_popup</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A header works on populated panes too. Header buttons and application widgets handle their own gestures.
+Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place.
+Floating header widgets are excluded. An empty tab has no pane to receive the gesture.</p>
+<p>This example posts a menu whose command calls the application’s <code class="docutils literal notranslate"><span class="pre">addGraph</span></code> procedure:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>paneContext<span class="w"> </span><span class="k">{</span><span class="nv">manager</span><span class="w"> </span>context<span class="k">}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>menu<span class="w"> </span><span class="nv">$manager.paneMenu</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="k">{</span><span class="o">!</span><span class="k">[</span><span class="nv">winfo</span><span class="w"> </span>exists<span class="w"> </span><span class="nv">$menu</span><span class="k">]}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">        </span><span class="nv">menu</span><span class="w"> </span><span class="nv">$menu</span><span class="w"> </span><span class="o">-</span>tearoff<span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">}</span>
+<span class="w">    </span><span class="nv">$menu</span><span class="w"> </span><span class="nv">delete</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span>end
+<span class="w">    </span><span class="nv">$menu</span><span class="w"> </span><span class="nv">add</span><span class="w"> </span>command<span class="w"> </span><span class="o">-</span>label<span class="w"> </span><span class="s2">"Add graph"</span><span class="w"> </span><span class="o">-</span>command<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>addGraph<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$context</span><span class="w"> </span>frame<span class="k">]]</span>
+<span class="w">    </span><span class="nv">tk_popup</span><span class="w"> </span><span class="nv">$menu</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$context</span><span class="w"> </span>rootx<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$context</span><span class="w"> </span>rooty<span class="k">]</span>
+<span class="k">}</span>
+<span class="nv">bind</span><span class="w"> </span><span class="nv">$manager</span><span class="w"> </span><span class="o">&lt;&lt;</span>SplitlayoutPaneContext<span class="o">&gt;&gt;</span><span class="w"> </span><span class="k">{</span><span class="nv">paneContext</span><span class="w"> </span><span class="o">%</span>W<span class="w"> </span><span class="o">%</span>d<span class="k">}</span>
+</pre></div>
+</div>
+</section>
 </section>
 <section id="inspecting-the-layout">
 <span id="r-splitlayout-inspecting-the-layout"></span><span id="r-3a3asplitlayoutqzinspecting20the20layout"></span><h2>Inspecting the layout<a class="headerlink" href="#inspecting-the-layout" title="Link to this heading"></a></h2>

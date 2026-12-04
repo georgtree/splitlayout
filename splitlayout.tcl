@@ -1687,7 +1687,7 @@ namespace eval ::splitlayout {
         ordinary new panes should handle `restore` separately if the caller populates the frames itself.
 
         ## Bindings
-        Bind to the manager widget. In both virtual events, `%W` is the manager and `%d` is one Tcl dictionary.
+        Bind to the manager widget. For the virtual events below, `%W` is the manager and `%d` is one Tcl dictionary.
         A successful layout edit sends `<<SplitlayoutChanged>>` after the manager has updated its model. Commands and
         the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
         previews and unchanged selections or placements are silent.
@@ -1739,6 +1739,35 @@ namespace eval ::splitlayout {
             }
         }
         bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
+        ```
+
+        ### Pane context menus
+        A Tk `<<ContextMenu>>` gesture on a pane header or empty content frame sends
+        `<<SplitlayoutPaneContext>>` to the manager. Its `%d` dictionary contains these fields:
+
+        | Field        | Value                                                                         |
+        |--------------|-------------------------------------------------------------------------------|
+        | area         | `header` for the handle or its title, or `empty` for the empty content frame. |
+        | id           | Current docked leaf ID or floating token.                                     |
+        | frame        | Content frame pathname, stable across docking and undocking.                  |
+        | rootx, rooty | Screen coordinates suitable for `tk_popup`.                                   |
+
+        A header works on populated panes too. Header buttons and application widgets handle their own gestures.
+        Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place.
+        Floating header widgets are excluded. An empty tab has no pane to receive the gesture.
+
+        This example posts a menu whose command calls the application's `addGraph` procedure:
+        ```tcl
+        proc paneContext {manager context} {
+            set menu $manager.paneMenu
+            if {![winfo exists $menu]} {
+                menu $menu -tearoff 0
+            }
+            $menu delete 0 end
+            $menu add command -label "Add graph" -command [list addGraph [dict get $context frame]]
+            tk_popup $menu [dict get $context rootx] [dict get $context rooty]
+        }
+        bind $manager <<SplitlayoutPaneContext>> {paneContext %W %d}
         ```
 
         ## Inspecting the layout
@@ -4855,6 +4884,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  suffix - Unique serial for this frame.
         # Returns: Content frame path.
         set frame [::labelframe $W.content$suffix -class Frame -relief flat -borderwidth 0 -highlightthickness 0]
+        bind $frame <<ContextMenu>> [namespace code [list my EmptyPaneContext $frame %W %X %Y]]
         bind $frame <Map> [namespace code [list my ContentMapped $frame]]
         bind $frame <Destroy> [namespace code [list my ContentTitleDestroyed $frame %W]]
         return $frame
@@ -6806,6 +6836,45 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return
     }
+    method PaneContext {id area x y} {
+        # Sends a context-menu request to the manager for a docked or floating pane.
+        #  id - Current leaf ID or floating token.
+        #  area - Header or empty content area.
+        #  x - Screen x coordinate.
+        #  y - Screen y coordinate.
+        event generate $W <<SplitlayoutPaneContext>> -data [dict create id $id frame [my frame $id] area $area rootx\
+                                                                    $x rooty $y]
+    }
+    method EmptyPaneContext {frame target x y} {
+        # Reports a gesture on the background of an unpopulated content frame.
+        #  frame - Content frame owning the binding.
+        #  target - Widget receiving the original gesture.
+        #  x - Screen x coordinate.
+        #  y - Screen y coordinate.
+        if {$target ne $frame} {
+            # A floating frame also serves as the toplevel bindtag for its descendants.
+            return
+        }
+        set id [my node $frame]
+        set decorations {}
+        if {$id eq {}} {
+            dict for {token data} $Floating {
+                if {[dict get $data frame] eq $frame} {
+                    set id $token
+                    set decorations [list [dict getdef $data grip {}] [dict getdef $data reserve {}]]
+                    break
+                }
+            }
+            if {$id eq {}} {return}
+        }
+        foreach widget [concat [winfo children $frame] [pack slaves $frame] [grid slaves $frame]\
+                                [place slaves $frame]] {
+            if {$widget ni $decorations} {
+                return
+            }
+        }
+        my PaneContext $id empty $x $y
+    }
     method MakeGrip {grip id} {
         # Creates a rectangular drag header and its configured action buttons.
         #  grip - New canvas pathname.
@@ -6818,6 +6887,7 @@ oo::configurable create ::splitlayout::splitlayout {
         canvas $grip -width 84 -height $height -borderwidth [dict get $header -borderwidth]\
                 -relief [dict get $header -relief] -highlightthickness 0 -takefocus 0 -cursor {}
         dict set Headers $grip $id
+        bind $grip <<ContextMenu>> [namespace code [list my PaneContext $id header %X %Y]]
         bind $grip <Configure> [namespace code [list my DrawGrip $grip]]
         bind $grip <<ThemeChanged>> [namespace code [list my RefreshHeaders [list $grip]]]
         bind $grip <ButtonPress-1> [namespace code [list my DockPress $id %X %Y]]
@@ -7417,7 +7487,7 @@ oo::configurable create ::splitlayout::splitlayout {
             ::frame $clip -borderwidth 0 -highlightthickness 0 -takefocus 0 -cursor {}
             ::frame $clip.edge -highlightthickness 0 -takefocus 0 -cursor {}
             foreach path [list $clip $clip.edge] {
-                foreach event {<ButtonPress-1> <B1-Motion> <ButtonRelease-1>} {
+                foreach event {<ButtonPress-1> <B1-Motion> <ButtonRelease-1> <<ContextMenu>>} {
                     bind $path $event [bind $grip $event]
                 }
             }

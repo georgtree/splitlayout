@@ -1717,7 +1717,7 @@ pages maps saved page paths to restored page paths (including the hull in plain 
 ordinary new panes should handle restore separately if the caller populates the frames itself\&.
 .SH BINDINGS
 .PP
-Bind to the manager widget\&. In both virtual events, %W is the manager and %d is one Tcl dictionary\&.
+Bind to the manager widget\&. For the virtual events below, %W is the manager and %d is one Tcl dictionary\&.
 A successful layout edit sends <<SplitlayoutChanged>> after the manager has updated its model\&. Commands and
 the corresponding header, menu, keyboard and drag actions use the same notification\&. Queries, rejected edits,
 previews and unchanged selections or placements are silent\&.
@@ -1804,6 +1804,44 @@ proc layoutChanged {manager change} {
     }
 }
 bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
+.fi
+.RE
+.SS "PANE CONTEXT MENUS"
+.PP
+A Tk <<ContextMenu>> gesture on a pane header or empty content frame sends
+<<SplitlayoutPaneContext>> to the manager\&. Its %d dictionary contains these fields:
+.PP
+.RS 4n
+.nf
+┌──────────────┬───────────────────────────────────────────────────────────────────────────┐
+│ Field        │ Value                                                                     │
+├──────────────┼───────────────────────────────────────────────────────────────────────────┤
+│ area         │ header for the handle or its title, or empty for the empty content frame\&. │
+│ id           │ Current docked leaf ID or floating token\&.                                 │
+│ frame        │ Content frame pathname, stable across docking and undocking\&.              │
+│ rootx, rooty │ Screen coordinates suitable for tk_popup\&.                                 │
+└──────────────┴───────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+A header works on populated panes too\&. Header buttons and application widgets handle their own gestures\&.
+Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place\&.
+Floating header widgets are excluded\&. An empty tab has no pane to receive the gesture\&.
+.PP
+This example posts a menu whose command calls the application's addGraph procedure:
+.PP
+.RS 4n
+.nf
+proc paneContext {manager context} {
+    set menu $manager\&.paneMenu
+    if {![winfo exists $menu]} {
+        menu $menu -tearoff 0
+    }
+    $menu delete 0 end
+    $menu add command -label "Add graph" -command [list addGraph [dict get $context frame]]
+    tk_popup $menu [dict get $context rootx] [dict get $context rooty]
+}
+bind $manager <<SplitlayoutPaneContext>> {paneContext %W %d}
 .fi
 .RE
 .SH "INSPECTING THE LAYOUT"

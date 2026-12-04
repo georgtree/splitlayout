@@ -6803,6 +6803,65 @@ test splitlayout-snapshot-54.6 {restoring a withdrawn floating pane keeps it wit
     list [wm state $restored] [winfo ismapped $restored]
 } -cleanup {::sltest::cleanup} -result {withdrawn 0}
 
+namespace eval ::sltest {
+    proc watchContext {manager} {
+        variable contexts {}
+        bind $manager <<SplitlayoutPaneContext>> {lappend ::sltest::contexts [list %W %d]}
+    }
+    proc checkContext {manager target id frame area} {
+        variable contexts
+        set contexts {}
+        event generate $target <<ContextMenu>> -rootx 123 -rooty 87
+        if {$area eq {}} {return [expr {![llength $contexts]}]}
+        if {[llength $contexts] != 1} {return 0}
+        lassign [lindex $contexts 0] receiver data
+        return [expr {$receiver eq $manager && [dict get $data id] eq $id && [dict get $data frame] eq $frame &&
+                      [dict get $data area] eq $area && [dict get $data rootx] == 123 && [dict get $data rooty] == 87}]
+    }
+}
+
+test splitlayout-panecontext-55.1 {header and empty background identify the pane while application content owns its clicks} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set f [$m frame $id]
+    set g [::sltest::grip $m $id]
+    ::sltest::watchContext $m
+} -body {
+    set result [list [::sltest::checkContext $m $f $id $f empty]]
+    pack [ttk::label $f.data -text data]
+    update idletasks
+    foreach {target area} [list $g header $g.add {} $f.data {} $f {}] {
+        lappend result [::sltest::checkContext $m $target $id $f $area]
+    }
+    destroy $f.data
+    place [ttk::label $m.external] -in $f
+    lappend result [::sltest::checkContext $m $f $id $f {}]
+    destroy $m.external
+    lappend result [::sltest::checkContext $m $f $id $f empty]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1 1}
+
+test splitlayout-panecontext-55.2 {floating decorations, descendant bindtags and current ID after redocking} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set f [$m frame $id]
+    set token [$m undock $id]
+    ::sltest::settle $f
+    set g [::sltest::floatgrip $m $token]
+    ::sltest::watchContext $m
+} -body {
+    set result {}
+    foreach {target area} [list $f empty $g header $g.add {}] {
+        lappend result [::sltest::checkContext $m $target $token $f $area]
+    }
+    pack [ttk::label $f.data]
+    update idletasks
+    lappend result [::sltest::checkContext $m $f.data $token $f {}] [::sltest::checkContext $m $f $token $f {}]
+    destroy $f.data
+    set leaf [$m dock $token]
+    ::sltest::settle $f
+    lappend result [::sltest::checkContext $m $f $leaf $f empty]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors
