@@ -198,7 +198,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [expr {{configure} ni [info class methods ::splitlayout::splitlayout]}]\
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
-} -cleanup {::sltest::cleanup} -result {1 1 {-borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeropts -height -leafopts\
+} -cleanup {::sltest::cleanup} -result {1 1 {-borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
 -lockbuttonmode -opaqueresize -padding -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
 -tabaddbutton -tabaddcommand -tabclosebutton -tabrename -takefocus -tooltips -width} 800 1 1 {}}
 
@@ -6806,7 +6806,7 @@ test splitlayout-snapshot-54.6 {restoring a withdrawn floating pane keeps it wit
 namespace eval ::sltest {
     proc watchContext {manager} {
         variable contexts {}
-        bind $manager <<SplitlayoutPaneContext>> {lappend ::sltest::contexts [list %W %d]}
+        bind $manager <<SplitlayoutPaneClick>> {lappend ::sltest::contexts [list %W %d]}
     }
     proc checkContext {manager target id frame area} {
         variable contexts
@@ -6816,11 +6816,11 @@ namespace eval ::sltest {
         if {[llength $contexts] != 1} {return 0}
         lassign [lindex $contexts 0] receiver data
         return [expr {$receiver eq $manager && [dict get $data id] eq $id && [dict get $data frame] eq $frame &&
-                      [dict get $data area] eq $area && [dict get $data rootx] == 123 && [dict get $data rooty] == 87}]
+                      [dict get $data gesture] eq {context} && [dict get $data area] eq $area && [dict get $data rootx] == 123 && [dict get $data rooty] == 87}]
     }
 }
 
-test splitlayout-panecontext-55.1 {header and empty background identify the pane while application content owns its clicks} -setup {
+test splitlayout-paneclick-55.1 {header and empty background identify the pane while application content owns its clicks} -setup {
     set m [::sltest::setup -draghandles true]
     set id [$m root]
     set f [$m frame $id]
@@ -6840,7 +6840,7 @@ test splitlayout-panecontext-55.1 {header and empty background identify the pane
     lappend result [::sltest::checkContext $m $f $id $f empty]
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1 1}
 
-test splitlayout-panecontext-55.2 {floating decorations, descendant bindtags and current ID after redocking} -setup {
+test splitlayout-paneclick-55.2 {floating decorations, descendant bindtags and current ID after redocking} -setup {
     set m [::sltest::setup -draghandles true]
     set id [$m root]
     set f [$m frame $id]
@@ -6861,6 +6861,103 @@ test splitlayout-panecontext-55.2 {floating decorations, descendant bindtags and
     ::sltest::settle $f
     lappend result [::sltest::checkContext $m $f $leaf $f empty]
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1}
+
+test splitlayout-paneclick-55.3 {primary release on content and a movement-locked header; drags and bare releases are silent} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set f [$m frame $id]
+    set g [::sltest::grip $m $id]
+    ::sltest::watchContext $m
+} -body {
+    foreach target [list $f $g] {
+        set p [::sltest::point $target 0.15 0.5]
+        foreach event {<ButtonPress-1> <ButtonRelease-1>} {::sltest::dockevent $target $event $p}
+    }
+    $m constraints $id -nomove true -noundock true
+    foreach event {<ButtonPress-1> <ButtonRelease-1>} {::sltest::dockevent $g $event $p}
+    ::sltest::dockevent $g <ButtonPress-1> $p
+    ::sltest::dockevent $g <B1-Motion> [list [expr {[lindex $p 0]+30}] [lindex $p 1]]
+    ::sltest::dockevent $g <B1-Motion> $p
+    ::sltest::dockevent $g <ButtonRelease-1> $p
+    ::sltest::dockevent $f <ButtonRelease-1> [::sltest::point $f]
+    lmap item $::sltest::contexts {
+        set data [lindex $item 1]
+        list [dict get $data gesture] [dict get $data button] [dict get $data area] [expr {[dict get $data frame] eq $f}]
+    }
+} -cleanup {::sltest::cleanup} -result {{primary 1 empty 1} {primary 1 header 1} {primary 1 header 1}}
+
+test splitlayout-paneclick-55.4 {the context gesture reports its physical Tk button when available} -setup {
+    set m [::sltest::setup]
+    set f [$m frame [$m root]]
+    ::sltest::watchContext $m
+} -body {
+    set mapping [event info <<ContextMenu>>]
+    set button {}
+    foreach sequence $mapping {
+        if {[regexp {^<Button(?:Press)?-([0-9]+)>$} $sequence -> button]} {break}
+    }
+    if {$button eq {}} {
+        event generate $f <<ContextMenu>>
+    } else {
+        event generate $f <Button-$button>
+    }
+    set data [lindex $::sltest::contexts 0 1]
+    list [dict get $data gesture] [expr {[dict get $data button] eq $button}]
+} -cleanup {::sltest::cleanup} -result {context 1}
+
+test splitlayout-headeraction-56.1 {pre-action veto, normal dispatch, replacement, and disabled buttons} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set f [$m frame $id]
+    set g [::sltest::grip $m $id]
+    set ::sltest::actions {}
+    set ::sltest::allow 0
+    bind $m <<SplitlayoutHeaderAction>> {lappend ::sltest::actions [list after %W %d]}
+    $m configure -headeractioncommand [list apply {{manager data} {
+        lappend ::sltest::actions [list before $manager $data]
+        return $::sltest::allow
+    }}]
+} -body {
+    $g.lock invoke
+    set result [list [$m constraints $id -locked]]
+    set ::sltest::allow 1
+    $g.lock invoke
+    $g.toggle invoke
+    $g.lock invoke
+    $m header $id -closeaction hide
+    $m configure -headeractioncommand [list apply {{manager data} {
+        lappend ::sltest::actions [list replace $manager $data]
+        $manager hide [dict get $data id]
+        return false
+    }}]
+    $g.delete invoke
+    lappend result [expr {[$m hidden] eq [list $f]}]
+    foreach item $::sltest::actions {
+        lassign $item phase manager data
+        lappend result [list $phase [dict get $data button] [dict get $data action] \
+                [expr {$manager eq $m && [dict get $data frame] eq $f && [dict get $data id] eq $id}]]
+    }
+    set result
+} -cleanup {::sltest::cleanup} -result {0 1 {before lock lock 1} {before lock lock 1} {after lock lock 1} {before lock unlock 1} {after lock unlock 1} {replace close hide 1}}
+
+test splitlayout-headeraction-56.2 {invalid callback result or error aborts; veto remains safe after pane removal} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set g [::sltest::grip $m $id]
+    set ::sltest::posted 0
+    bind $m <<SplitlayoutHeaderAction>> {incr ::sltest::posted}
+} -body {
+    set result {}
+    foreach script {{return neither} {error rejected}} {
+        $m configure -headeractioncommand [list apply [list {manager data} $script]]
+        lappend result [catch {$g.lock invoke} msg] $msg [$m constraints $id -locked]
+    }
+    $m configure -headeractioncommand [list apply {{manager data} {
+        $manager remove [dict get $data id]
+        return true
+    }}]
+    lappend result [catch {$g.delete invoke}] $::sltest::posted
+} -cleanup {::sltest::cleanup} -result {1 {-headeractioncommand must return a boolean} 0 1 rejected 0 0 0}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

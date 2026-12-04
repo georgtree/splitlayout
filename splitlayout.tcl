@@ -1368,51 +1368,52 @@ namespace eval ::splitlayout {
         set docking [.layout configure -dockopts]
         ```
 
-        | Property           | Key                | Resource name                      | Resource class                     | Default           |
-        |--------------------|--------------------|------------------------------------|------------------------------------|-------------------|
-        | `-dockopts`        | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `#448aff`         |
-        | `-dockopts`        | `-linewidth`       | `splitlayoutDockLineWidth`         | `SplitlayoutDockLineWidth`         | `3`               |
-        | `-dockopts`        | `-edgewidth`       | `splitlayoutDockEdgeWidth`         | `SplitlayoutDockEdgeWidth`         | `24`              |
-        | `-dockopts`        | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`              |
-        | `-dockopts`        | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`               |
-        | `-headeropts`      | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`          |
-        | `-headeropts`      | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`           |
-        | `-headeropts`      | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`            |
-        | `-headeropts`      | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`               |
-        | `-headeropts`      | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
-        | `-headeropts`      | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`              |
-        | `-headeropts`      | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`         |
-        | `-leafopts`        | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`               |
-        | `-leafopts`        | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`               |
-        | `-leafopts`        | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`           |
-        | `-opaqueresize`    |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`            |
-        | `-sashpreview`     |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`          |
-        | `-draghandles`     |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`           |
-        | `-showstructure`   |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`           |
-        | `-lockbuttonmode`  |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`             |
-        | `-tabaddbutton`    |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`            |
-        | `-tabaddcommand`   |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`              |
-        | `-tabrename`       |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`            |
-        | `-tabclosebutton`  |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`           |
-        | `-buttonimages`    | `add`              | `splitlayoutAddImage`              | `SplitlayoutAddImage`              | Empty             |
-        | `-buttonimages`    | `dock`             | `splitlayoutDockImage`             | `SplitlayoutDockImage`             | Empty             |
-        | `-buttonimages`    | `undock`           | `splitlayoutUndockImage`           | `SplitlayoutUndockImage`           | Empty             |
-        | `-buttonimages`    | `delete`           | `splitlayoutDeleteImage`           | `SplitlayoutDeleteImage`           | Empty             |
-        | `-buttonimages`    | `lock`             | `splitlayoutLockImage`             | `SplitlayoutLockImage`             | Empty             |
-        | `-buttonimages`    | `unlock`           | `splitlayoutUnlockImage`           | `SplitlayoutUnlockImage`           | Empty             |
-        | `-buttonimages`    | `tabadd`           | `splitlayoutTabAddImage`           | `SplitlayoutTabAddImage`           | Empty             |
-        | `-buttonimages`    | `tabclose`         | `splitlayoutTabCloseImage`         | `SplitlayoutTabCloseImage`         | Empty             |
-        | `-buttonimages`    | `tabclosedisabled` | `splitlayoutTabCloseDisabledImage` | `SplitlayoutTabCloseDisabledImage` | Empty             |
-        | `-tooltips`        |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`            |
-        | `-width`           |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`             |
-        | `-height`          |                    | `splitlayoutHeight`                | `SplitlayoutHeight`                | `600`             |
-        | `-leafopts`        | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `#909090`         |
-        | `-structureopts`   | `-color`           | `splitlayoutStructureColor`        | `SplitlayoutStructureColor`        | `#909090`         |
-        | `-structureopts`   | `-activecolor`     | `splitlayoutStructureActiveColor`  | `SplitlayoutStructureActiveColor`  | `#448aff`         |
-        | `-structureopts`   | `-borderwidth`     | `splitlayoutStructureBorderWidth`  | `SplitlayoutStructureBorderWidth`  | `1`               |
-        | `-structureopts`   | `-padding`         | `splitlayoutStructurePadding`      | `SplitlayoutStructurePadding`      | `2`               |
-        | `-sashpreviewopts` | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`         |
-        | `-sashpreviewopts` | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`               |
+        | Property               | Key                | Resource name                      | Resource class                     | Default               |
+        |------------------------|--------------------|------------------------------------|------------------------------------|-----------------------|
+        | `-dockopts`            | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `#448aff`             |
+        | `-dockopts`            | `-linewidth`       | `splitlayoutDockLineWidth`         | `SplitlayoutDockLineWidth`         | `3`                   |
+        | `-dockopts`            | `-edgewidth`       | `splitlayoutDockEdgeWidth`         | `SplitlayoutDockEdgeWidth`         | `24`                  |
+        | `-dockopts`            | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`                  |
+        | `-dockopts`            | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`                   |
+        | `-headeropts`          | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`              |
+        | `-headeropts`          | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`               |
+        | `-headeropts`          | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`                |
+        | `-headeropts`          | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`                   |
+        | `-headeropts`          | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
+        | `-headeropts`          | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`                  |
+        | `-headeropts`          | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`             |
+        | `-leafopts`            | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`                   |
+        | `-leafopts`            | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
+        | `-leafopts`            | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`               |
+        | `-opaqueresize`        |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
+        | `-sashpreview`         |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
+        | `-draghandles`         |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`               |
+        | `-showstructure`       |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
+        | `-lockbuttonmode`      |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
+        | `-tabaddbutton`        |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`                |
+        | `-headeractioncommand` |                    | `splitlayoutHeaderActionCommand`   | `SplitlayoutHeaderActionCommand`   | `{}`                  |
+        | `-tabaddcommand`       |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`                  |
+        | `-tabrename`           |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`                |
+        | `-tabclosebutton`      |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`               |
+        | `-buttonimages`        | `add`              | `splitlayoutAddImage`              | `SplitlayoutAddImage`              | Empty                 |
+        | `-buttonimages`        | `dock`             | `splitlayoutDockImage`             | `SplitlayoutDockImage`             | Empty                 |
+        | `-buttonimages`        | `undock`           | `splitlayoutUndockImage`           | `SplitlayoutUndockImage`           | Empty                 |
+        | `-buttonimages`        | `delete`           | `splitlayoutDeleteImage`           | `SplitlayoutDeleteImage`           | Empty                 |
+        | `-buttonimages`        | `lock`             | `splitlayoutLockImage`             | `SplitlayoutLockImage`             | Empty                 |
+        | `-buttonimages`        | `unlock`           | `splitlayoutUnlockImage`           | `SplitlayoutUnlockImage`           | Empty                 |
+        | `-buttonimages`        | `tabadd`           | `splitlayoutTabAddImage`           | `SplitlayoutTabAddImage`           | Empty                 |
+        | `-buttonimages`        | `tabclose`         | `splitlayoutTabCloseImage`         | `SplitlayoutTabCloseImage`         | Empty                 |
+        | `-buttonimages`        | `tabclosedisabled` | `splitlayoutTabCloseDisabledImage` | `SplitlayoutTabCloseDisabledImage` | Empty                 |
+        | `-tooltips`            |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`                |
+        | `-width`               |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`                 |
+        | `-height`              |                    | `splitlayoutHeight`                | `SplitlayoutHeight`                | `600`                 |
+        | `-leafopts`            | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `#909090`             |
+        | `-structureopts`       | `-color`           | `splitlayoutStructureColor`        | `SplitlayoutStructureColor`        | `#909090`             |
+        | `-structureopts`       | `-activecolor`     | `splitlayoutStructureActiveColor`  | `SplitlayoutStructureActiveColor`  | `#448aff`             |
+        | `-structureopts`       | `-borderwidth`     | `splitlayoutStructureBorderWidth`  | `SplitlayoutStructureBorderWidth`  | `1`                   |
+        | `-structureopts`       | `-padding`         | `splitlayoutStructurePadding`      | `SplitlayoutStructurePadding`      | `2`                   |
+        | `-sashpreviewopts`     | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
+        | `-sashpreviewopts`     | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
 
         The database is queried against the layout hull once during construction. Standard Tk name/class patterns and
         priorities apply; for example, `*editor.layout.splitlayoutDockColor` scopes a resource to a layout below
@@ -1741,24 +1742,33 @@ namespace eval ::splitlayout {
         bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
         ```
 
-        ### Pane context menus
-        A Tk `<<ContextMenu>>` gesture on a pane header or empty content frame sends
-        `<<SplitlayoutPaneContext>>` to the manager. Its `%d` dictionary contains these fields:
+        ### Pane clicks and header actions
+        A completed primary click or a Tk `<<ContextMenu>>` gesture on a pane header or empty content frame sends
+        `<<SplitlayoutPaneClick>>` to the manager. Its `%d` dictionary contains these fields:
 
-        | Field        | Value                                                                         |
-        |--------------|-------------------------------------------------------------------------------|
-        | area         | `header` for the handle or its title, or `empty` for the empty content frame. |
-        | id           | Current docked leaf ID or floating token.                                     |
-        | frame        | Content frame pathname, stable across docking and undocking.                  |
-        | rootx, rooty | Screen coordinates suitable for `tk_popup`.                                   |
+        | Field        | Value                                                                                              |
+        |--------------|----------------------------------------------------------------------------------------------------|
+        | gesture      | `primary` or `context`.                                                                            |
+        | button       | Tk mouse button number (1 for primary). Empty if a virtual context gesture has no physical button. |
+        | area         | `header` for the handle or its title, or `empty` for the empty content frame.                      |
+        | id           | Current docked leaf ID or floating token.                                                          |
+        | frame        | Content frame pathname, stable across docking and undocking.                                       |
+        | rootx, rooty | Screen coordinates suitable for `tk_popup`.                                                        |
 
         A header works on populated panes too. Header buttons and application widgets handle their own gestures.
         Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place.
         Floating header widgets are excluded. An empty tab has no pane to receive the gesture.
 
+        Primary clicks fire on release in the same area. Crossing the drag threshold or cancelling a gesture
+        suppresses the click. A movement-locked header remains clickable. When migrating an existing context-menu
+        binding to `<<SplitlayoutPaneClick>>`, filter on `gesture` to open the menu only for context gestures.
+
         This example posts a menu whose command calls the application's `addGraph` procedure:
         ```tcl
-        proc paneContext {manager context} {
+        proc paneClick {manager context} {
+            if {[dict get $context gesture] ne {context}} {
+                return
+            }
             set menu $manager.paneMenu
             if {![winfo exists $menu]} {
                 menu $menu -tearoff 0
@@ -1767,7 +1777,28 @@ namespace eval ::splitlayout {
             $menu add command -label "Add graph" -command [list addGraph [dict get $context frame]]
             tk_popup $menu [dict get $context rootx] [dict get $context rooty]
         }
-        bind $manager <<SplitlayoutPaneContext>> {paneContext %W %d}
+        bind $manager <<SplitlayoutPaneClick>> {paneClick %W %d}
+        ```
+
+        An enabled header button sends `<<SplitlayoutHeaderAction>>` to the manager after its built-in action runs.
+        Mouse and keyboard invocation use the same path. Its dictionary contains `id` and `frame` captured before the
+        action, plus `button` (add, lock, dock or close) and `action` (addmenu, lock, unlock, dock, undock, hide or
+        destroy). After destruction the frame pathname is useful as an application lookup key. Opening the Add menu
+        reports addmenu. Choosing a placement reports a separate layout change with operation add.
+
+        Configure `-headeractioncommand` with a command prefix to decide whether an enabled header button proceeds.
+        The callback receives the manager and the same dictionary before the action. Return true to allow the default,
+        or false to cancel it. To replace the action, perform your own operation and return false. A callback error
+        aborts the default and propagates to the invoking command. Cancelled or replaced actions produce no
+        `<<SplitlayoutHeaderAction>>`. Direct layout commands and native window close policies work independently.
+
+        ```tcl
+        proc confirmClose {manager action} {
+            if {[dict get $action action] ne "destroy"} {return 1}
+            return [expr {[tk_messageBox -parent [dict get $action frame] -type okcancel\
+                                   -message "Discard this pane?"] eq "ok"}]
+        }
+        $manager configure -headeractioncommand confirmClose
         ```
 
         ## Inspecting the layout
@@ -1821,6 +1852,7 @@ namespace eval ::splitlayout {
         showstructure {splitlayoutShowStructure false}
         lockbuttonmode {splitlayoutLockButtonMode all}
         tabaddbutton {splitlayoutTabAddButton true}
+        headeractioncommand {splitlayoutHeaderActionCommand {}}
         tabaddcommand {splitlayoutTabAddCommand {}}
         tabrename {splitlayoutTabRename true}
         tabclosebutton {splitlayoutTabCloseButton hover}
@@ -1902,6 +1934,8 @@ proc ::splitlayout::CreationArguments {} {
         {-lockbuttonmode= -enum {all outer}\
                 -help {Lock all edges or only edges touching the immediate parent split boundary}}
         {-tabaddbutton= -type boolean -help {Show the notebook add button}}
+        {-headeractioncommand= -help {Command prefix receiving the layout and header action dictionary; return a\
+                                              boolean to allow the action}}
         {-tabaddcommand= -help {Command prefix to invoke with the layout when adding a tab}}
         {-tabrename= -type boolean -help {Enable interactive tab renaming}}
         {-tabclosebutton= -enum {hover always none} -help {Visibility of notebook tab close buttons}}
@@ -1922,10 +1956,10 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
-            TabAddCommand TabAddDefault TabAddIdle TabOrder TabCloseButton TabCloseImages TabCloseSpecs DirtyTabClose\
-            Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock Structure Borders Settings\
-            Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers LeafOptions HeaderOptions\
-            HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
+            HeaderActionCommand PanePress TabAddCommand TabAddDefault TabAddIdle TabOrder TabCloseButton TabCloseImages\
+            TabCloseSpecs DirtyTabClose Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock\
+            Structure Borders Settings Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers\
+            LeafOptions HeaderOptions HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
     classmethod _ruffClassHook {} {
         # Supplies class and property documentation to Ruff.
         #
@@ -1966,6 +2000,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -tabaddbutton {
                     Show the notebook add button; default true.
+                }
+                -headeractioncommand {
+                    Command prefix called before an enabled header button acts. See [Bindings].
                 }
                 -tabaddcommand {
                     Override the built-in add action with a command prefix receiving the layout pathname.
@@ -2104,6 +2141,12 @@ oo::configurable create ::splitlayout::splitlayout {
             my SyncTabClose
             my ScheduleTabAdd
         }
+    }
+    property headeractioncommand -get {
+        return $HeaderActionCommand
+    } -set {
+        llength $value
+        set HeaderActionCommand $value
     }
     property tabaddcommand -get {
         return $TabAddCommand
@@ -2302,6 +2345,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -draghandles boolean - Enable rectangular docking headers on all leaves; default false.
         #  -lockbuttonmode mode - Lock-button side policy all or outer; default all.
         #  -tabaddbutton boolean - Show the notebook add button; default true.
+        #  -headeractioncommand prefix - Pre-action callback for pane header buttons.
         #  -tabaddcommand prefix - Override the built-in tab creation action.
         #  -tabrename boolean - Enable interactive editing of tab titles; default true.
         #  -tabclosebutton mode - Show the notebook tab close cross on hover, always, or never (none).
@@ -2323,11 +2367,11 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary?
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
-        # ?-tabaddbutton boolean? ?-tabaddcommand prefix?
-        foreach var {HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers HeaderOptions\
-                             LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected TabAddIdle\
-                             TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag Dock Borders\
-                             Panels Pending Nodes} {
+        # ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?
+        foreach var {PanePress HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
+                             HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected\
+                             TabAddIdle TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag\
+                             Dock Borders Panels Pending Nodes} {
             set $var {}
         }
         set TooltipReady 0
@@ -4884,7 +4928,11 @@ oo::configurable create ::splitlayout::splitlayout {
         #  suffix - Unique serial for this frame.
         # Returns: Content frame path.
         set frame [::labelframe $W.content$suffix -class Frame -relief flat -borderwidth 0 -highlightthickness 0]
-        bind $frame <<ContextMenu>> [namespace code [list my EmptyPaneContext $frame %W %X %Y]]
+        bind $frame <<ContextMenu>> [namespace code [list my EmptyPaneClick $frame %W context %b %X %Y]]
+        bind $frame <ButtonPress-1> [namespace code [list my EmptyPaneClick $frame %W press 1 %X %Y]]
+        bind $frame <B1-Motion> [namespace code [list my EmptyPaneClick $frame %W motion 1 %X %Y]]
+        bind $frame <Escape> [namespace code {set PanePress {}}]
+        bind $frame <ButtonRelease-1> [namespace code [list my EmptyPaneClick $frame %W release 1 %X %Y]]
         bind $frame <Map> [namespace code [list my ContentMapped $frame]]
         bind $frame <Destroy> [namespace code [list my ContentTitleDestroyed $frame %W]]
         return $frame
@@ -6836,24 +6884,48 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return
     }
-    method PaneContext {id area x y} {
-        # Sends a context-menu request to the manager for a docked or floating pane.
-        #  id - Current leaf ID or floating token.
-        #  area - Header or empty content area.
-        #  x - Screen x coordinate.
-        #  y - Screen y coordinate.
-        event generate $W <<SplitlayoutPaneContext>> -data [dict create id $id frame [my frame $id] area $area rootx\
-                                                                    $x rooty $y]
+    method PaneClick {id area gesture button x y} {
+        # Reports a completed gesture with pane identity and screen coordinates.
+        if {![string is integer -strict $button] || $button <= 0} {set button {}}
+        event generate $W <<SplitlayoutPaneClick>> -data [dict create id $id frame [my frame $id] area $area \
+                gesture $gesture button $button rootx $x rooty $y]
     }
-    method EmptyPaneContext {frame target x y} {
-        # Reports a gesture on the background of an unpopulated content frame.
-        #  frame - Content frame owning the binding.
-        #  target - Widget receiving the original gesture.
-        #  x - Screen x coordinate.
-        #  y - Screen y coordinate.
+    method TrackPanePress {x y} {
+        # Disarm once the pointer crosses the drag threshold, even if it comes back.
+        if {$PanePress eq {}} {return}
+        lassign $PanePress id area surface sx sy
+        set distance [expr {max(abs($x-$sx),abs($y-$sy))}]
+        if {$distance > 0 && $distance >= [dict get $Settings dockopts -threshold]} {set PanePress {}}
+    }
+    method TakePanePress {x y} {
+        # Consume the press if release hits the original surface or its decorative header edge.
+        my TrackPanePress $x $y
+        set press $PanePress
+        set PanePress {}
+        if {$press eq {}} {return}
+        lassign $press id area surface
+        set hit [winfo containing -displayof $W $x $y]
+        if {$hit eq $surface || ($area eq {header} && $hit in [list $surface.separator $surface.separator.edge])} {
+            return $press
+        }
+    }
+    method EmptyPaneClick {frame target phase button x y} {
+        # Track only direct gestures on unpopulated content; floating children share the frame's toplevel bindtag.
         if {$target ne $frame} {
-            # A floating frame also serves as the toplevel bindtag for its descendants.
             return
+        }
+        switch $phase {
+            motion {
+                my TrackPanePress $x $y
+                return
+            }
+            release {
+                set press [my TakePanePress $x $y]
+                if {($press eq {}) || ([lindex $press 2] ne $frame)} {
+                    return
+                }
+            }
+            default {set PanePress {}}
         }
         set id [my node $frame]
         set decorations {}
@@ -6873,7 +6945,13 @@ oo::configurable create ::splitlayout::splitlayout {
                 return
             }
         }
-        my PaneContext $id empty $x $y
+        if {$phase eq {press}} {
+            set PanePress [list $id empty $frame $x $y]
+        } elseif {$phase eq {context}} {
+            my PaneClick $id empty context $button $x $y
+        } elseif {$id eq [lindex $press 0]} {
+            my PaneClick $id empty primary 1 $x $y
+        }
     }
     method MakeGrip {grip id} {
         # Creates a rectangular drag header and its configured action buttons.
@@ -6887,7 +6965,7 @@ oo::configurable create ::splitlayout::splitlayout {
         canvas $grip -width 84 -height $height -borderwidth [dict get $header -borderwidth]\
                 -relief [dict get $header -relief] -highlightthickness 0 -takefocus 0 -cursor {}
         dict set Headers $grip $id
-        bind $grip <<ContextMenu>> [namespace code [list my PaneContext $id header %X %Y]]
+        bind $grip <<ContextMenu>> [namespace code [list my PaneClick $id header context %b %X %Y]]
         bind $grip <Configure> [namespace code [list my DrawGrip $grip]]
         bind $grip <<ThemeChanged>> [namespace code [list my RefreshHeaders [list $grip]]]
         bind $grip <ButtonPress-1> [namespace code [list my DockPress $id %X %Y]]
@@ -7097,21 +7175,52 @@ oo::configurable create ::splitlayout::splitlayout {
         my Changed add $new {} page $page target $target side $side
         return $new
     }
-    method GripAction {id action} {
-        # Executes an explicit header action independently of the native close policy.
-        #  id - Docked leaf or floating token.
-        #  action - dock, undock, delete, lock, or unlock.
-        #
-        # Returns: Nothing. The cross follows the content close action and honors node constraints.
-        if {$action eq {delete}} {
-            set action [dict get [my HeaderSettings [my frame $id]] -closeaction]
+    method HeaderActionName {id button} {
+        # Resolves the visible button to its current action before invoking application code.
+        switch $button {
+            add {
+                return addmenu
+            }
+            lock {
+                return [expr {[my constraints $id -locked] ? {unlock} : {lock}}]
+            }
+            dock {
+                return [expr {[dict exists $Floating $id] ? {dock} : {undock}}]
+            }
+            close {
+                return [dict get [my HeaderSettings [my frame $id]] -closeaction]
+            }
         }
-        if {![my ActionAllowed $id $action]} {
+    }
+    method GripAction {id button} {
+        # Dispatches an enabled header button through the optional pre-action callback.
+        #  id - Docked leaf or floating token.
+        #  button - Add, lock, dock or close button.
+        set action [my HeaderActionName $id $button]
+        set policy [expr {$action eq {addmenu} ? {add} : $action}]
+        if {![my ActionAllowed $id $policy]} {
             return
+        }
+        set frame [my frame $id]
+        set data [dict create id $id frame $frame button $button action $action]
+        if {[llength $HeaderActionCommand]} {
+            set allow [uplevel #0 [list {*}$HeaderActionCommand $W $data]]
+            if {![string is boolean -strict $allow]} {
+                return -code error {-headeractioncommand must return a boolean}
+            }
+            if {!$allow || $Closing || ![winfo exists $frame]} {
+                return
+            }
+            # A modal confirmation can process other edits before returning.
+            if {[catch {my frame $id} current] || ($current ne $frame) || ([my HeaderGrip $id] eq {}) ||\
+                        ($button ni [dict get [my HeaderSettings $frame] -buttons]) ||\
+                        ($action ne [my HeaderActionName $id $button]) || ![my ActionAllowed $id $policy]} {
+                return
+            }
         }
         my CancelDrag
         switch $action {
-            add {
+            addmenu {
                 my PostAddMenu $id
             }
             lock -
@@ -7134,6 +7243,9 @@ oo::configurable create ::splitlayout::splitlayout {
             destroy {
                 my remove $id
             }
+        }
+        if {!$Closing} {
+            event generate $W <<SplitlayoutHeaderAction>> -data $data
         }
         return
     }
@@ -7537,7 +7649,7 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             if {![winfo exists $grip.$name]} {
                 ttk::button $grip.$name -width 0 -padding 1 -takefocus 1 -cursor arrow\
-                        -command [namespace code [list my GripAction $id $kind]]
+                        -command [namespace code [list my GripAction $id $button]]
             }
             set operation [expr {$kind eq {delete} ? [dict get $settings -closeaction] : $kind}]
             $grip.$name state [expr {[my ActionAllowed $id $operation] ? {!disabled} : {disabled}}]
@@ -7824,12 +7936,14 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns: Tcl break completion for an accepted press; nothing otherwise.
         my SyncOwner
         if {!$Handles || (![dict exists $Panels $id] && ![dict exists $Floating $id grip]) ||\
-                    ([grab current $W] ne {}) || ![my HandleDragAllowed $id]} {
+                    ([grab current $W] ne {})} {
             return
         }
         my CancelDrag
+        set grip [my HeaderGrip $id]
+        set PanePress [list $id header $grip $x $y]
+        if {![my HandleDragAllowed $id]} {return}
         set floating [expr {[dict exists $Floating $id] || [dict exists $Hidden $id]}]
-        set grip [expr {$floating ? [dict get $Floating $id grip] : [dict get $Panels $id grip]}]
         my ClearHeaderTips $grip
         set previous [focus]
         set state [dict create source $id grip $grip start [list $x $y] active 0 focus $previous target {} overlays {}\
@@ -8115,6 +8229,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # The dockopts threshold distinguishes clicks from drags. No layout changes happen here.
         # Returns: Tcl break completion during a gesture; nothing otherwise.
+        my TrackPanePress $x $y
         if {$Dock eq {}} {
             return
         }
@@ -8217,13 +8332,19 @@ oo::configurable create ::splitlayout::splitlayout {
         #  x - Release screen x coordinate.
         #  y - Release screen y coordinate.
         #
-        # An unactivated press does nothing. Floating releases without a docking destination retain the new position.
+        # A click on the original grip reports a primary pane click. Floating releases without a docking destination
+        # retain the new position.
         # Returns: Tcl break completion during a gesture; nothing otherwise.
+        set press [my TakePanePress $x $y]
         if {$Dock eq {}} {
+            if {$press ne {} && [lindex $press 1] eq {header}} {
+                my PaneClick [lindex $press 0] header primary 1 $x $y
+            }
             return
         }
         set source [dict get $Dock source]
         set target {}
+        if {[grab current $W] ne [dict get $Dock receiver] || [dict get $Dock active]} {set press {}}
         if {[dict get $Dock active] && ([grab current $W] eq [dict get $Dock receiver])} {
             set target [my DockTarget $x $y]
         }
@@ -8232,7 +8353,9 @@ oo::configurable create ::splitlayout::splitlayout {
             dict unset Dock floatingGeometry
         }
         my CancelDock
-        if {$target ne {}} {
+        if {$press ne {}} {
+            my PaneClick $source header primary 1 $x $y
+        } elseif {$target ne {}} {
             if {[dict get $target op] eq {undock}} {
                 my undock $source -geometry [format %dx%d%+d%+d [winfo width [my frame $source]]\
                                                      [winfo height [my frame $source]] $x $y]
@@ -8255,6 +8378,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Cancels an armed or active content drag without changing the layout.
         #
         # Returns: Tcl break completion when cancelled; nothing otherwise.
+        set PanePress {}
         if {$Dock eq {}} {
             return
         }
@@ -8267,6 +8391,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # Safe during partial construction, widget destruction, and repeated cleanup. No drop is committed.
         # Returns: Nothing.
+        set PanePress {}
         if {![info exists Dock] || ($Dock eq {})} {
             return
         }
