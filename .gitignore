@@ -9,6 +9,7 @@ pkgIndex.tcl
 configure~
 *.pdf
 /docs/_sources
+/docs/_images
 /docs/sphinx
 /docs/.doctrees
 /docs/*.bak
@@ -23,11 +24,8 @@ configure~
 /*.ps
 /*.eps
 /docs/examples/*.tcl
+/docs/examples/*.tcl
 /dist
-# Private toolbar fallback copied into the build directory.
-/argparse.tcl
-/argparse-LICENSE.txt
-/argparse-README.txt
-
+*.patch
 /_ci/
 /win/build/

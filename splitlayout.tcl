@@ -1642,8 +1642,51 @@ namespace eval ::splitlayout {
         a plain, rootless manager. Use `addleaf` to populate it directly, or `addtab title` to start a new
         notebook.
 
-        ## Bindings
+        ## Saving and restoring a layout
+        `snapshot` returns a versioned Tcl dictionary for the entire manager. It stores page order and selection,
+        node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
+        explicit per-frame header and leaf settings. Each hidden or floating pane retains its return page, sibling
+        anchors and share. Floating windows also retain their title, geometry, native state and close policy.
 
+        `restore` accepts a manager created with `-empty` or one that still has its unused constructor leaf. It
+        creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame pathnames**,
+        including hidden and floating content. The caller can restore its own widgets and data using this mapping.
+        Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide style,
+        callbacks and application images come from the destination manager. The window manager applies saved native
+        geometry and state according to the destination desktop's capabilities.
+
+        ```tcl
+        set channel [open layout.dict w]
+        try {
+            fconfigure $channel -encoding utf-8 -translation lf
+            puts -nonewline $channel [$layout snapshot]
+        } finally {
+            close $channel
+        }
+
+        set channel [open layout.dict r]
+        try {
+            fconfigure $channel -encoding utf-8 -translation lf
+            set description [read $channel]
+        } finally {
+            close $channel
+        }
+        set restored [::splitlayout::splitlayout .restored -empty]
+        set frames [$restored restore $description]
+        # plotDescriptions is application data keyed by the original frame pathname.
+        dict for {oldFrame plotSpec} $plotDescriptions {
+            createPlotView [dict get $frames $oldFrame] $plotSpec
+        }
+        ```
+
+        Version 1 uses an ordered `pages` list and dictionaries named `nodes` and `panes`. Each pane is `docked`,
+        `hidden` or `floating`. The `selected` field is the saved page path, or empty in plain mode. Treat the
+        description as data when reading it. After validation and construction, the manager emits one
+        `<<SplitlayoutChanged>>` event with operation `restore`. Its `frames` dictionary is the return value, and
+        `pages` maps saved page paths to restored page paths (including the hull in plain mode). Bindings that populate
+        ordinary new panes should handle `restore` separately if the caller populates the frames itself.
+
+        ## Bindings
         Bind to the manager widget. In both virtual events, `%W` is the manager and `%d` is one Tcl dictionary.
         A successful layout edit sends `<<SplitlayoutChanged>>` after the manager has updated its model. Commands and
         the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
@@ -1655,27 +1698,28 @@ namespace eval ::splitlayout {
         for removing entries from application state. Both lists can be empty. Temporary return slots created when a
         root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.
 
-       | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
-       |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-       | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
-       | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
-       | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
-       | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
-       | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
-       | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
-       | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
-       | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
-       | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
-       | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
-       | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
-       | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-       | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
-       | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-       | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
-       | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
-       | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
-       | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
-       | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
+        | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
+        |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+        | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
+        | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
+        | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
+        | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+        | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
+        | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
+        | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
+        | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
+        | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
+        | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
+        | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
+        | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
+        | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
+        | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
+        | Restore a saved layout | Changed | restore | frames, pages | Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any. |
+        | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
 
         In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`.
         `page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
@@ -2401,11 +2445,9 @@ oo::configurable create ::splitlayout::splitlayout {
         set removed {}
         if {$first} {
             my CaptureAll
-            set Book [ttk::notebook $W.notebook]
-            pack $Book -fill both -expand 1
-            my BindNotebook
+            my NewNotebook
         }
-        set page [ttk::frame $Book.page[incr Serial]]
+        set page [my NewPage $title]
         if {$first} {
             set removed [my AdoptPlainLayout $page $empty]
         } else {
@@ -2418,10 +2460,6 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             dict set Roots $page $root
         }
-        bindtags $page [linsert [bindtags $page] 0 ${Tag}TabDrag]
-        bind $page <Map> [namespace code {my ScheduleTabAdd}]
-        pack propagate $page 0
-        $Book add $page -text $title
         if {$first} {
             my Rebuild
             my SyncTabClose
@@ -2828,6 +2866,121 @@ oo::configurable create ::splitlayout::splitlayout {
             return [my PageOfRoot $id]
         }
         return [my panedwindow $parent]
+    }
+    method snapshot {args} {
+        # Saves all pages and detached panes as a versioned Tcl dictionary.
+        #
+        # Returns: Layout data keyed by logical node IDs and saved content frame paths.
+        argparse -pfirst -help {Save the layout, including hidden and floating panes} {}
+        my CaptureAll
+        set pages {}
+        set tabs [my tabs]
+        foreach page [expr {$Book eq {} ? [list $W] : $tabs}] {
+            set record [dict create page $page root [dict get $Roots $page] empty [dict exists $AllowEmptyPages $page]]
+            if {$Book ne {}} {
+                dict set record title [$Book tab $page -text]
+            }
+            lappend pages $record
+        }
+        set nodes {}
+        set panes {}
+        dict for {id node} $Nodes {
+            set record [dict remove $node widget parent]
+            if {[dict get $record type] eq {leaf}} {
+                set frame [dict get $node widget]
+                dict set record frame $frame
+                dict set panes $frame [dict create state docked]
+            }
+            dict set nodes $id $record
+        }
+        dict for {frame placement} $Hidden {
+            dict set panes $frame [dict create state hidden placement $placement]
+        }
+        dict for {token data} $Floating {
+            set frame [dict get $data frame]
+            dict set panes $frame [dict create state floating placement [dict get $data placement]\
+                                           window [dict remove [my floating $token] id frame]]
+        }
+        dict for {frame record} $panes {
+            foreach {key table} [list header $HeaderOptions leaf $LeafOptions minimum $Minimums rules $ContentRules] {
+                if {[dict exists $table $frame]} {
+                    dict set panes $frame $key [dict get $table $frame]
+                }
+            }
+        }
+        set initial [expr {[info exists InitialLeaf] ? $InitialLeaf : {}}]
+        if {![dict exists $Nodes $initial] || [my type $initial] ne {leaf}} {
+            set initial {}
+        }
+        set vacancies {}
+        foreach id [dict values $Roots] {
+            if {($id ne {}) && [my UnusedVacancy $id]} {
+                lappend vacancies $id
+            }
+        }
+        return [dict create version 1 serial $Serial pages $pages selected [my selecttab] nodes $nodes panes $panes\
+                        rules $NodeRules vacancies $vacancies initial $initial]
+    }
+    method restore {args} {
+        # Restores a snapshot into an empty manager or one with its unused constructor leaf.
+        #  description - Dictionary returned by snapshot.
+        #
+        # Returns: Dictionary mapping every saved frame path to its new, empty content frame.
+        # Synopsis: description
+        argparse -pfirst -help {Restore saved layout data and return the content frame mapping} {
+            {description -help {Versioned layout dictionary}}
+        }
+        set root [dict getdef $Roots $W {}]
+        if {($Book ne {}) || [dict size $Hidden] || [dict size $Floating] ||\
+                    (($root ne {}) && (![info exists InitialLeaf] || ![my InitialLeafUnused $root]))} {
+            return -code error {restore requires a fresh or empty layout}
+        }
+        set parents [my CheckSnapshot $description]
+        # Keep the old frame and decorations alive until all new Tk resources have been accepted.
+        set oldChildren [winfo children $W]
+        set oldSerial $Serial
+        set saved {}
+        foreach var {Nodes Roots AllowEmptyPages InitialLeaf Book Hidden Floating Vacancies HeaderOptions LeafOptions
+                     Minimums ContentRules NodeRules Panels Borders Headers DirtyHeaders DirtyTabClose LastSelected} {
+            if {[info exists $var]} {
+                dict set saved $var [set $var]
+            }
+            set $var {}
+        }
+        try {
+            set Serial [expr {max($Serial,[dict get $description serial])}]
+            set frames [my InstallSnapshot $description $parents pageMap]
+        } on error {message options} {
+            dict for {id timer} $Pending {
+                after cancel $timer
+            }
+            set Pending {}
+            foreach child [winfo children $W] {
+                if {$child ni $oldChildren} {
+                    destroy $child
+                }
+            }
+            dict for {var value} $saved {set $var $value}
+            set Serial $oldSerial
+            my Rebuild
+            return -options $options $message
+        }
+        set removed {}
+        if {$root ne {}} {
+            set removed [list [dict get $saved Nodes $root widget]]
+            destroy {*}$removed
+            if {[dict exists $saved Panels $root]} {
+                destroy [dict get $saved Panels $root pane]
+            }
+        }
+        set added {}
+        dict for {id node} $Nodes {
+            if {([dict get $node type] eq {leaf}) && ![my UnusedVacancy $id]} {
+                lappend added $id
+            }
+        }
+        my Changed restore $added $removed frames $frames pages $pageMap
+        return $frames
     }
     method tree {args} {
         # Returns a recursive snapshot of the logical layout hierarchy.
@@ -3625,13 +3778,7 @@ oo::configurable create ::splitlayout::splitlayout {
             my Rebuild [list $page]
             return -options $options $message
         }
-        set token ${W}#f[incr Serial]
-        set changed [my RetargetBindings $tags $top $frame]
-        dict set Floating $token [dict create frame $frame onclose [dict get $opts onclose] bindings $changed\
-                                          placement $placement]
-        bindtags $frame [linsert [bindtags $frame] 1 ${Tag}Floating]
-        wm protocol $frame WM_DELETE_WINDOW [namespace code [list my FloatingClose $token]]
-        my SyncFloatingGrip $token
+        set token [my RegisterFloating $frame $placement [dict get $opts onclose] $tags $top]
         my ReleaseLeaf $id $parent $page
         wm deiconify $frame
         raise $frame
@@ -3835,6 +3982,229 @@ oo::configurable create ::splitlayout::splitlayout {
         return $source
     }
 
+    ### Layout serialization
+    method CheckSavedId {id serial} {
+        # Checks an allocated logical ID, including expired IDs used as docking anchors.
+        #  id - Saved node ID.
+        #  serial - Highest allocated serial number.
+        if {![regexp {^n([1-9][0-9]*)$} $id -> number] || $number > $serial} {
+            error "invalid saved node ID '$id'"
+        }
+    }
+    method CheckSavedRules {rules content} {
+        # Validates sparse node or frame constraints without changing the live model.
+        #  rules - Explicit constraint values.
+        #  content - True for rules that follow a frame.
+        dict for {key value} $rules {
+            if {$content && $key eq {-lockedside}} {
+                foreach side $value {
+                    if {$side ni {left right top bottom}} {error "invalid saved lock side '$side'"}
+                }
+            } elseif {$key in {-nodestroy -noresize} || ($content && $key in {-nomove -nohide -noundock -locked})} {
+                if {![string is boolean -strict $value]} {error "invalid saved boolean for $key"}
+            } elseif {!$content && $key in {-minleaves -maxleaves -maxdepth}} {
+                set min [expr {$key eq {-minleaves} ? 0 : -1}]
+                if {![string is entier -strict $value] || $value < $min || $value > 2147483647} {
+                    error "invalid saved limit for $key"
+                }
+            } else {
+                error "unexpected saved constraint '$key'"
+            }
+        }
+    }
+    method CheckSnapshot {data} {
+        # Validates the version, complete forest, frame ownership, placements and settings before allocation.
+        #  data - Serialized layout dictionary.
+        # Returns: Logical parent of each reachable node.
+        if {[dict get $data version] ne {1}} {error {unsupported splitlayout snapshot version}}
+        set serial [dict get $data serial]
+        if {![string is entier -strict $serial] || $serial < 0} {error {invalid snapshot serial}}
+        set nodes [dict get $data nodes]
+        set panes [dict get $data panes]
+        set pages {}
+        set todo {}
+        set selected [dict get $data selected]
+        foreach record [dict get $data pages] {
+            set page [dict get $record page]
+            set root [dict get $record root]
+            set empty [dict get $record empty]
+            if {$page eq {} || [dict exists $pages $page] || ![string is boolean -strict $empty] ||
+                (!$empty && $root eq {})} {error {invalid snapshot page}}
+            if {$selected ne {}} {dict get $record title}
+            dict set pages $page $root
+            if {$root ne {}} {lappend todo [list $root {}]}
+        }
+        if {$selected eq {} ? [dict size $pages] != 1 : ![dict exists $pages $selected]} {
+            error {invalid snapshot page selection}
+        }
+        set parents {}
+        set docked {}
+        while {[llength $todo]} {
+            lassign [lpop todo end] id parent
+            my CheckSavedId $id $serial
+            if {[dict exists $parents $id]} {error "duplicate or cyclic saved node '$id'"}
+            dict set parents $id $parent
+            set node [dict get $nodes $id]
+            switch -- [dict get $node type] {
+                leaf {
+                    set frame [dict get $node frame]
+                    if {[dict exists $docked $frame] || [dict get $panes $frame state] ne {docked}} {
+                        error "invalid docked frame '$frame'"
+                    }
+                    dict set docked $frame 1
+                }
+                split {
+                    set children [dict get $node children]
+                    if {[llength $children] < 2 || [dict get $node orient] ni {horizontal vertical}} {
+                        error "invalid saved split '$id'"
+                    }
+                    my Normalize [dict get $node proportions] [llength $children]
+                    foreach child $children {lappend todo [list $child $id]}
+                }
+                default {error "invalid type for node '$id'"}
+            }
+        }
+        if {[dict size $parents] != [dict size $nodes]} {error {unreachable snapshot nodes}}
+        set initial [dict get $data initial]
+        if {$initial ne {} && ($selected ne {} || $initial ni [dict values $pages] ||
+                               [dict get $nodes $initial type] ne {leaf})} {error {invalid initial node}}
+        foreach id [dict get $data vacancies] {
+            if {$id ni [dict values $pages] || $id eq {} || [dict get $nodes $id type] ne {leaf}} {error "invalid saved vacancy '$id'"}
+        }
+        set rules [dict get $data rules]
+        dict for {id options} $rules {
+            if {![dict exists $nodes $id]} {error "unknown constraint node '$id'"}
+            my CheckSavedRules $options 0
+        }
+        my ValidateLimits $nodes $rules {}
+        dict for {frame pane} $panes {
+            if {$frame eq {}} {error {missing saved frame path}}
+            foreach group {header leaf} {
+                dict for {key value} [dict getdef $pane $group {}] {
+                    if {$group ne {header} || $key ne {-title}} {my AppearanceValue ${group}opts $key $value}
+                }
+            }
+            my CheckSavedRules [dict getdef $pane rules {}] 1
+            if {[dict exists $pane minimum]} {
+                set size [dict get $pane minimum]
+                if {[llength $size] != 2} {error {invalid saved minimum size}}
+                foreach n $size {
+                    if {![string is entier -strict $n] || $n < 0 || $n > 2147483647} {error {invalid saved minimum size}}
+                }
+            }
+            set state [dict get $pane state]
+            if {$state eq {docked} && [dict exists $docked $frame]} {continue}
+            if {$state ni {floating hidden}} {error "invalid state for saved frame '$frame'"}
+            set placement [dict get $pane placement]
+            set parent [dict get $placement parent]
+            set anchors [dict get $placement anchors]
+            if {![dict exists $pages [dict get $placement page]]} {error {unknown docking page}}
+            if {$parent ne {}} {
+                my CheckSavedId $parent $serial
+                set grand [dict get $placement grandparent]
+                if {$grand ne {}} {my CheckSavedId $grand $serial}
+                my Normalize [dict get $placement division] 2
+            } elseif {[llength $anchors] || [dict exists $placement division]} {
+                error {root placement cannot have sibling anchors or a division}
+            }
+            foreach anchor $anchors {
+                lassign $anchor id side
+                my CheckSavedId $id $serial
+                if {[llength $anchor] != 2 || $side ni {left right top bottom}} {error {invalid docking anchor}}
+            }
+            if {$state eq {floating}} {
+                set win [dict get $pane window]
+                dict get $win title
+                if {[dict get $win onclose] ni {dock destroy} || [dict get $win state] ni {normal iconic withdrawn zoomed} ||
+                    ![regexp {^[0-9]+x[0-9]+[+-]-?[0-9]+[+-]-?[0-9]+$} [dict get $win geometry]]} {
+                    error {invalid floating window description}
+                }
+            }
+        }
+        return $parents
+    }
+    method InstallSnapshot {data parents pageMapVar} {
+        # Constructs widgets using local paths and rewrites saved page and frame references.
+        #  data - Validated snapshot.
+        #  parents - Parent node IDs derived from the page trees.
+        #  pageMapVar - Output mapping from saved to new page paths.
+        # Returns: Saved frame to new frame dictionary.
+        upvar 1 $pageMapVar pageMap
+        set pageMap {}
+        set selected [dict get $data selected]
+        if {$selected ne {}} {my NewNotebook}
+        foreach record [dict get $data pages] {
+            set page $W
+            if {$Book ne {}} {set page [my NewPage [dict get $record title]]}
+            dict set pageMap [dict get $record page] $page
+            dict set Roots $page [dict get $record root]
+            if {[dict get $record empty]} {dict set AllowEmptyPages $page 1}
+        }
+        set frames {}
+        dict for {old pane} [dict get $data panes] {
+            set frame [my NewContentFrame [incr Serial]]
+            dict set frames $old $frame
+            foreach {key table} {header HeaderOptions leaf LeafOptions minimum Minimums rules ContentRules} {
+                if {[dict exists $pane $key]} {dict set $table $frame [dict get $pane $key]}
+            }
+        }
+        dict for {id node} [dict get $data nodes] {
+            set parent [dict get $parents $id]
+            if {[dict get $node type] eq {leaf}} {
+                set record [dict create type leaf widget [dict get $frames [dict get $node frame]]]
+            } else {
+                set orient [dict get $node orient]
+                set children [dict get $node children]
+                set record [dict create type split widget [my NewSplitWidget $id $orient] orient $orient\
+                                    children $children\
+                                    proportions [my Normalize [dict get $node proportions] [llength $children]]]
+            }
+            dict set record parent $parent
+            dict set Nodes $id $record
+        }
+        set NodeRules [dict get $data rules]
+        set InitialLeaf [dict get $data initial]
+        foreach id [dict get $data vacancies] {dict set Vacancies $id 1}
+        dict for {old pane} [dict get $data panes] {
+            set state [dict get $pane state]
+            if {$state eq {docked}} {continue}
+            set frame [dict get $frames $old]
+            set placement [dict get $pane placement]
+            dict set placement page [dict get $pageMap [dict get $placement page]]
+            if {[dict exists $placement division]} {
+                dict set placement division [my Normalize [dict get $placement division] 2]
+            }
+            if {$state eq {hidden}} {
+                dict set Hidden $frame $placement
+            } else {
+                set win [dict get $pane window]
+                set tags [my BindingSnapshot $frame]
+                set owner [winfo toplevel $frame]
+                wm manage $frame
+                wm title $frame [dict get $win title]
+                wm geometry $frame [dict get $win geometry]
+                my RegisterFloating $frame $placement [dict get $win onclose] $tags $owner
+                set windowState [dict get $win state]
+                if {$windowState in {normal zoomed}} {
+                    # A newly promoted labelframe can still lack its native wrapper until raised.
+                    wm deiconify $frame
+                    raise $frame
+                }
+                if {$windowState ne {normal}} {
+                    wm state $frame $windowState
+                }
+            }
+        }
+        if {$Book ne {}} {
+            set LastSelected [dict get $pageMap $selected]
+            $Book select $LastSelected
+        }
+        my Rebuild
+        my SyncTabClose
+        my RefreshMinimums
+        return $frames
+    }
+
     ### Common private methods
     method Changed {operation added removed args} {
         # Publishes a committed layout edit on the manager widget.
@@ -3921,6 +4291,23 @@ oo::configurable create ::splitlayout::splitlayout {
         set InitialLeaf {}
         dict set Roots $W {}
         dict set AllowEmptyPages $W 1
+    }
+    method NewNotebook {} {
+        # Creates the page container and installs the manager's notebook bindings.
+        set Book [ttk::notebook $W.notebook]
+        pack $Book -fill both -expand 1
+        my BindNotebook
+    }
+    method NewPage {title} {
+        # Creates an empty notebook page and installs its tab drag bindings.
+        #  title - Displayed tab label.
+        # Returns: Page pathname.
+        set page [ttk::frame $Book.page[incr Serial]]
+        bindtags $page [linsert [bindtags $page] 0 ${Tag}TabDrag]
+        bind $page <Map> [namespace code {my ScheduleTabAdd}]
+        pack propagate $page 0
+        $Book add $page -text $title
+        return $page
     }
     method BindNotebook {} {
         # Label gestures start only on the notebook. Pane drags have their own bindings and state.
@@ -4488,6 +4875,15 @@ oo::configurable create ::splitlayout::splitlayout {
     }
 
     ### Tree and geometry methods
+    method NewContentFrame {suffix} {
+        # Allocates the permanent hull child shared by docked, hidden and floating representations.
+        #  suffix - Unique serial for this frame.
+        # Returns: Content frame path.
+        set frame [::labelframe $W.content$suffix -class Frame -relief flat -borderwidth 0 -highlightthickness 0]
+        bind $frame <Map> [namespace code [list my ContentMapped $frame]]
+        bind $frame <Destroy> [namespace code [list my ContentTitleDestroyed $frame %W]]
+        return $frame
+    }
     method NewLeaf {parent {frame {}}} {
         # Allocates a leaf record and optionally creates its content frame.
         #  parent - Logical parent identifier, or empty for a root.
@@ -4500,9 +4896,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns: The new leaf identifier.
         set id n[incr Serial]
         if {$frame eq {}} {
-            set frame [::labelframe $W.content$Serial -class Frame -relief flat -borderwidth 0 -highlightthickness 0]
-            bind $frame <Map> [namespace code [list my ContentMapped $frame]]
-            bind $frame <Destroy> [namespace code [list my ContentTitleDestroyed $frame %W]]
+            set frame [my NewContentFrame $Serial]
         }
         dict set Nodes $id [dict create type leaf parent $parent widget $frame]
         return $id
@@ -5934,6 +6328,22 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
         return {}
+    }
+    method RegisterFloating {frame placement onclose tags top} {
+        # Installs bindings, close policy and header for a newly promoted content frame.
+        #  frame - Managed window.
+        #  placement - Saved docking position.
+        #  onclose - Native close policy.
+        #  tags - Bindtags captured before promotion.
+        #  top - Former toplevel.
+        # Returns: New floating token.
+        set token ${W}#f[incr Serial]
+        set changed [my RetargetBindings $tags $top $frame]
+        dict set Floating $token [dict create frame $frame onclose $onclose bindings $changed placement $placement]
+        bindtags $frame [linsert [bindtags $frame] 1 ${Tag}Floating]
+        wm protocol $frame WM_DELETE_WINDOW [namespace code [list my FloatingClose $token]]
+        my SyncFloatingGrip $token
+        return $token
     }
     method FloatingClose {id} {
         # Handles the native close button according to the floating record's close policy.

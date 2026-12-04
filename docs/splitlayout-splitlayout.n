@@ -67,6 +67,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ requiredsize\fP \fIid\fP
 .br
+\fBSPLITLAYOUTOBJ restore\fP \fIdescription\fP
+.br
 \fBSPLITLAYOUTOBJ retain\fP \fIid\fP
 .br
 \fBSPLITLAYOUTOBJ root\fP \fI?tab?\fP
@@ -74,6 +76,8 @@ splitlayout - Commands in namespace splitlayout
 \fBSPLITLAYOUTOBJ selecttab\fP \fI?args?\fP
 .br
 \fBSPLITLAYOUTOBJ show\fP \fI?args?\fP
+.br
+\fBSPLITLAYOUTOBJ snapshot\fP \fI?args?\fP
 .br
 \fBSPLITLAYOUTOBJ split\fP \fInode ?-orient orientation? ?-ratio fraction? ?-keep child?\fP
 .br
@@ -1665,6 +1669,52 @@ Set -tabclosebutton to hover (default), always, or none at construction or with 
 reserves the same space as always so labels stay still\&. None removes that space\&.  Deleting the last tab leaves
 a plain, rootless manager\&. Use addleaf to populate it directly, or addtab title to start a new
 notebook\&.
+.SH "SAVING AND RESTORING A LAYOUT"
+.PP
+snapshot returns a versioned Tcl dictionary for the entire manager\&. It stores page order and selection,
+node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
+explicit per-frame header and leaf settings\&. Each hidden or floating pane retains its return page, sibling
+anchors and share\&. Floating windows also retain their title, geometry, native state and close policy\&.
+.PP
+restore accepts a manager created with -empty or one that still has its unused constructor leaf\&. It
+creates empty frames and returns a dictionary mapping \fBsaved frame pathnames to new frame pathnames\fP,
+including hidden and floating content\&. The caller can restore its own widgets and data using this mapping\&.
+Node IDs are preserved\&. Page paths and floating tokens are local to the new manager\&. Manager-wide style,
+callbacks and application images come from the destination manager\&. The window manager applies saved native
+geometry and state according to the destination desktop's capabilities\&.
+.PP
+.RS 4n
+.nf
+set channel [open layout\&.dict w]
+try {
+    fconfigure $channel -encoding utf-8 -translation lf
+    puts -nonewline $channel [$layout snapshot]
+} finally {
+    close $channel
+}
+
+set channel [open layout\&.dict r]
+try {
+    fconfigure $channel -encoding utf-8 -translation lf
+    set description [read $channel]
+} finally {
+    close $channel
+}
+set restored [::splitlayout::splitlayout \&.restored -empty]
+set frames [$restored restore $description]
+# plotDescriptions is application data keyed by the original frame pathname\&.
+dict for {oldFrame plotSpec} $plotDescriptions {
+    createPlotView [dict get $frames $oldFrame] $plotSpec
+}
+.fi
+.RE
+.PP
+Version 1 uses an ordered pages list and dictionaries named nodes and panes\&. Each pane is docked,
+hidden or floating\&. The selected field is the saved page path, or empty in plain mode\&. Treat the
+description as data when reading it\&. After validation and construction, the manager emits one
+<<SplitlayoutChanged>> event with operation restore\&. Its frames dictionary is the return value, and
+pages maps saved page paths to restored page paths (including the hull in plain mode)\&. Bindings that populate
+ordinary new panes should handle restore separately if the caller populates the frames itself\&.
 .SH BINDINGS
 .PP
 Bind to the manager widget\&. In both virtual events, %W is the manager and %d is one Tcl dictionary\&.
@@ -1680,80 +1730,58 @@ root is moved, hidden or undocked are excluded\&. The initial root at constructi
 .PP
 .RS 4n
 .nf
-   #ruffopt excludedformats nroff
-   | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
-   |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-   | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated\&. Adopting the plain tree preserves its frames\&. An empty first tab can discard the unused initial frame\&. |
-   | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content\&.                                                                   |
-   | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None\&.                                                                                                                                          |
-   | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None\&.                                                                                                                                          |
-   | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane\&.                                                                                                                            |
-   | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane\&.                                                                                                                                 |
-   | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane\&.                                                                                                                                 |
-   | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane\&.                                                                                                                                 |
-   | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None\&.                                                                                                                                          |
-   | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None\&.                                                                                                                                          |
-   | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None\&.                                                                                                                                          |
-   | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None\&.                                                                                                                                          |
-   | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None\&.                                                                                                                                          |
-   | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None\&.                                                                                                                                          |
-   | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame\&. Adds a replacement root when required\&.                                                                  |
-   | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees\&.                                                                                                        |
-   | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree\&. Adds a replacement root when required\&.                                                                                       |
-   | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None\&.                                                                                                                                          |
-   | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None\&.                                                                                                                                          |
-
-   #ruffopt includedformats nroff
-   ```
-   ┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
-   │ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
-   │                          │             │                    │ keys                     │                             │
-   ├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
-   │ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
-   │ default + button)        │             │                    │                          │ when allocated\&. Adopting    │
-   │                          │             │                    │                          │ the plain tree preserves    │
-   │                          │             │                    │                          │ its frames\&. An empty first  │
-   │                          │             │                    │                          │ tab can discard the unused  │
-   │                          │             │                    │                          │ initial frame\&.              │
-   │ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
-   │ its close button         │             │                    │                          │ the page, including hidden  │
-   │                          │             │                    │                          │ and floating content\&.       │
-   │ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None\&.                       │
-   │ or drag                  │             │                    │                          │                             │
-   │ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None\&.                       │
-   │ commit an inline edit    │             │                    │                          │                             │
-   │ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane\&.         │
-   │ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane\&.              │
-   │ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane\&.              │
-   │ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane\&.              │
-   │ placement                │             │                    │                          │                             │
-   │ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None\&.                       │
-   │ or drop                  │             │                    │ frame, target, side      │                             │
-   │ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None\&.                       │
-   │ drop                     │             │                    │                          │                             │
-   │ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None\&.                       │
-   │ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None\&.                       │
-   │                          │             │                    │ frame, token             │                             │
-   │ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None\&.                       │
-   │ pane                     │             │                    │                          │                             │
-   │ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None\&.                       │
-   │                          │             │                    │ frame, token             │                             │
-   │ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
-   │ detached pane            │             │                    │                          │ detached frame\&. Adds a      │
-   │                          │             │                    │                          │ replacement root when       │
-   │                          │             │                    │                          │ required\&.                   │
-   │ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
-   │ its siblings             │             │                    │                          │ sibling subtrees\&.           │
-   │ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree\&. Adds a    │
-   │                          │             │                    │                          │ replacement root when       │
-   │                          │             │                    │                          │ required\&.                   │
-   │ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None\&.                       │
-   │ proportions, or release  │             │                    │                          │                             │
-   │ a moved sash             │             │                    │                          │                             │
-   │ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None\&.                       │
-   └──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
-   ```
-   #ruffopt excludedformats {}
+┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
+│ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
+│                          │             │                    │ keys                     │                             │
+├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
+│ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
+│ default + button)        │             │                    │                          │ when allocated\&. Adopting    │
+│                          │             │                    │                          │ the plain tree preserves    │
+│                          │             │                    │                          │ its frames\&. An empty first  │
+│                          │             │                    │                          │ tab can discard the unused  │
+│                          │             │                    │                          │ initial frame\&.              │
+│ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
+│ its close button         │             │                    │                          │ the page, including hidden  │
+│                          │             │                    │                          │ and floating content\&.       │
+│ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None\&.                       │
+│ or drag                  │             │                    │                          │                             │
+│ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None\&.                       │
+│ commit an inline edit    │             │                    │                          │                             │
+│ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane\&.         │
+│ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane\&.              │
+│ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane\&.              │
+│ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane\&.              │
+│ placement                │             │                    │                          │                             │
+│ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None\&.                       │
+│ or drop                  │             │                    │ frame, target, side      │                             │
+│ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None\&.                       │
+│ drop                     │             │                    │                          │                             │
+│ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None\&.                       │
+│ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None\&.                       │
+│                          │             │                    │ frame, token             │                             │
+│ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None\&.                       │
+│ pane                     │             │                    │                          │                             │
+│ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None\&.                       │
+│                          │             │                    │ frame, token             │                             │
+│ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
+│ detached pane            │             │                    │                          │ detached frame\&. Adds a      │
+│                          │             │                    │                          │ replacement root when       │
+│                          │             │                    │                          │ required\&.                   │
+│ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
+│ its siblings             │             │                    │                          │ sibling subtrees\&.           │
+│ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree\&. Adds a    │
+│                          │             │                    │                          │ replacement root when       │
+│                          │             │                    │                          │ required\&.                   │
+│ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None\&.                       │
+│ proportions, or release  │             │                    │                          │                             │
+│ a moved sash             │             │                    │                          │                             │
+│ Restore a saved layout   │ Changed     │ restore            │ frames, pages            │ Adds docked panes,          │
+│                          │             │                    │                          │ excluding reserved return   │
+│                          │             │                    │                          │ slots\&. Reports the          │
+│                          │             │                    │                          │ discarded constructor       │
+│                          │             │                    │                          │ frame, if any\&.              │
+│ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None\&.                       │
+└──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1939,6 +1967,9 @@ Removes a docked subtree or destroys owned floating content\&.
 requiredsize
 Calculates a node's minimum outer size, including manager-owned decoration\&.
 .TP
+restore
+Restores a snapshot into an empty manager or one with its unused constructor leaf\&.
+.TP
 retain
 Keeps a node while removing its siblings and collapsing its parent\&.
 .TP
@@ -1950,6 +1981,9 @@ Selects a tab or queries the current selection\&.
 .TP
 show
 Restores hidden content using the same placement and share rules as implicit docking\&.
+.TP
+snapshot
+Saves all pages and detached panes as a versioned Tcl dictionary\&.
 .TP
 \fIsplit\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Replaces a leaf with a split containing two new leaves\&.
@@ -2953,6 +2987,27 @@ native window decorations, or application widget requests\&. This query does not
 A two-element {width height} list in pixels\&.
 .PP
 .RS -4n
+\fBrestore\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Restores a snapshot into an empty manager or one with its unused constructor leaf\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ restore\fP \fIdescription\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+description
+Dictionary returned by snapshot\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Dictionary mapping every saved frame path to its new, empty content frame\&.
+.PP
+.RS -4n
 \fBretain\fR (::splitlayout::splitlayout)
 .RE
 .PP
@@ -3042,6 +3097,24 @@ Retained content frame returned by hide or listed by hidden\&.
 \fBReturn value\fR
 .PP
 The new docked leaf identifier\&. A refused restoration leaves the frame hidden\&.
+.PP
+.RS -4n
+\fBsnapshot\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Saves all pages and detached panes as a versioned Tcl dictionary\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ snapshot\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Layout data keyed by logical node IDs and saved content frame paths\&.
 .PP
 .RS -4n
 \fBsplit\fR (::splitlayout::splitlayout)

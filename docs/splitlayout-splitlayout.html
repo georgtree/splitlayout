@@ -107,6 +107,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#deleting-a-tab">Deleting a tab</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#saving-and-restoring-a-layout">Saving and restoring a layout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#bindings">Bindings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#inspecting-the-layout">Inspecting the layout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#classes">Classes</a><ul>
@@ -141,10 +142,12 @@
 <li class="toctree-l4"><a class="reference internal" href="#ratio"><code class="docutils literal notranslate"><span class="pre">ratio</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#remove"><code class="docutils literal notranslate"><span class="pre">remove</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#requiredsize"><code class="docutils literal notranslate"><span class="pre">requiredsize</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#restore"><code class="docutils literal notranslate"><span class="pre">restore</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#retain"><code class="docutils literal notranslate"><span class="pre">retain</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#root"><code class="docutils literal notranslate"><span class="pre">root</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#selecttab"><code class="docutils literal notranslate"><span class="pre">selecttab</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#show"><code class="docutils literal notranslate"><span class="pre">show</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#snapshot"><code class="docutils literal notranslate"><span class="pre">snapshot</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#split"><code class="docutils literal notranslate"><span class="pre">split</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#swap"><code class="docutils literal notranslate"><span class="pre">swap</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#tabs"><code class="docutils literal notranslate"><span class="pre">tabs</span></code></a></li>
@@ -1829,6 +1832,48 @@ a plain, rootless manager. Use <code class="docutils literal notranslate"><span 
 notebook.</p>
 </section>
 </section>
+<section id="saving-and-restoring-a-layout">
+<span id="r-splitlayout-saving-and-restoring-a-layout"></span><span id="r-3a3asplitlayoutqzsaving20and20restoring20a20layout"></span><h2>Saving and restoring a layout<a class="headerlink" href="#saving-and-restoring-a-layout" title="Link to this heading"></a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">snapshot</span></code> returns a versioned Tcl dictionary for the entire manager. It stores page order and selection,
+node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
+explicit per-frame header and leaf settings. Each hidden or floating pane retains its return page, sibling
+anchors and share. Floating windows also retain their title, geometry, native state and close policy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">restore</span></code> accepts a manager created with <code class="docutils literal notranslate"><span class="pre">-empty</span></code> or one that still has its unused constructor leaf. It
+creates empty frames and returns a dictionary mapping <strong>saved frame pathnames to new frame pathnames</strong>,
+including hidden and floating content. The caller can restore its own widgets and data using this mapping.
+Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide style,
+callbacks and application images come from the destination manager. The window manager applies saved native
+geometry and state according to the destination desktop’s capabilities.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>channel<span class="w"> </span><span class="k">[</span><span class="nb">open</span><span class="w"> </span>layout.dict<span class="w"> </span>w<span class="k">]</span>
+<span class="nv">try</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nb">fconfigure</span><span class="w"> </span><span class="nv">$channel</span><span class="w"> </span><span class="o">-</span>encoding<span class="w"> </span>utf-8<span class="w"> </span><span class="o">-</span>translation<span class="w"> </span>lf
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="o">-</span>nonewline<span class="w"> </span><span class="nv">$channel</span><span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">snapshot</span><span class="k">]</span>
+<span class="k">}</span><span class="w"> </span>finally<span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nb">close</span><span class="w"> </span><span class="nv">$channel</span>
+<span class="k">}</span>
+
+<span class="k">set</span><span class="w"> </span>channel<span class="w"> </span><span class="k">[</span><span class="nb">open</span><span class="w"> </span>layout.dict<span class="w"> </span>r<span class="k">]</span>
+<span class="nv">try</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nb">fconfigure</span><span class="w"> </span><span class="nv">$channel</span><span class="w"> </span><span class="o">-</span>encoding<span class="w"> </span>utf-8<span class="w"> </span><span class="o">-</span>translation<span class="w"> </span>lf
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>description<span class="w"> </span><span class="k">[</span><span class="nb">read</span><span class="w"> </span><span class="nv">$channel</span><span class="k">]</span>
+<span class="k">}</span><span class="w"> </span>finally<span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nb">close</span><span class="w"> </span><span class="nv">$channel</span>
+<span class="k">}</span>
+<span class="k">set</span><span class="w"> </span>restored<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">splitlayout</span><span class="o">::</span>splitlayout<span class="w"> </span>.restored<span class="w"> </span><span class="o">-</span>empty<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>frames<span class="w"> </span><span class="k">[</span><span class="nv">$restored</span><span class="w"> </span><span class="nv">restore</span><span class="w"> </span><span class="nv">$description</span><span class="k">]</span>
+<span class="c"># plotDescriptions is application data keyed by the original frame pathname.</span>
+<span class="nb">dict</span><span class="w"> </span>for<span class="w"> </span><span class="k">{</span><span class="nv">oldFrame</span><span class="w"> </span>plotSpec<span class="k">}</span><span class="w"> </span><span class="nv">$plotDescriptions</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nv">createPlotView</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$frames</span><span class="w"> </span><span class="nv">$oldFrame</span><span class="k">]</span><span class="w"> </span><span class="nv">$plotSpec</span>
+<span class="k">}</span>
+</pre></div>
+</div>
+<p>Version 1 uses an ordered <code class="docutils literal notranslate"><span class="pre">pages</span></code> list and dictionaries named <code class="docutils literal notranslate"><span class="pre">nodes</span></code> and <code class="docutils literal notranslate"><span class="pre">panes</span></code>. Each pane is <code class="docutils literal notranslate"><span class="pre">docked</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hidden</span></code> or <code class="docutils literal notranslate"><span class="pre">floating</span></code>. The <code class="docutils literal notranslate"><span class="pre">selected</span></code> field is the saved page path, or empty in plain mode. Treat the
+description as data when reading it. After validation and construction, the manager emits one
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> event with operation <code class="docutils literal notranslate"><span class="pre">restore</span></code>. Its <code class="docutils literal notranslate"><span class="pre">frames</span></code> dictionary is the return value, and
+<code class="docutils literal notranslate"><span class="pre">pages</span></code> maps saved page paths to restored page paths (including the hull in plain mode). Bindings that populate
+ordinary new panes should handle <code class="docutils literal notranslate"><span class="pre">restore</span></code> separately if the caller populates the frames itself.</p>
+</section>
 <section id="bindings">
 <span id="r-splitlayout-bindings"></span><span id="r-3a3asplitlayoutqzbindings"></span><h2>Bindings<a class="headerlink" href="#bindings" title="Link to this heading"></a></h2>
 <p>Bind to the manager widget. In both virtual events, <code class="docutils literal notranslate"><span class="pre">%W</span></code> is the manager and <code class="docutils literal notranslate"><span class="pre">%d</span></code> is one Tcl dictionary.
@@ -1840,82 +1885,145 @@ previews and unchanged selections or placements are silent.</p>
 but only the child with a newly allocated frame appears here. <code class="docutils literal notranslate"><span class="pre">removed</span></code> lists destroyed content frame paths
 for removing entries from application state. Both lists can be empty. Temporary return slots created when a
 root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>#ruffopt excludedformats nroff
-| Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
-|---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
-| Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
-| Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
-| Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
-| Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
-| Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
-| Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
-| Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
-| Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
-| Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
-| Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
-| Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-| Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
-| Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-| Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
-| Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
-| Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
-| Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
-| Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
-
-#ruffopt includedformats nroff
-```
-┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
-│ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
-│                          │             │                    │ keys                     │                             │
-├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
-│ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
-│ default + button)        │             │                    │                          │ when allocated. Adopting    │
-│                          │             │                    │                          │ the plain tree preserves    │
-│                          │             │                    │                          │ its frames. An empty first  │
-│                          │             │                    │                          │ tab can discard the unused  │
-│                          │             │                    │                          │ initial frame.              │
-│ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
-│ its close button         │             │                    │                          │ the page, including hidden  │
-│                          │             │                    │                          │ and floating content.       │
-│ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None.                       │
-│ or drag                  │             │                    │                          │                             │
-│ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None.                       │
-│ commit an inline edit    │             │                    │                          │                             │
-│ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane.         │
-│ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane.              │
-│ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane.              │
-│ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane.              │
-│ placement                │             │                    │                          │                             │
-│ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None.                       │
-│ or drop                  │             │                    │ frame, target, side      │                             │
-│ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None.                       │
-│ drop                     │             │                    │                          │                             │
-│ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None.                       │
-│ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None.                       │
-│ pane                     │             │                    │                          │                             │
-│ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
-│ detached pane            │             │                    │                          │ detached frame. Adds a      │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required.                   │
-│ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
-│ its siblings             │             │                    │                          │ sibling subtrees.           │
-│ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree. Adds a    │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required.                   │
-│ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None.                       │
-│ proportions, or release  │             │                    │                          │                             │
-│ a moved sash             │             │                    │                          │                             │
-│ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None.                       │
-└──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
-```
-#ruffopt excludedformats {}
-</pre></div>
-</div>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+<col style="width: 20.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command or gesture</p></th>
+<th class="head"><p>Event</p></th>
+<th class="head"><p>Value of <code class="docutils literal notranslate"><span class="pre">operation</span></code></p></th>
+<th class="head"><p>Additional dictionary keys</p></th>
+<th class="head"><p>Content frame changes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Add a tab (including the default + button)</p></td>
+<td><p>Changed</p></td>
+<td><p>addtab</p></td>
+<td><p>page, index, title</p></td>
+<td><p>Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Delete a tab or click its close button</p></td>
+<td><p>Changed</p></td>
+<td><p>deletetab</p></td>
+<td><p>page, index, title</p></td>
+<td><p>Removes all owned frames on the page, including hidden and floating content.</p></td>
+</tr>
+<tr class="row-even"><td><p>Reorder tabs by command or drag</p></td>
+<td><p>Changed</p></td>
+<td><p>movetab</p></td>
+<td><p>page, oldindex, index</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Set a tab title or commit an inline edit</p></td>
+<td><p>Changed</p></td>
+<td><p>tabtitle</p></td>
+<td><p>page, oldtitle, title</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-even"><td><p>Populate an empty page</p></td>
+<td><p>Changed</p></td>
+<td><p>addleaf</p></td>
+<td><p>page</p></td>
+<td><p>Adds the root pane.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Split a leaf</p></td>
+<td><p>Changed</p></td>
+<td><p>split</p></td>
+<td><p>page, node, children</p></td>
+<td><p>Adds one pane.</p></td>
+</tr>
+<tr class="row-even"><td><p>Insert beside a node</p></td>
+<td><p>Changed</p></td>
+<td><p>insert</p></td>
+<td><p>page, target, side</p></td>
+<td><p>Adds one pane.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Choose a header Add menu placement</p></td>
+<td><p>Changed</p></td>
+<td><p>add</p></td>
+<td><p>page, target, side</p></td>
+<td><p>Adds one pane.</p></td>
+</tr>
+<tr class="row-even"><td><p>Move a leaf by command or drop</p></td>
+<td><p>Changed</p></td>
+<td><p>move</p></td>
+<td><p>oldpage, page, leaf, frame, target, side</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Swap panes by command or drop</p></td>
+<td><p>Changed</p></td>
+<td><p>swap</p></td>
+<td><p>pages, leaves, frames</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-even"><td><p>Undock a leaf</p></td>
+<td><p>Changed</p></td>
+<td><p>undock</p></td>
+<td><p>page, leaf, frame, token</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dock floating content</p></td>
+<td><p>Changed</p></td>
+<td><p>dock</p></td>
+<td><p>oldpage, page, leaf, frame, token</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-even"><td><p>Hide a leaf or floating pane</p></td>
+<td><p>Changed</p></td>
+<td><p>hide</p></td>
+<td><p>page, node, frame</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Show hidden content</p></td>
+<td><p>Changed</p></td>
+<td><p>show</p></td>
+<td><p>oldpage, page, leaf, frame, token</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-even"><td><p>Remove a subtree or detached pane</p></td>
+<td><p>Changed</p></td>
+<td><p>remove</p></td>
+<td><p>page, node</p></td>
+<td><p>Removes the subtree or detached frame. Adds a replacement root when required.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Retain a node and remove its siblings</p></td>
+<td><p>Changed</p></td>
+<td><p>retain</p></td>
+<td><p>page, node</p></td>
+<td><p>Removes the discarded sibling subtrees.</p></td>
+</tr>
+<tr class="row-even"><td><p>Clear the active tree</p></td>
+<td><p>Changed</p></td>
+<td><p>clear</p></td>
+<td><p>page</p></td>
+<td><p>Removes the tree. Adds a replacement root when required.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Set ratio or proportions, or release a moved sash</p></td>
+<td><p>Changed</p></td>
+<td><p>proportions</p></td>
+<td><p>page, node, proportions</p></td>
+<td><p>None.</p></td>
+</tr>
+<tr class="row-even"><td><p>Restore a saved layout</p></td>
+<td><p>Changed</p></td>
+<td><p>restore</p></td>
+<td><p>frames, pages</p></td>
+<td><p>Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Select a different tab</p></td>
+<td><p>TabSelected</p></td>
+<td><p>No operation key</p></td>
+<td><p>oldpage, page</p></td>
+<td><p>None.</p></td>
+</tr>
+</tbody>
+</table>
 <p>In the table, Changed means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> and TabSelected means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutTabSelected&gt;&gt;</span></code>.
 <code class="docutils literal notranslate"><span class="pre">page</span></code> is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
 denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
@@ -2047,6 +2155,8 @@ database; see the namespace resource reference.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3arequiredsize"><span class="std std-ref">requiredsize</span></a></dt><dd><p>Calculates a node’s minimum outer size, including manager-owned decoration.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3arestore"><span class="std std-ref">restore</span></a></dt><dd><p>Restores a snapshot into an empty manager or one with its unused constructor leaf.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aretain"><span class="std std-ref">retain</span></a></dt><dd><p>Keeps a node while removing its siblings and collapsing its parent.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root</span></a></dt><dd><p>Returns the current logical root node. The root node identifier, or empty for a page without a tree.</p>
@@ -2054,6 +2164,8 @@ database; see the namespace resource reference.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"><span class="std std-ref">selecttab</span></a></dt><dd><p>Selects a tab or queries the current selection.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a></dt><dd><p>Restores hidden content using the same placement and share rules as implicit docking.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"><span class="std std-ref">snapshot</span></a></dt><dd><p>Saves all pages and detached panes as a versioned Tcl dictionary.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"><span class="std std-ref">split</span></a></dt><dd><p>Replaces a leaf with a split containing two new leaves.</p>
 </dd>
@@ -2756,8 +2868,21 @@ native window decorations, or application widget requests. This query does not r
 <p class="rubric">Return value</p>
 <p>A two-element {width height} list in pixels.</p>
 </section>
+<section id="restore">
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3arestore"></span><span id="index-63"></span><span id="index-62"></span><h4><code class="docutils literal notranslate"><span class="pre">restore</span></code><a class="headerlink" href="#restore" title="Link to this heading"></a></h4>
+<p>Restores a snapshot into an empty manager or one with its unused constructor leaf.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ restore</strong> <em>description</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">description</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Dictionary returned by snapshot.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Dictionary mapping every saved frame path to its new, empty content frame.</p>
+</section>
 <section id="retain">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aretain"></span><span id="index-63"></span><span id="index-62"></span><h4><code class="docutils literal notranslate"><span class="pre">retain</span></code><a class="headerlink" href="#retain" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aretain"></span><span id="index-65"></span><span id="index-64"></span><h4><code class="docutils literal notranslate"><span class="pre">retain</span></code><a class="headerlink" href="#retain" title="Link to this heading"></a></h4>
 <p>Keeps a node while removing its siblings and collapsing its parent.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ retain</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -2773,7 +2898,7 @@ parent. Only that parent level is collapsed. Retaining the root makes no changes
 <p>The retained node identifier.</p>
 </section>
 <section id="root">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"></span><span id="index-65"></span><span id="index-64"></span><h4><code class="docutils literal notranslate"><span class="pre">root</span></code><a class="headerlink" href="#root" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"></span><span id="index-67"></span><span id="index-66"></span><h4><code class="docutils literal notranslate"><span class="pre">root</span></code><a class="headerlink" href="#root" title="Link to this heading"></a></h4>
 <p>Returns the current logical root node.
 The root node identifier, or empty for a page without a tree.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ root</strong> <em>?tab?</em></pre>
@@ -2788,7 +2913,7 @@ The root node identifier, or empty for a page without a tree.</p>
 The root node identifier, or empty for a page without a tree.</p>
 </section>
 <section id="selecttab">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"></span><span id="index-67"></span><span id="index-66"></span><h4><code class="docutils literal notranslate"><span class="pre">selecttab</span></code><a class="headerlink" href="#selecttab" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"></span><span id="index-69"></span><span id="index-68"></span><h4><code class="docutils literal notranslate"><span class="pre">selecttab</span></code><a class="headerlink" href="#selecttab" title="Link to this heading"></a></h4>
 <p>Selects a tab or queries the current selection.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ selecttab</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2801,7 +2926,7 @@ The root node identifier, or empty for a page without a tree.</p>
 <p>Selected page pathname, or empty for a plain layout.</p>
 </section>
 <section id="show">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"></span><span id="index-69"></span><span id="index-68"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"></span><span id="index-71"></span><span id="index-70"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h4>
 <p>Restores hidden content using the same placement and share rules as implicit docking.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ show</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2813,8 +2938,16 @@ The root node identifier, or empty for a page without a tree.</p>
 <p class="rubric">Return value</p>
 <p>The new docked leaf identifier. A refused restoration leaves the frame hidden.</p>
 </section>
+<section id="snapshot">
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"></span><span id="index-73"></span><span id="index-72"></span><h4><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
+<p>Saves all pages and detached panes as a versioned Tcl dictionary.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ snapshot</strong> <em>?args?</em></pre>
+<p class="rubric">Parameters</p>
+<p class="rubric">Return value</p>
+<p>Layout data keyed by logical node IDs and saved content frame paths.</p>
+</section>
 <section id="split">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"></span><span id="index-71"></span><span id="index-70"></span><h4><code class="docutils literal notranslate"><span class="pre">split</span></code><a class="headerlink" href="#split" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">split</span></code><a class="headerlink" href="#split" title="Link to this heading"></a></h4>
 <p>Replaces a leaf with a split containing two new leaves.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ split</strong> <em>node ?-orient orientation? ?-ratio fraction? ?-keep child?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2840,7 +2973,7 @@ child starts with an empty frame. Existing pane proportions are captured before 
 <p>The two new leaf identifiers in pane order.</p>
 </section>
 <section id="swap">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"></span><span id="index-73"></span><span id="index-72"></span><h4><code class="docutils literal notranslate"><span class="pre">swap</span></code><a class="headerlink" href="#swap" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">swap</span></code><a class="headerlink" href="#swap" title="Link to this heading"></a></h4>
 <p>Exchanges the content frames assigned to two leaves.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ swap</strong> <em>a b</em></pre>
 <p class="rubric">Parameters</p>
@@ -2860,7 +2993,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>Nothing.</p>
 </section>
 <section id="tabs">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">tabs</span></code><a class="headerlink" href="#tabs" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">tabs</span></code><a class="headerlink" href="#tabs" title="Link to this heading"></a></h4>
 <p>Lists tab pathnames in notebook order. Empty for a plain layout.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tabs</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2868,7 +3001,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>List of tab pathnames.</p>
 </section>
 <section id="tabtitle">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">tabtitle</span></code><a class="headerlink" href="#tabtitle" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">tabtitle</span></code><a class="headerlink" href="#tabtitle" title="Link to this heading"></a></h4>
 <p>Queries or sets a notebook tab label.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tabtitle</strong> <em>tab ?text? Enable help for the command itself. In the setter, -help is a literal tab label.</em></pre>
 <p class="rubric">Parameters</p>
@@ -2884,7 +3017,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>The current tab label.</p>
 </section>
 <section id="tree">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">tree</span></code><a class="headerlink" href="#tree" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">tree</span></code><a class="headerlink" href="#tree" title="Link to this heading"></a></h4>
 <p>Returns a recursive snapshot of the logical layout hierarchy.
 A nested dictionary describing the requested logical subtree, or empty for a rootless page.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tree</strong> <em>?id?</em></pre>
@@ -2906,7 +3039,7 @@ the native split widget. Split children are nested node dictionaries in pane ord
 A nested dictionary describing the requested logical subtree, or empty for a rootless page.</p>
 </section>
 <section id="type">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atype"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">type</span></code><a class="headerlink" href="#type" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atype"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">type</span></code><a class="headerlink" href="#type" title="Link to this heading"></a></h4>
 <p>Returns the type of a logical node.
 The string leaf or split.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ type</strong> <em>id</em></pre>
@@ -2921,7 +3054,7 @@ The string leaf or split.</p>
 The string leaf or split.</p>
 </section>
 <section id="undock">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">undock</span></code><a class="headerlink" href="#undock" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">undock</span></code><a class="headerlink" href="#undock" title="Link to this heading"></a></h4>
 <p>Removes a leaf from the layout and promotes its retained content to a floating window.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ undock</strong> <em>leaf ?-title title? ?-geometry geometry? ?-onclose action?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2947,7 +3080,7 @@ The floating frame keeps its actual parent, so destroying the hull also destroys
 <p>An opaque floating token, accepted by dock, floating, frame, and remove.</p>
 </section>
 <section id="widget">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">widget</span></code><a class="headerlink" href="#widget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"></span><span id="index-89"></span><span id="index-88"></span><h4><code class="docutils literal notranslate"><span class="pre">widget</span></code><a class="headerlink" href="#widget" title="Link to this heading"></a></h4>
 <p>Returns the widget associated with a logical node.
 The outer geometry widget: a leaf wrapper with drag handles, a split wrapper with showstructure,
 or the content frame/native panedwindow otherwise. Use panedwindow to access a split’s native widget.</p>
@@ -2964,7 +3097,7 @@ The outer geometry widget: a leaf wrapper with drag handles, a split wrapper wit
 or the content frame/native panedwindow otherwise. Use panedwindow to access a split’s native widget.</p>
 </section>
 <section id="widgets">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">widgets</span></code><a class="headerlink" href="#widgets" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"></span><span id="index-91"></span><span id="index-90"></span><h4><code class="docutils literal notranslate"><span class="pre">widgets</span></code><a class="headerlink" href="#widgets" title="Link to this heading"></a></h4>
 <p>Returns a recursive snapshot of the actual Tk widget hierarchy.
 A nested widget dictionary with path, parent, class, manager, container, and children.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ widgets</strong> <em>?path?</em></pre>
