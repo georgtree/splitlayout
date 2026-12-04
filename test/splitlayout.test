@@ -2447,10 +2447,10 @@ foreach side {left right} {
         ::sltest::settle $frame
         set grip [::sltest::floatgrip $m $token]
         set correct 1
-        foreach width {640 180 420} {
+        foreach width {640 220 420} {
             wm geometry $frame ${width}x300
             ::sltest::settle $frame
-            set expected [expr {$side eq {left} ? 1+[winfo width $grip.lock] : [winfo width $grip]-45}]
+            set expected [expr {$side eq {left} ? 1+[winfo width $grip.add]+[winfo width $grip.lock] : [winfo width $grip]-45}]
             if {[winfo width $grip] != $width || abs([winfo x $grip.toggle]-$expected) > 1 ||\
                         abs([lindex [$grip coords heading] 0]-$width/2.0) > 1 ||\
                         [winfo y $grip] != 0 || [winfo rooty $frame.entry] < [winfo rooty $grip]+[winfo height $grip]} {
@@ -2459,7 +2459,7 @@ foreach side {left right} {
         }
         $m configure -headeropts [list -buttonside [expr {$side eq {left} ? {right} : {left}}]]
         update
-        set expected [expr {$side eq {right} ? 1+[winfo width $grip.lock] : [winfo width $grip]-45}]
+        set expected [expr {$side eq {right} ? 1+[winfo width $grip.add]+[winfo width $grip.lock] : [winfo width $grip]-45}]
         set updated [expr {abs([winfo x $grip.toggle]-$expected) <= 1}]
         set restored [$m dock $token]
         update
@@ -2486,6 +2486,8 @@ test splitlayout-header-20.7 {alignment constructor validation and changes cance
 
 test splitlayout-heading-21.1 {titles follow content through swap split move and floating transitions} -setup {
     lassign [::sltest::docksetup] m root a b
+    wm geometry [winfo toplevel $m] 1100x600
+    ::sltest::settle $m
     set fa [$m frame $a]
     set fb [$m frame $b]
 } -body {
@@ -2516,7 +2518,7 @@ test splitlayout-heading-21.2 {long titles are visually truncated and clearing o
     set original [string repeat {Long heading } 100]
 } -body {
     $m header $leaf -title $original
-    set token [$m undock $leaf -geometry 180x200+60+60]
+    set token [$m undock $leaf -geometry 230x200+60+60]
     ::sltest::settle $frame
     set grip [::sltest::floatgrip $m $token]
     set rendered [$grip itemcget heading -text]
@@ -2649,7 +2651,7 @@ foreach side {left right} {
     } -body {
         set inside 1
         foreach grip [list [::sltest::grip $m $b] [::sltest::floatgrip $m $token]] {
-            foreach name {lock toggle delete} {
+            foreach name {add lock toggle delete} {
                 set button $grip.$name
                 if {[winfo x $button] < 4 || [winfo y $button] < 4 ||\
                             [winfo x $button]+[winfo width $button] > [winfo width $grip]-4 ||\
@@ -2677,7 +2679,8 @@ foreach side {left right} {
             set ok 1
             foreach grip [list [::sltest::grip $m $b] [::sltest::floatgrip $m $token]] {
                 set border [dict get [$m configure -headeropts] -borderwidth]
-                set occupied [expr {[winfo width $grip.lock]+[winfo width $grip.toggle]+[winfo width $grip.delete]}]
+                set occupied 0
+                foreach name {add lock toggle delete} {incr occupied [winfo width $grip.$name]}
                 set left [expr {$border+4+($side eq {left} ? $occupied : 0)}]
                 set right [expr {[winfo width $grip]-$border-4-($side eq {right} ? $occupied : 0)}]
                 set expected [dict get [dict create left $left center [expr {[winfo width $grip]/2.0}] right $right]\
@@ -4460,7 +4463,7 @@ test splitlayout-lockbutton-32.5\
 
 foreach side {left right} {
     test splitlayout-lockbutton-32.6-$side\
-            {custom lock icons fit three nonoverlapping buttons in docked and floating headers} -setup {
+            {custom lock icons fit four nonoverlapping buttons in docked and floating headers} -setup {
         lassign [::sltest::docksetup] m r a b
         set lock [image create photo -width 34 -height 18]
         set unlock [image create photo -width 46 -height 30]
@@ -4476,7 +4479,7 @@ foreach side {left right} {
         set ok [expr {[lindex [$g.lock cget -image] 0] eq $unlock && [lindex [$fg.lock cget -image] 0] eq $lock}]
         foreach grip [list $g $fg] {
             set end 3
-            foreach name {lock toggle delete} {
+            foreach name {add lock toggle delete} {
                 set button $grip.$name
                 if {[winfo x $button] < $end || [winfo x $button]+[winfo width $button] > [winfo width $grip]-3 ||\
                             [winfo y $button] < 3 ||\
@@ -5109,7 +5112,7 @@ foreach floating {0 1} {
                     $m constraints $a -locked true -nodestroy true
                 }
             }
-            foreach name {lock toggle delete} {
+            foreach name {add lock toggle delete} {
                 if {[$g.$name cget -cursor] ne {arrow}} {
                     set ok 0
                 }
@@ -5579,7 +5582,7 @@ test splitlayout-header-43.2 {invalid updates are atomic and closeaction is abse
     list $invalid [$m header $leaf -closeaction] [$m header $leaf -buttons] \
             [dict exists [$m constraints $leaf] -closeaction] [catch {$m constraints $leaf -closeaction hide}] \
             [catch {$m constraints $leaf -closeaction}]
-} -cleanup {::sltest::cleanup} -result {1 destroy {lock dock close} 0 1 1}
+} -cleanup {::sltest::cleanup} -result {1 destroy {add lock dock close} 0 1 1}
 
 test splitlayout-header-43.3 {omitted buttons reserve no space and stay absent on floating and restored content} -setup {
     set m [::sltest::setup -draghandles true]
@@ -6214,7 +6217,7 @@ test splitlayout-header-49.1 {literal titles, atomic updates and the hidden cont
     set id [$m show $hidden]
     list [dict get $settings -title] $invalid $same $unknown $message [dict get $changed -buttons]\
             [$m header $id -title] [dict get [$m header $id -title {}] -title]
-} -cleanup {::sltest::cleanup} -result {inherit 1 1 1 {unknown header option '-bogus'} {lock dock close} -help {}}
+} -cleanup {::sltest::cleanup} -result {inherit 1 1 1 {unknown header option '-bogus'} {add lock dock close} -help {}}
 
 test splitlayout-tabtitle-49.2 {query reads the committed label and setter supersedes an open edit} -setup {
     set m [::sltest::setup]
@@ -6402,6 +6405,47 @@ test splitlayout-addmenu-52.5 {root, sibling and whole-tab insertions use the se
     list [expr {[$m children [$m root]] eq [list $top $root]}]\
             [expr {[$m children $root] eq [list $left $middle $retained]}] [expr {[$m frame $retained] eq $original}]
 } -cleanup {::sltest::cleanup} -result {1 1 1}
+
+test splitlayout-addmenu-52.6 {depth counts ancestor edges and stale entries respect a reduced limit} -setup {
+    set m [::sltest::setup -draghandles true -headeropts {-adddepth 1}]
+    set root [$m root]
+    lassign [$m split $root] outer
+    lassign [$m split $outer] inner
+    lassign [$m split $inner] leaf
+    set ns [info object namespace $m]
+} -body {
+    set result {}
+    foreach depth {0 inherit 2 {} 99} count {1 2 3 4 4} {
+        $m header $leaf -adddepth $depth
+        set choices [namespace eval $ns [list my AddChoices $leaf]]
+        set targets [lmap choice $choices {lindex $choice 0}]
+        set expected {}
+        foreach node [lrange [list $leaf $inner $outer $root] 0 [expr {$count-1}]] {
+            lappend expected {*}[lrepeat 4 $node]
+        }
+        lappend result [expr {$targets eq $expected}]
+    }
+    set menu [namespace eval $ns [list my BuildAddMenu $leaf]]
+    set index [$menu index {Above whole tab}]
+    $m header $leaf -adddepth inherit
+    $m configure -headeropts {-adddepth 0}
+    set before [$m leaves]
+    $menu invoke $index
+    lappend result [expr {[$m leaves] eq $before}] [catch {$m header $leaf -adddepth -1}] \
+            [catch {$m configure -headeropts {-adddepth 1.5}}] [$m header $leaf -adddepth]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1 1 1 0}
+
+test splitlayout-addmenu-52.7 {default pane and tab add buttons use identical bitmaps} -setup {
+    set m [::sltest::setup -draghandles true -tabaddbutton true]
+    $m addtab Main
+    ::sltest::settle $m
+} -body {
+    set leaf [$m root]
+    set button [::sltest::grip $m $leaf].add
+    set paneIcon [lindex [$button cget -image] 0]
+    set tabIcon [lindex [$m.tabAdd cget -image] 0]
+    list [$button instate !disabled] [expr {[$paneIcon cget -data] eq [$tabIcon cget -data]}] [$m header $leaf -adddepth]
+} -cleanup {::sltest::cleanup} -result {1 1 {}}
 
 namespace eval ::sltest {
     proc observe {m} {

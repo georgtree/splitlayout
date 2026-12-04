@@ -33,7 +33,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ frame\fP \fIid\fP
 .br
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
 .br
 \fBSPLITLAYOUTOBJ hidden\fP \fI?args?\fP
 .br
@@ -894,17 +894,18 @@ untouched sole-root placeholder is filled instead\&. Release elsewhere keeps the
 position\&. Escape cancels and restores the starting position\&. Moving native window decorations only moves the
 window; it does not initiate docking\&.
 .PP
-By default each grip shows three monochrome bitmap buttons with tooltips:
+By default each grip shows four monochrome bitmap buttons with tooltips\&.
 .PP
 .RS 4n
 .nf
-┌────────┬────────────────────┬─────────────────────────────────────────────────┐
-│ Button │ Docked leaf        │ Floating content                                │
-├────────┼────────────────────┼─────────────────────────────────────────────────┤
-│ Lock   │ Toggle locking     │ Toggle locking                                  │
-│ Arrow  │ Undock             │ Dock at the default destination defined by dock │
-│ Cross  │ Apply -closeaction │ Apply -closeaction                              │
-└────────┴────────────────────┴─────────────────────────────────────────────────┘
+┌────────┬──────────────────────────────┬─────────────────────────────────────────────────┐
+│ Button │ Docked leaf                  │ Floating content                                │
+├────────┼──────────────────────────────┼─────────────────────────────────────────────────┤
+│ Plus   │ Open the pane placement menu │ Disabled                                        │
+│ Lock   │ Toggle locking               │ Toggle locking                                  │
+│ Arrow  │ Undock                       │ Dock at the default destination defined by dock │
+│ Cross  │ Apply -closeaction           │ Apply -closeaction                              │
+└────────┴──────────────────────────────┴─────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1097,7 +1098,7 @@ titles remain centered in the whole header\&. All alignments shorten long text t
 title remains unchanged\&.
 .SS "CHOOSING WHICH HEADER BUTTONS APPEAR"
 .PP
--headeropts -buttons selects the manager-wide set of visible buttons\&. The default is {lock dock close}\&.
+-headeropts -buttons selects the manager-wide set of visible buttons\&. The default is {add lock dock close}\&.
 The dock button toggles docking and undocking\&. The close button uses -closeaction, which defaults to
 destroy\&. Use header to override either setting for one content frame:
 .PP
@@ -1110,9 +1111,11 @@ $manager header $leaf -buttons inherit      ;# Use the manager's button selectio
 .fi
 .RE
 .PP
-Add add to the button list to enable the pane placement menu, for example $manager configure -headeropts
-{-buttons {add lock dock close}}\&. The menu offers each legal edge of the current pane, its enclosing groups
-and its tab root\&. Highlighting an entry outlines the proposed half of the region\&.  Selecting it inserts an
+The add button offers each legal edge of the current pane\&. Set $manager configure -headeropts {-adddepth 0}
+to add beside the current pane only\&. A depth of 1 also offers its parent group, and 2 includes its
+grandparent\&. The default {} includes all enclosing groups up to the page root\&. Override this for a single
+pane with $manager header $leaf -adddepth 1, or use inherit to follow the manager setting again\&.
+Highlighting an entry outlines the proposed half of the region\&.  Selecting it inserts an
 empty leaf\&. Bind to <<SplitlayoutChanged>> to populate its new content frame (see \fIBindings\fP)\&. Floating
 headers and layouts without a permitted placement disable the button\&.
 .PP
@@ -1362,55 +1365,63 @@ set docking [\&.layout configure -dockopts]
 .PP
 .RS 4n
 .nf
-┌──────────────────┬──────────────────┬───────────────────────────────┬──────────────────────────────┬─────────────────┐
-│ Property         │ Key              │ Resource name                 │ Resource class               │ Default         │
-├──────────────────┼──────────────────┼───────────────────────────────┼──────────────────────────────┼─────────────────┤
-│ -dockopts        │ -color           │ splitlayoutDockColor          │ SplitlayoutDockColor         │ #448aff         │
-│ -dockopts        │ -linewidth       │ splitlayoutDockLineWidth      │ SplitlayoutDockLineWidth     │ 3               │
-│ -dockopts        │ -edgewidth       │ splitlayoutDockEdgeWidth      │ SplitlayoutDockEdgeWidth     │ 24              │
-│ -dockopts        │ -outerwidth      │ splitlayoutDockOuterWidth     │ SplitlayoutDockOuterWidth    │ 12              │
-│ -dockopts        │ -threshold       │ splitlayoutDockThreshold      │ SplitlayoutDockThreshold     │ 5               │
-│ -headeropts      │ -titlealign      │ splitlayoutHeaderTitleAlign   │ SplitlayoutHeaderTitleAlign  │ center          │
-│ -headeropts      │ -buttonside      │ splitlayoutHeaderButtonSide   │ SplitlayoutHeaderButtonSide  │ right           │
-│ -headeropts      │ -relief          │ splitlayoutHeaderRelief       │ SplitlayoutHeaderRelief      │ flat            │
-│ -headeropts      │ -borderwidth     │ splitlayoutHeaderBorderWidth  │ SplitlayoutHeaderBorderWidth │ 1               │
-│ -headeropts      │ -buttons         │ splitlayoutHeaderButtons      │ SplitlayoutHeaderButtons     │ lock dock close │
-│ -headeropts      │ -closeaction     │ splitlayoutHeaderCloseAction  │ SplitlayoutHeaderCloseAction │ destroy         │
-│ -leafopts        │ -border          │ splitlayoutLeafBorder         │ SplitlayoutLeafBorder        │ 0               │
-│ -leafopts        │ -borderwidth     │ splitlayoutLeafBorderWidth    │ SplitlayoutLeafBorderWidth   │ 1               │
-│ -leafopts        │ -relief          │ splitlayoutLeafRelief         │ SplitlayoutLeafRelief        │ solid           │
-│ -opaqueresize    │                  │ splitlayoutOpaqueResize       │ SplitlayoutOpaqueResize      │ true            │
-│ -sashpreview     │                  │ splitlayoutSashPreview        │ SplitlayoutSashPreview       │ window          │
-│ -draghandles     │                  │ splitlayoutDragHandles        │ SplitlayoutDragHandles       │ false           │
-│ -showstructure   │                  │ splitlayoutShowStructure      │ SplitlayoutShowStructure     │ false           │
-│ -lockbuttonmode  │                  │ splitlayoutLockButtonMode     │ SplitlayoutLockButtonMode    │ all             │
-│ -tabaddbutton    │                  │ splitlayoutTabAddButton       │ SplitlayoutTabAddButton      │ true            │
-│ -tabaddcommand   │                  │ splitlayoutTabAddCommand      │ SplitlayoutTabAddCommand     │ {}              │
-│ -tabrename       │                  │ splitlayoutTabRename          │ SplitlayoutTabRename         │ true            │
-│ -tabclosebutton  │                  │ splitlayoutTabCloseButton     │ SplitlayoutTabCloseButton    │ hover           │
-│ -buttonimages    │ add              │ splitlayoutAddImage           │ SplitlayoutAddImage          │ Empty           │
-│ -buttonimages    │ dock             │ splitlayoutDockImage          │ SplitlayoutDockImage         │ Empty           │
-│ -buttonimages    │ undock           │ splitlayoutUndockImage        │ SplitlayoutUndockImage       │ Empty           │
-│ -buttonimages    │ delete           │ splitlayoutDeleteImage        │ SplitlayoutDeleteImage       │ Empty           │
-│ -buttonimages    │ lock             │ splitlayoutLockImage          │ SplitlayoutLockImage         │ Empty           │
-│ -buttonimages    │ unlock           │ splitlayoutUnlockImage        │ SplitlayoutUnlockImage       │ Empty           │
-│ -buttonimages    │ tabadd           │ splitlayoutTabAddImage        │ SplitlayoutTabAddImage       │ Empty           │
-│ -buttonimages    │ tabclose         │ splitlayoutTabCloseImage      │ SplitlayoutTabCloseImage     │ Empty           │
-│ -buttonimages    │ tabclosedisabled │ splitlayoutTabCloseDisabledIm │ SplitlayoutTabCloseDisabledI │ Empty           │
-│                  │                  │ age                           │ mage                         │                 │
-│ -tooltips        │                  │ splitlayoutTooltips           │ SplitlayoutTooltips          │ true            │
-│ -width           │                  │ splitlayoutWidth              │ SplitlayoutWidth             │ 800             │
-│ -height          │                  │ splitlayoutHeight             │ SplitlayoutHeight            │ 600             │
-│ -leafopts        │ -color           │ splitlayoutLeafColor          │ SplitlayoutLeafColor         │ #909090         │
-│ -structureopts   │ -color           │ splitlayoutStructureColor     │ SplitlayoutStructureColor    │ #909090         │
-│ -structureopts   │ -activecolor     │ splitlayoutStructureActiveCol │ SplitlayoutStructureActiveCo │ #448aff         │
-│                  │                  │ or                            │ lor                          │                 │
-│ -structureopts   │ -borderwidth     │ splitlayoutStructureBorderWid │ SplitlayoutStructureBorderWi │ 1               │
-│                  │                  │ th                            │ dth                          │                 │
-│ -structureopts   │ -padding         │ splitlayoutStructurePadding   │ SplitlayoutStructurePadding  │ 2               │
-│ -sashpreviewopts │ -color           │ splitlayoutSashPreviewColor   │ SplitlayoutSashPreviewColor  │ #606060         │
-│ -sashpreviewopts │ -width           │ splitlayoutSashPreviewWidth   │ SplitlayoutSashPreviewWidth  │ 3               │
-└──────────────────┴──────────────────┴───────────────────────────────┴──────────────────────────────┴─────────────────┘
+┌──────────────────┬──────────────────┬─────────────────────────────┬────────────────────────────┬─────────────────────┐
+│ Property         │ Key              │ Resource name               │ Resource class             │ Default             │
+├──────────────────┼──────────────────┼─────────────────────────────┼────────────────────────────┼─────────────────────┤
+│ -dockopts        │ -color           │ splitlayoutDockColor        │ SplitlayoutDockColor       │ #448aff             │
+│ -dockopts        │ -linewidth       │ splitlayoutDockLineWidth    │ SplitlayoutDockLineWidth   │ 3                   │
+│ -dockopts        │ -edgewidth       │ splitlayoutDockEdgeWidth    │ SplitlayoutDockEdgeWidth   │ 24                  │
+│ -dockopts        │ -outerwidth      │ splitlayoutDockOuterWidth   │ SplitlayoutDockOuterWidth  │ 12                  │
+│ -dockopts        │ -threshold       │ splitlayoutDockThreshold    │ SplitlayoutDockThreshold   │ 5                   │
+│ -headeropts      │ -titlealign      │ splitlayoutHeaderTitleAlign │ SplitlayoutHeaderTitleAlig │ center              │
+│                  │                  │                             │ n                          │                     │
+│ -headeropts      │ -buttonside      │ splitlayoutHeaderButtonSide │ SplitlayoutHeaderButtonSid │ right               │
+│                  │                  │                             │ e                          │                     │
+│ -headeropts      │ -relief          │ splitlayoutHeaderRelief     │ SplitlayoutHeaderRelief    │ flat                │
+│ -headeropts      │ -borderwidth     │ splitlayoutHeaderBorderWidt │ SplitlayoutHeaderBorderWid │ 1                   │
+│                  │                  │ h                           │ th                         │                     │
+│ -headeropts      │ -buttons         │ splitlayoutHeaderButtons    │ SplitlayoutHeaderButtons   │ add lock dock close │
+│ -headeropts      │ -adddepth        │ splitlayoutHeaderAddDepth   │ SplitlayoutHeaderAddDepth  │ {}                  │
+│ -headeropts      │ -closeaction     │ splitlayoutHeaderCloseActio │ SplitlayoutHeaderCloseActi │ destroy             │
+│                  │                  │ n                           │ on                         │                     │
+│ -leafopts        │ -border          │ splitlayoutLeafBorder       │ SplitlayoutLeafBorder      │ 0                   │
+│ -leafopts        │ -borderwidth     │ splitlayoutLeafBorderWidth  │ SplitlayoutLeafBorderWidth │ 1                   │
+│ -leafopts        │ -relief          │ splitlayoutLeafRelief       │ SplitlayoutLeafRelief      │ solid               │
+│ -opaqueresize    │                  │ splitlayoutOpaqueResize     │ SplitlayoutOpaqueResize    │ true                │
+│ -sashpreview     │                  │ splitlayoutSashPreview      │ SplitlayoutSashPreview     │ window              │
+│ -draghandles     │                  │ splitlayoutDragHandles      │ SplitlayoutDragHandles     │ false               │
+│ -showstructure   │                  │ splitlayoutShowStructure    │ SplitlayoutShowStructure   │ false               │
+│ -lockbuttonmode  │                  │ splitlayoutLockButtonMode   │ SplitlayoutLockButtonMode  │ all                 │
+│ -tabaddbutton    │                  │ splitlayoutTabAddButton     │ SplitlayoutTabAddButton    │ true                │
+│ -tabaddcommand   │                  │ splitlayoutTabAddCommand    │ SplitlayoutTabAddCommand   │ {}                  │
+│ -tabrename       │                  │ splitlayoutTabRename        │ SplitlayoutTabRename       │ true                │
+│ -tabclosebutton  │                  │ splitlayoutTabCloseButton   │ SplitlayoutTabCloseButton  │ hover               │
+│ -buttonimages    │ add              │ splitlayoutAddImage         │ SplitlayoutAddImage        │ Empty               │
+│ -buttonimages    │ dock             │ splitlayoutDockImage        │ SplitlayoutDockImage       │ Empty               │
+│ -buttonimages    │ undock           │ splitlayoutUndockImage      │ SplitlayoutUndockImage     │ Empty               │
+│ -buttonimages    │ delete           │ splitlayoutDeleteImage      │ SplitlayoutDeleteImage     │ Empty               │
+│ -buttonimages    │ lock             │ splitlayoutLockImage        │ SplitlayoutLockImage       │ Empty               │
+│ -buttonimages    │ unlock           │ splitlayoutUnlockImage      │ SplitlayoutUnlockImage     │ Empty               │
+│ -buttonimages    │ tabadd           │ splitlayoutTabAddImage      │ SplitlayoutTabAddImage     │ Empty               │
+│ -buttonimages    │ tabclose         │ splitlayoutTabCloseImage    │ SplitlayoutTabCloseImage   │ Empty               │
+│ -buttonimages    │ tabclosedisabled │ splitlayoutTabCloseDisabled │ SplitlayoutTabCloseDisable │ Empty               │
+│                  │                  │ Image                       │ dImage                     │                     │
+│ -tooltips        │                  │ splitlayoutTooltips         │ SplitlayoutTooltips        │ true                │
+│ -width           │                  │ splitlayoutWidth            │ SplitlayoutWidth           │ 800                 │
+│ -height          │                  │ splitlayoutHeight           │ SplitlayoutHeight          │ 600                 │
+│ -leafopts        │ -color           │ splitlayoutLeafColor        │ SplitlayoutLeafColor       │ #909090             │
+│ -structureopts   │ -color           │ splitlayoutStructureColor   │ SplitlayoutStructureColor  │ #909090             │
+│ -structureopts   │ -activecolor     │ splitlayoutStructureActiveC │ SplitlayoutStructureActive │ #448aff             │
+│                  │                  │ olor                        │ Color                      │                     │
+│ -structureopts   │ -borderwidth     │ splitlayoutStructureBorderW │ SplitlayoutStructureBorder │ 1                   │
+│                  │                  │ idth                        │ Width                      │                     │
+│ -structureopts   │ -padding         │ splitlayoutStructurePadding │ SplitlayoutStructurePaddin │ 2                   │
+│                  │                  │                             │ g                          │                     │
+│ -sashpreviewopts │ -color           │ splitlayoutSashPreviewColor │ SplitlayoutSashPreviewColo │ #606060             │
+│                  │                  │                             │ r                          │                     │
+│ -sashpreviewopts │ -width           │ splitlayoutSashPreviewWidth │ SplitlayoutSashPreviewWidt │ 3                   │
+│                  │                  │                             │ h                          │                     │
+└──────────────────┴──────────────────┴─────────────────────────────┴────────────────────────────┴─────────────────────┘
 .fi
 .RE
 .PP
@@ -1990,7 +2001,7 @@ Readable, writable\&. Dictionary of docking preview and detection settings: -col
 Readable, writable\&. Boolean enabling manager-owned rectangular headers for every leaf; default false\&. Drag a grip to swap at a leaf center, move at an edge, or insert at a sash\&. Escape cancels; an outside drop undocks\&. Floating grips move and dock owned content\&. Disabling removes docked and floating grips without destroying content\&. This setting is independent of -opaqueresize and applies to future leaves as well\&.
 .TP
 -headeropts
-Readable, writable\&. Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons and -closeaction\&. Partial updates retain other keys\&.
+Readable, writable\&. Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and -closeaction\&. Partial updates retain other keys\&.
 .TP
 -height
 Readable, writable\&. Requested hull height, delegated to the ttk frame; constructor default 600\&.
@@ -2460,7 +2471,7 @@ The content frame pathname, unchanged across docking transitions\&.
 .PP
 Query or update header settings for a docked leaf, floating token or hidden frame\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
 .br
 .RE
 .PP

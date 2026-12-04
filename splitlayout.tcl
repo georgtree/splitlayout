@@ -959,10 +959,11 @@ namespace eval ::splitlayout {
         position. Escape cancels and restores the starting position. Moving native window decorations only moves the
         window; it does not initiate docking.
 
-        By default each grip shows three monochrome bitmap buttons with tooltips:
+        By default each grip shows four monochrome bitmap buttons with tooltips.
 
         | Button | Docked leaf                  | Floating content                                  |
         | ------ | ---------------------------- | ------------------------------------------------- |
+        | Plus   | Open the pane placement menu | Disabled                                          |
         | Lock   | Toggle locking               | Toggle locking                                    |
         | Arrow  | Undock                       | Dock at the default destination defined by `dock` |
         | Cross  | Apply `-closeaction`         | Apply `-closeaction`                              |
@@ -1135,7 +1136,7 @@ namespace eval ::splitlayout {
         title remains unchanged.
 
         ### Choosing which header buttons appear
-        `-headeropts -buttons` selects the manager-wide set of visible buttons. The default is `{lock dock close}`.
+        `-headeropts -buttons` selects the manager-wide set of visible buttons. The default is `{add lock dock close}`.
         The dock button toggles docking and undocking. The close button uses `-closeaction`, which defaults to
         `destroy`. Use `header` to override either setting for one content frame:
 
@@ -1146,9 +1147,11 @@ namespace eval ::splitlayout {
         $manager header $leaf -buttons inherit      ;# Use the manager's button selection again.
         ```
 
-        Add `add` to the button list to enable the pane placement menu, for example `$manager configure -headeropts
-        {-buttons {add lock dock close}}`. The menu offers each legal edge of the current pane, its enclosing groups
-        and its tab root. Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
+        The add button offers each legal edge of the current pane. Set `$manager configure -headeropts {-adddepth 0}`
+        to add beside the current pane only. A depth of 1 also offers its parent group, and 2 includes its
+        grandparent. The default `{}` includes all enclosing groups up to the page root. Override this for a single
+        pane with `$manager header $leaf -adddepth 1`, or use `inherit` to follow the manager setting again.
+        Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
         empty leaf. Bind to `<<SplitlayoutChanged>>` to populate its new content frame (see [Bindings]). Floating
         headers and layouts without a permitted placement disable the button.
 
@@ -1376,7 +1379,8 @@ namespace eval ::splitlayout {
         | `-headeropts`      | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`           |
         | `-headeropts`      | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`            |
         | `-headeropts`      | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`               |
-        | `-headeropts`      | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `lock dock close` |
+        | `-headeropts`      | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
+        | `-headeropts`      | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`              |
         | `-headeropts`      | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`         |
         | `-leafopts`        | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`               |
         | `-leafopts`        | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`               |
@@ -1784,7 +1788,8 @@ namespace eval ::splitlayout {
             -buttonside {splitlayoutHeaderButtonSide enum right {left right}}
             -relief {splitlayoutHeaderRelief enum flat {flat raised sunken ridge groove solid}}
             -borderwidth {splitlayoutHeaderBorderWidth nonnegative 1}
-            -buttons {splitlayoutHeaderButtons buttons {lock dock close}}
+            -buttons {splitlayoutHeaderButtons buttons {add lock dock close}}
+            -adddepth {splitlayoutHeaderAddDepth depth {}}
             -closeaction {splitlayoutHeaderCloseAction enum destroy {destroy hide none}}
         }
         leafopts {
@@ -1906,8 +1911,8 @@ oo::configurable create ::splitlayout::splitlayout {
                     leave existing overrides unchanged.
                 }
                 -headeropts {
-                    Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons and -closeaction.
-                    Partial updates retain other keys.
+                    Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and
+                    -closeaction.  Partial updates retain other keys.
                 }
                 -leafopts {
                     Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090.
@@ -3129,7 +3134,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Use inherit to reset one override. Titles are always literal; an empty title clears the heading.
         # Returns: The effective settings dictionary, or one option value.
         # Synopsis: id ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align?
-        # ?-buttonside side? ?-borderwidth pixels? ?-relief relief?
+        # ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?
         if {([llength $args] == 2) && ([lindex $args 1] ne {-help})} {
             set args [linsert $args 1 --]
         }
@@ -3142,6 +3147,7 @@ oo::configurable create ::splitlayout::splitlayout {
             {option -optional -help {Single effective header option}}
             {-title= -help {Literal pane heading; empty clears it}}
             {-buttons= -help {Visible buttons, or inherit}}
+            {-adddepth= -help {Maximum ancestor levels in the add menu, empty for unlimited, or inherit}}
             {-closeaction= -help {destroy, hide, none or inherit}}
             {-titlealign= -help {left, center, right or inherit}}
             {-buttonside= -help {left, right or inherit}}
@@ -3999,13 +4005,7 @@ oo::configurable create ::splitlayout::splitlayout {
             # A short, symmetric image stays centered even when the tab is shorter than a line of text.
             ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1\
                     -command [namespace code {my InvokeTabAdd}]
-            set TabAddDefault [image create bitmap -data {
-                #define plus_width 15
-                #define plus_height 7
-                static unsigned char plus_bits[] = {
-                    0x80,0x00, 0x80,0x00, 0x80,0x00, 0xf0,0x07, 0x80,0x00, 0x80,0x00, 0x80,0x00
-                };
-            }]
+            set TabAddDefault [my NewPlusIcon]
             bind $button <Destroy> [list image delete $TabAddDefault]
             bind $button <<ThemeChanged>> [namespace code [list my StyleTabAdd $button $TabAddDefault]]
             my StyleTabAdd $button $TabAddDefault
@@ -6006,6 +6006,15 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 return [expr {!!$value}]
             }
+            depth {
+                if {$value eq {}} {
+                    return
+                }
+                if {![string is entier -strict $value] || $value < 0} {
+                    return -code error "expected a nonnegative integer or empty for -$group $key"
+                }
+                return [expr {$value + 0}]
+            }
             buttons {
                 return [my CheckButtons $value]
             }
@@ -6183,22 +6192,36 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
     }
+    method NewPlusIcon {} {
+        # Creates the shared plus design with an independent foreground for each button style.
+        #
+        # Returns: A new bitmap image owned by the caller.
+        return [image create bitmap -data {
+            #define plus_width 15
+            #define plus_height 7
+            static unsigned char plus_bits[] = {
+                0x80,0x00, 0x80,0x00, 0x80,0x00, 0xf0,0x07, 0x80,0x00, 0x80,0x00, 0x80,0x00
+            };
+        }]
+    }
     method GripIcon {kind} {
         # Creates or reuses a small monochrome bitmap for a header button.
-        #  kind - One of dock, undock, delete, lock, or unlock.
+        #  kind - One of add, dock, undock, delete, lock, or unlock.
         #
         # Returns: An image name. Images belong to the manager and follow ttk foreground colors.
         if {[dict exists $Icons $kind]} {
             return [dict get $Icons $kind]
         }
+        if {$kind eq {add}} {
+            set image [my NewPlusIcon]
+            dict set Icons $kind $image
+            return $image
+        }
         set bytes {}
         for {set y 0} {$y < 12} {incr y} {
             set bits 0
             for {set x 0} {$x < 12} {incr x} {
-                if {$kind eq {add}} {
-                    set on [expr {(($x == 5 || $x == 6) && $y >= 2 && $y <= 9) || (($y == 5 || $y == 6) && $x >= 2 &&\
-                                                                                           $x <= 9)}]
-                } elseif {$kind eq {delete}} {
+                if {$kind eq {delete}} {
                     set on [expr {($x>=2) && ($x<=9) && (($x==$y) || ($x==(11-$y)))}]
                 } elseif {$kind in {lock unlock}} {
                     # Image keys describe the action. The padlock depicts the current state: open for the
@@ -6428,6 +6451,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {![dict exists $Nodes $leaf] || ([dict get $Nodes $leaf type] ne {leaf})} {
             return
         }
+        set remaining [dict get [my HeaderSettings [my frame $leaf]] -adddepth]
         set choices {}
         for {set target $leaf} {$target ne {}} {set target [my parent $target]} {
             foreach side {left right top bottom} {
@@ -6440,6 +6464,12 @@ oo::configurable create ::splitlayout::splitlayout {
                 if {$firstOnly} {
                     return $choices
                 }
+            }
+            if {$remaining ne {}} {
+                if {$remaining == 0} {
+                    break
+                }
+                incr remaining -1
             }
         }
         return $choices
