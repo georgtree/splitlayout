@@ -2256,6 +2256,8 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     initialize {
         # the explicit-setting defaults for a node or content frame.
+        variable PaneFields
+        const PaneFields {header HeaderOptions leaf LeafOptions minimum Minimums rules ContentRules}
         variable ConstraintDefaults
         const ConstraintDefaults {-nohide 0 -nomove 0 -noundock 0 -nodestroy 0 -noresize 0 -minleaves 1 -maxleaves -1\
                                           -maxdepth -1 -locked 0 -lockedside {left right top bottom}}
@@ -2901,10 +2903,11 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set panes $frame [dict create state floating placement [dict get $data placement]\
                                            window [dict remove [my floating $token] id frame]]
         }
+        classvariable PaneFields
         dict for {frame record} $panes {
-            foreach {key table} [list header $HeaderOptions leaf $LeafOptions minimum $Minimums rules $ContentRules] {
-                if {[dict exists $table $frame]} {
-                    dict set panes $frame $key [dict get $table $frame]
+            dict for {key table} $PaneFields {
+                if {[dict exists [set $table] $frame]} {
+                    dict set panes $frame $key [dict get [set $table] $frame]
                 }
             }
         }
@@ -3137,11 +3140,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 if {!$leaf} {
                     return -code error {-lockedside applies only to leaf or floating content}
                 }
-                foreach side $value {
-                    if {$side ni {left right top bottom}} {
-                        return -code error "unknown locked side '$side': expected left, right, top, or bottom"
-                    }
-                }
+                my CheckLockedSides $value {unknown locked side '%s': expected left, right, top, or bottom}
                 set sides {}
                 foreach side {left right top bottom} {
                     if {$side in $value} {
@@ -3153,10 +3152,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 if {$floating} {
                     return -code error {subtree limits require a docked node}
                 }
-                set lower [expr {$key eq {minleaves} ? 0 : -1}]
-                if {![string is entier -strict $value] || ($value < $lower) || ($value > 2147483647)} {
-                    return -code error "$option requires an integer from $lower to 2147483647"
-                }
+                my CheckConstraintLimit $option $value
                 dict set nodes $id $option [expr {$value+0}]
             }
         }
@@ -3991,14 +3987,11 @@ oo::configurable create ::splitlayout::splitlayout {
         #  content - True for rules that follow a frame.
         dict for {key value} $rules {
             if {$content && $key eq {-lockedside}} {
-                foreach side $value {
-                    if {$side ni {left right top bottom}} {error "invalid saved lock side '$side'"}
-                }
+                my CheckLockedSides $value {invalid saved lock side '%s'}
             } elseif {$key in {-nodestroy -noresize} || ($content && $key in {-nomove -nohide -noundock -locked})} {
                 if {![string is boolean -strict $value]} {error "invalid saved boolean for $key"}
             } elseif {!$content && $key in {-minleaves -maxleaves -maxdepth}} {
-                set min [expr {$key eq {-minleaves} ? 0 : -1}]
-                if {![string is entier -strict $value] || $value < $min || $value > 2147483647} {
+                if {[catch {my CheckConstraintLimit $key $value}]} {
                     error "invalid saved limit for $key"
                 }
             } else {
@@ -4134,11 +4127,12 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set Roots $page [dict get $record root]
             if {[dict get $record empty]} {dict set AllowEmptyPages $page 1}
         }
+        classvariable PaneFields
         set frames {}
         dict for {old pane} [dict get $data panes] {
             set frame [my NewContentFrame [incr Serial]]
             dict set frames $old $frame
-            foreach {key table} {header HeaderOptions leaf LeafOptions minimum Minimums rules ContentRules} {
+            dict for {key table} $PaneFields {
                 if {[dict exists $pane $key]} {dict set $table $frame [dict get $pane $key]}
             }
         }
@@ -5494,6 +5488,25 @@ oo::configurable create ::splitlayout::splitlayout {
     }
 
     ### Constraint validation methods
+    method CheckLockedSides {sides errorFormat} {
+        # Checks the side names supplied by a constraint update or snapshot.
+        #  sides - List of protected edges.
+        #  errorFormat - Diagnostic format with one placeholder for the unknown side.
+        foreach side $sides {
+            if {$side ni {left right top bottom}} {
+                return -code error [format $errorFormat $side]
+            }
+        }
+    }
+    method CheckConstraintLimit {option value} {
+        # Checks the integer range for a subtree constraint.
+        #  option - Constraint name including its leading dash.
+        #  value - Proposed or serialized limit.
+        set lower [expr {$option eq {-minleaves} ? 0 : -1}]
+        if {![string is entier -strict $value] || ($value < $lower) || ($value > 2147483647)} {
+            return -code error "$option requires an integer from $lower to 2147483647"
+        }
+    }
     method ConstraintError {id option message} {
         # Raises a structured policy rejection before any layout mutation.
         #  id - Node or floating identifier causing the rejection.
@@ -7789,6 +7802,52 @@ oo::configurable create ::splitlayout::splitlayout {
             my CancelDock
         }
     }
+    method NearestEdge {rx ry width height ex ey} {
+        # Finds the nearest edge that contains the pointer within its hit band.
+        #  rx - Pointer x relative to the target.
+        #  ry - Pointer y relative to the target.
+        #  width - Target width.
+        #  height - Target height.
+        #  ex - Width of each vertical edge band.
+        #  ey - Height of each horizontal edge band.
+        # Returns: Edge name, or empty for the center.
+        set side {}
+        set nearest 1.0
+        foreach candidate {left right top bottom}\
+                distance [list [expr {double($rx)/$ex}] [expr {double($width-1-$rx)/$ex}] [expr {double($ry)/$ey}]\
+                                  [expr {double($height-1-$ry)/$ey}]] {
+            if {$distance < $nearest} {
+                set side $candidate
+                set nearest $distance
+            }
+        }
+        return $side
+    }
+    method EdgeRect {side px py width height ex ey} {
+        # Computes the screen rectangle of a selected edge band.
+        #  side - Selected edge.
+        #  px - Target screen x.
+        #  py - Target screen y.
+        #  width - Target width.
+        #  height - Target height.
+        #  ex - Width of each vertical edge band.
+        #  ey - Height of each horizontal edge band.
+        # Returns: Screen x, y, width and height.
+        switch $side {
+            left {
+                return [list $px $py $ex $height]
+            }
+            right {
+                return [list [expr {$px+$width-$ex}] $py $ex $height]
+            }
+            top {
+                return [list $px $py $width $ey]
+            }
+            bottom {
+                return [list $px [expr {$py+$height-$ey}] $width $ey]
+            }
+        }
+    }
     method DockOuterTarget {x y} {
         # Resolves the hull's outer rim to placement outside the entire layout region.
         #  x - Pointer screen x coordinate.
@@ -7814,16 +7873,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set ex [expr {max(1,min([dict get $Settings dockopts -outerwidth],$width/8))}]
         set ey [expr {max(1,min([dict get $Settings dockopts -outerwidth],$height/8))}]
-        set side {}
-        set nearest 1.0
-        foreach candidate {left right top bottom}\
-                distance [list [expr {double($rx)/$ex}] [expr {double($width-1-$rx)/$ex}] [expr {double($ry)/$ey}]\
-                                  [expr {double($height-1-$ry)/$ey}]] {
-            if {$distance < $nearest} {
-                set side $candidate
-                set nearest $distance
-            }
-        }
+        set side [my NearestEdge $rx $ry $width $height $ex $ey]
         if {$side eq {}} {
             return
         }
@@ -7835,20 +7885,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set target [lindex [my children $root] [expr {$before ? 0 : [llength [my children $root]]-1}]]
             set action [expr {$before ? {before} : {after}}]
         }
-        switch $side {
-            left {
-                set rect [list $px $py $ex $height]
-            }
-            right {
-                set rect [list [expr {$px+$width-$ex}] $py $ex $height]
-            }
-            top {
-                set rect [list $px $py $width $ey]
-            }
-            bottom {
-                set rect [list $px [expr {$py+$height-$ey}] $width $ey]
-            }
-        }
+        set rect [my EdgeRect $side $px $py $width $height $ex $ey]
         return [dict create op move target $target side $action kind outer rect $rect]
     }
     method DockTarget {x y} {
@@ -7983,14 +8020,8 @@ oo::configurable create ::splitlayout::splitlayout {
             set ex [expr {max(1,min([dict get $Settings dockopts -edgewidth],$width/4))}]
             set ey [expr {max(1,min([dict get $Settings dockopts -edgewidth],$height/4))}]
             set side {}
-            set nearest 2.0
-            foreach candidate {left right top bottom}\
-                    distance [list [expr {double($rx)/$ex}] [expr {double($width-1-$rx)/$ex}]\
-                                      [expr {double($ry)/$ey}] [expr {double($height-1-$ry)/$ey}]] {
-                if {([dict get $Settings dockopts -edgewidth] > 0) && ($distance < 1.0) && ($distance < $nearest)} {
-                    set side $candidate
-                    set nearest $distance
-                }
+            if {[dict get $Settings dockopts -edgewidth] > 0} {
+                set side [my NearestEdge $rx $ry $width $height $ex $ey]
             }
             set rect [list $px $py $width $height]
             if {($side eq {}) && $floating} {
@@ -8002,20 +8033,7 @@ oo::configurable create ::splitlayout::splitlayout {
             if {$side eq {}} {
                 return [dict create op swap target $id side {} kind center rect $rect]
             }
-            switch $side {
-                left {
-                    set rect [list $px $py $ex $height]
-                }
-                right {
-                    set rect [list [expr {$px+$width-$ex}] $py $ex $height]
-                }
-                top {
-                    set rect [list $px $py $width $ey]
-                }
-                bottom {
-                    set rect [list $px [expr {$py+$height-$ey}] $width $ey]
-                }
-            }
+            set rect [my EdgeRect $side $px $py $width $height $ex $ey]
             return [dict create op move target $id side $side kind edge rect $rect]
         }
         return
