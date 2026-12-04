@@ -6247,7 +6247,8 @@ test splitlayout-resources-50.1 {constructor overrides individual database defau
     set bad [catch {$m configure -leafopts {-border true -relief invalid}}]
     list [dict get $h -titlealign] [dict get $h -buttonside] [dict get $h -buttons] [$m configure -draghandles]\
             [$m configure -tabaddcommand] [dict get [$m configure -buttonimages] dock]\
-            [expr {[dict get [$m configure -buttonimages] unlock] eq $photo}] [dict get $before -relief] $bad [expr {$before eq [$m configure -leafopts]}]
+            [expr {[dict get [$m configure -buttonimages] unlock] eq $photo}] [dict get $before -relief]\
+            $bad [expr {$before eq [$m configure -leafopts]}]
 } -cleanup {
     ::sltest::cleanup
     image delete $photo
@@ -6287,7 +6288,8 @@ test splitlayout-contentstyle-51.1 {alignments and outline follow content across
             [[$m widget $restored] cget -borderwidth] [$m leaf $restored -color]
 } -cleanup {::sltest::cleanup} -result {0 right 4 e 1 4 e 1 right 1 6 orange}
 
-test splitlayout-contentstyle-51.2 {local updates validate atomically and border overrides work without headers} -setup {
+test splitlayout-contentstyle-51.2 {local updates validate atomically and border overrides work without headers}\
+        -setup {
     set m [::sltest::setup]
     set id [$m root]
     set frame [$m frame $id]
@@ -6309,7 +6311,8 @@ test splitlayout-addmenu-52.1 {group preview and insertion preserve content and 
     set frame [$m frame $a]
     ::sltest::settle $m
     set ns [info object namespace $m]
-    bind $m <<SplitlayoutPaneAdded>> {set ::sltest::added %d}
+    set ::sltest::menuChanges {}
+    bind $m <<SplitlayoutChanged>> {lappend ::sltest::menuChanges %d}
 } -body {
     set menu [namespace eval $ns [list my BuildAddMenu $a]]
     set index [$menu index {Below group (2 panes)}]
@@ -6322,7 +6325,11 @@ test splitlayout-addmenu-52.1 {group preview and insertion preserve content and 
     ::sltest::await {[winfo exists $mark] && [winfo ismapped $mark]} {group placement outline}
     set preview [expr {[dict get [place info $mark] -in] eq [$m widget $group]}]
     set new [$menu invoke $index]
-    list $preview [expr {$new eq $::sltest::added}] [expr {[$m frame $a] eq $frame}] \
+    lassign $::sltest::menuChanges change
+    list $preview [expr {$change eq [dict create operation add added\
+                                             [list [dict create leaf $new frame [$m frame $new]]]\
+                                             removed {} page $m target $group side bottom] &&\
+                                 [llength $::sltest::menuChanges] == 1}] [expr {[$m frame $a] eq $frame}]\
             [expr {[$m children [$m parent $group]] eq [list $group $new]}] [winfo exists $mark]
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 0}
 
@@ -6339,7 +6346,7 @@ test splitlayout-addmenu-52.2 {locked sides and subtree limits filter entries an
     $m constraints $leaf -maxleaves 1
     $menu invoke 0
     update idletasks
-    list $labels [expr {[$m root] eq $leaf && [$m type $leaf] eq {leaf}}] \
+    list $labels [expr {[$m root] eq $leaf && [$m type $leaf] eq {leaf}}]\
             [[::sltest::grip $m $leaf].add instate disabled]
 } -cleanup {::sltest::cleanup} -result {{{Right of this pane} {Above this pane} {Below this pane}} 1 1}
 
@@ -6350,17 +6357,21 @@ test splitlayout-addmenu-52.3 {button image, side and inheritance follow the con
     set leaf [$m root]
     set grip [::sltest::grip $m $leaf]
 } -body {
-    set result [list [expr {[lindex [$grip.add cget -image] 0] eq $photo}] \
-                         [expr {[winfo width $grip.add] >= 37 && [winfo height $grip.add] >= 30}] \
-                         [expr {[winfo x $grip.add] < [winfo x $grip.delete]}]]
+    set result [list [expr {[lindex [$grip.add cget -image] 0] eq $photo}]\
+                        [expr {[winfo width $grip.add] >= 37 && [winfo height $grip.add] >= 30}]\
+                        [expr {[winfo x $grip.add] < [winfo x $grip.delete]}]]
     $m header $leaf -buttons {close}
     lappend result [winfo exists $grip.add]
     $m header $leaf -buttons inherit
     lappend result [winfo exists $grip.add]
-} -cleanup {::sltest::cleanup; image delete $photo} -result {1 1 1 0 1}
+} -cleanup {
+    ::sltest::cleanup
+    image delete $photo
+} -result {1 1 1 0 1}
 
 testConstraint addMenuX11 [expr {[tk windowingsystem] eq {x11}}]
-test splitlayout-addmenu-52.4 {posted menu previews on pointer motion and clears on Escape} -constraints addMenuX11 -setup {
+test splitlayout-addmenu-52.4 {posted menu previews on pointer motion and clears on Escape} -constraints addMenuX11\
+        -setup {
     set m [::sltest::setup -draghandles true -headeropts {-buttons add}]
     set leaf [$m root]
     set btn [::sltest::grip $m $leaf].add
@@ -6388,9 +6399,201 @@ test splitlayout-addmenu-52.5 {root, sibling and whole-tab insertions use the se
     set middle [$menu invoke {Right of this pane}]
     set menu [namespace eval $ns [list my BuildAddMenu $middle]]
     set top [$menu invoke {Above whole tab}]
-    list [expr {[$m children [$m root]] eq [list $top $root]}] \
+    list [expr {[$m children [$m root]] eq [list $top $root]}]\
             [expr {[$m children $root] eq [list $left $middle $retained]}] [expr {[$m frame $retained] eq $original}]
 } -cleanup {::sltest::cleanup} -result {1 1 1}
+
+namespace eval ::sltest {
+    proc observe {m} {
+        variable changes {}
+        variable selections {}
+        bind $m <<SplitlayoutChanged>> {lappend ::sltest::changes %d}
+        bind $m <<SplitlayoutTabSelected>> {lappend ::sltest::selections %d}
+    }
+
+    proc operations {} {
+        variable changes
+        return [lmap change $changes {dict get $change operation}]
+    }
+}
+
+test splitlayout-bindings-53.1 {split reports only the new frame and a handler can populate it synchronously} -setup {
+    set m [::sltest::setup]
+    set id [$m root]
+    set old [$m frame $id]
+    ::sltest::observe $m
+    bind $m <<SplitlayoutChanged>> {+foreach record [dict get %d added] {
+        ttk::label [dict get $record frame].label
+    }}
+} -body {
+    lassign [$m split $id -keep second] first second
+    set change [lindex $::sltest::changes 0]
+    list [::sltest::operations] [expr {[dict get $change children] eq [list $first $second]}]\
+            [expr {[dict get $change added] eq [list [dict create leaf $first frame [$m frame $first]]]}]\
+            [winfo exists [$m frame $first].label] [expr {[$m frame $second] eq $old}] [dict get $change removed]
+} -cleanup {::sltest::cleanup} -result {split 1 1 1 1 {}}
+
+test splitlayout-bindings-53.2 {reuse across move, swap, hide, show, undock and dock} -setup {
+    set m [::sltest::setup]
+    lassign [$m split [$m root]] a b
+    ::sltest::observe $m
+} -body {
+    set c [$m insert $b]
+    set created [list [dict create leaf $c frame [$m frame $c]]]
+    $m move $c -before $a
+    $m swap $b $c
+    set frame [$m frame $a]
+    $m hide $a
+    $m hide $frame
+    set restored [$m show $frame]
+    set token [$m undock $restored]
+    set docked [$m dock $token]
+    set changes $::sltest::changes
+    list [::sltest::operations] [expr {[$m frame $docked] eq $frame}]\
+            [expr {[dict get [lindex $changes 0] added] eq $created}]\
+            [lmap change [lrange $changes 1 end] {list [dict get $change added] [dict get $change removed]}]
+} -cleanup {::sltest::cleanup}\
+        -result {{insert move swap hide show undock dock} 1 1 {{{} {}} {{} {}} {{} {}} {{} {}} {{} {}} {{} {}}}}
+
+test splitlayout-bindings-53.3 {tab ownership, selection, bulk destruction, and title data quoting} -setup {
+    set m [::sltest::setup]
+    set retained [$m frame [$m root]]
+    ::sltest::observe $m
+} -body {
+    set a [$m addtab first]
+    set b [$m addtab second]
+    set added [dict get [lindex $::sltest::changes end] added]
+    set pane [lindex $added 0]
+    set c [$m addtab empty -empty]
+    set root [$m addleaf $c]
+    $m selecttab $b
+    set label {a [%W]; $var {two words}}
+    $m tabtitle $b $label
+    $m tabtitle $b $label
+    set rename [lindex $::sltest::changes end]
+    $m movetab $c -before $a
+    $m movetab $c -before $a
+    set reorder [lindex $::sltest::changes end]
+    set hidden [$m hide [dict get $pane leaf]]
+    $m deletetab $b
+    set deleted [lindex $::sltest::changes end]
+    $m deletetab $c
+    $m deletetab $a
+    update
+    list [::sltest::operations] [dict get [lindex $::sltest::changes 0] added]\
+            [dict get [lindex $::sltest::changes 2] added] [expr {[dict get $rename title] eq $label}]\
+            [dict get $reorder oldindex] [dict get $reorder index]\
+            [expr {[dict get $deleted removed] eq [list $hidden]}]\
+            [expr {[dict get [lindex $::sltest::changes end] removed] eq [list $retained]}]\
+            [expr {[lindex $::sltest::selections 0] eq [dict create oldpage {} page $a]}]\
+            [dict get [lindex $::sltest::selections end] page]
+} -cleanup {::sltest::cleanup}\
+        -result {{addtab addtab addtab addleaf tabtitle movetab hide deletetab deletetab deletetab} {} {} 1 2 0 1 1 1\
+                         {}}
+
+test splitlayout-bindings-53.4 {retain, remove and clear report destroyed frames and replacement roots} -setup {
+    set m [::sltest::setup]
+    lassign [$m split [$m root]] a b
+    set kept [$m frame $a]
+    set removed [$m frame $b]
+    ::sltest::observe $m
+} -body {
+    $m retain $a
+    set root [$m remove $a]
+    set replacement [$m frame $root]
+    set last [$m clear]
+    lassign $::sltest::changes retain remove clear
+    list [::sltest::operations] [expr {[dict get $retain removed] eq [list $removed]}]\
+            [expr {[dict get $remove removed] eq [list $kept]}]\
+            [expr {[dict get $remove added] eq [list [dict create leaf $root frame $replacement]]}]\
+            [expr {[dict get $clear removed] eq [list $replacement]}]\
+            [expr {[dict get $clear added] eq [list [dict create leaf $last frame [$m frame $last]]]}]
+} -cleanup {::sltest::cleanup} -result {{retain remove clear} 1 1 1 1 1}
+
+test splitlayout-bindings-53.5 {no events for queries, rejected edits, unchanged positions or proportions} -setup {
+    set m [::sltest::setup]
+    set id [$m root]
+    lassign [$m split $id] a b
+    ::sltest::observe $m
+} -body {
+    $m move $a -before $b
+    $m swap $a $a
+    $m retain $id
+    catch {$m insert $id}
+    catch {$m ratio $id 1.5}
+    $m ratio $id 0.25
+    $m proportions $id {1 3}
+    $m proportions $id
+    list [::sltest::operations] [dict get [lindex $::sltest::changes 0] proportions]
+} -cleanup {::sltest::cleanup} -result {proportions {0.25 0.75}}
+
+foreach opaque {0 1} {
+    test splitlayout-bindings-53.6.$opaque {sash motion is silent until a changed release} -setup {
+        set m [::sltest::setup -opaqueresize $opaque]
+        set id [$m root]
+        $m split $id
+        set pw [$m widget $id]
+        ::sltest::settle $pw
+        ::sltest::observe $m
+    } -body {
+        lassign [::sltest::gesture $pw 0 60] x y
+        set motion [llength $::sltest::changes]
+        event generate $pw <ButtonRelease-1> -x $x -y $y
+        set change [lindex $::sltest::changes end]
+        ::sltest::gesture $pw 0 0 1
+        list $motion [::sltest::operations] [expr {[dict get $change node] eq $id}]\
+                [expr {[dict get $change proportions] eq [$m proportions $id]}]
+    } -cleanup {::sltest::cleanup} -result {0 proportions 1 1}
+}
+
+test splitlayout-bindings-53.7 {native notebook selection and explicit selection share one transition stream} -setup {
+    set m [::sltest::setup]
+    set a [$m addtab first]
+    set b [$m addtab second]
+    update
+    ::sltest::observe $m
+} -body {
+    [winfo parent $b] select $b
+    update
+    $m selecttab $a
+    $m selecttab $a
+    update
+    list [::sltest::operations] [expr {$::sltest::selections eq\
+                                               [list [dict create oldpage $a page $b]\
+                                                        [dict create oldpage $b page $a]]}]
+} -cleanup {::sltest::cleanup} -result {{} 1}
+
+test splitlayout-bindings-53.8 {only a committed tab edit delivers the title transition} -setup {
+    set m [::sltest::setup]
+    set page [$m addtab Alpha]
+    ::sltest::settle $m
+    ::sltest::observe $m
+} -body {
+    foreach key {Escape Return} {
+        set entry [$m edittab $page]
+        $entry insert end { edited}
+        ::sltest::await {[focus] eq $entry} {entry focus}
+        event generate $entry <$key>
+    }
+    set change [lindex $::sltest::changes end]
+    list [::sltest::operations] [dict get $change oldtitle] [dict get $change title] $::sltest::selections
+} -cleanup {::sltest::cleanup} -result {tabtitle Alpha {Alpha edited} {}}
+
+test splitlayout-bindings-53.9 {removing a populated return slot reports its frame even while its owner is hidden}\
+        -setup {
+    set m [::sltest::setup]
+    set hidden [$m hide [$m root]]
+    set slot [$m root]
+    set path [$m frame $slot]
+    ::sltest::fill $m $slot occupied
+    ::sltest::observe $m
+} -body {
+    $m remove $slot
+    $m remove $hidden
+    lassign $::sltest::changes slotChange hiddenChange
+    list [::sltest::operations] [expr {[dict get $slotChange removed] eq [list $path]}]\
+            [expr {[dict get $hiddenChange removed] eq [list $hidden]}]
+} -cleanup {::sltest::cleanup} -result {{remove remove} 1 1}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

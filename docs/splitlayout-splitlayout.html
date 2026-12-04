@@ -107,6 +107,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#deleting-a-tab">Deleting a tab</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="#bindings">Bindings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#inspecting-the-layout">Inspecting the layout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#classes">Classes</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout"><code class="docutils literal notranslate"><span class="pre">splitlayout</span></code></a><ul>
@@ -1074,9 +1075,8 @@ The dock button toggles docking and undocking. The close button uses <code class
 <p>Add <code class="docutils literal notranslate"><span class="pre">add</span></code> to the button list to enable the pane placement menu, for example <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">configure</span> <span class="pre">-headeropts</span>
 <span class="pre">{-buttons</span> <span class="pre">{add</span> <span class="pre">lock</span> <span class="pre">dock</span> <span class="pre">close}}</span></code>. The menu offers each legal edge of the current pane, its enclosing groups
 and its tab root. Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
-empty leaf and sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutPaneAdded&gt;&gt;</span></code> to the manager with its new leaf ID in <code class="docutils literal notranslate"><span class="pre">%d</span></code>. Applications can
-populate <code class="docutils literal notranslate"><span class="pre">[$manager</span> <span class="pre">frame</span> <span class="pre">$leaf]</span></code> from this event. Floating headers and layouts without a permitted placement
-disable the button.</p>
+empty leaf. Bind to <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> to populate its new content frame (see <a class="reference internal" href="#r-3a3asplitlayoutqzbindings"><span class="std std-ref">Bindings</span></a>). Floating
+headers and layouts without a permitted placement disable the button.</p>
 <p>An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
 drag-to-undock or an explicit undock command when constraints allow it. A visible button is disabled whenever
 its operation is prohibited. For example, <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> disables a cross configured to hide, while <code class="docutils literal notranslate"><span class="pre">-closeaction</span>
@@ -1664,14 +1664,14 @@ placement rules as <code class="docutils literal notranslate"><span class="pre">
 require a non-root target. Docking reuses a matching parent orientation, converts a leaf target into a split
 when necessary, or wraps a split target in a new parent. Existing pane shares are divided equally at the
 insertion point.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">hide</span> <span class="pre">leaf</span></code> to release the pane’s space while retaining its content frame and widgets. The returned
-frame pathname doubles as its hidden token. Use <code class="docutils literal notranslate"><span class="pre">hidden</span></code> to list these frames and <code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">frame</span></code> to restore
-one at its remembered position. Hidden content is outside the logical tree. Hiding and showing respect
-subtree limits. A refused show can be retried. Use <code class="docutils literal notranslate"><span class="pre">remove</span> <span class="pre">frame</span></code> to discard hidden content.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">leaf</span> <span class="pre">-closeaction</span> <span class="pre">hide</span></code> to make its header cross hide the content, <code class="docutils literal notranslate"><span class="pre">destroy</span></code> (the default)
-to delete it, or <code class="docutils literal notranslate"><span class="pre">none</span></code> to disable the button. The setting follows the content. The separate <code class="docutils literal notranslate"><span class="pre">-nohide</span></code>
-flag blocks hiding from either the header or the command. A pane protected only by <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> can be
-hidden. Floating headers follow the same rules; the native window close button follows <code class="docutils literal notranslate"><span class="pre">-onclose</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">hide</span> <span class="pre">leaf</span></code> to release the pane’s space while retaining its content frame and widgets. The returned frame
+pathname doubles as its hidden token. Use <code class="docutils literal notranslate"><span class="pre">hidden</span></code> to list these frames and <code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">frame</span></code> to restore one at its
+remembered position. Hidden content is outside the logical tree. Hiding and showing respect subtree limits. A
+refused show can be retried. Use <code class="docutils literal notranslate"><span class="pre">remove</span> <span class="pre">frame</span></code> to discard hidden content.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">leaf</span> <span class="pre">-closeaction</span> <span class="pre">hide</span></code> to make its header cross hide the content, <code class="docutils literal notranslate"><span class="pre">destroy</span></code> (the default) to
+delete it, or <code class="docutils literal notranslate"><span class="pre">none</span></code> to disable the button. The setting follows the content. The separate <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> flag blocks
+hiding from either the header or the command. A pane protected only by <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> can be hidden. Floating
+headers follow the same rules; the native window close button follows <code class="docutils literal notranslate"><span class="pre">-onclose</span></code>.</p>
 <p>With no destination, <code class="docutils literal notranslate"><span class="pre">dock</span></code> tries the sibling positions saved by <code class="docutils literal notranslate"><span class="pre">undock</span></code>, nearest first, with the original
 orientation and relative order (following siblings take precedence at equal distance). The first surviving
 sibling node is used, including if it has become a split. Node identity represents a position: swapping its content does not invalidate it. If it has moved, docking follows that node at its current location. Deleted
@@ -1816,6 +1816,111 @@ reserves the same space as always so labels stay still. None removes that space.
 a plain, rootless manager. Use <code class="docutils literal notranslate"><span class="pre">addleaf</span></code> to populate it directly, or <code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">title</span></code> to start a new
 notebook.</p>
 </section>
+</section>
+<section id="bindings">
+<span id="r-splitlayout-bindings"></span><span id="r-3a3asplitlayoutqzbindings"></span><h2>Bindings<a class="headerlink" href="#bindings" title="Link to this heading"></a></h2>
+<p>Bind to the manager widget. In both virtual events, <code class="docutils literal notranslate"><span class="pre">%W</span></code> is the manager and <code class="docutils literal notranslate"><span class="pre">%d</span></code> is one Tcl dictionary.
+A successful layout edit sends <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> after the manager has updated its model. Commands and
+the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
+previews and unchanged selections or placements are silent.</p>
+<p>Every change contains <code class="docutils literal notranslate"><span class="pre">operation</span></code>, <code class="docutils literal notranslate"><span class="pre">added</span></code> and <code class="docutils literal notranslate"><span class="pre">removed</span></code>. Each entry in <code class="docutils literal notranslate"><span class="pre">added</span></code> is a dictionary with
+<code class="docutils literal notranslate"><span class="pre">leaf</span></code> and <code class="docutils literal notranslate"><span class="pre">frame</span></code> keys. The frame is ready to populate in the binding. A split can produce two new leaf IDs,
+but only the child with a newly allocated frame appears here. <code class="docutils literal notranslate"><span class="pre">removed</span></code> lists destroyed content frame paths
+for removing entries from application state. Both lists can be empty. Temporary return slots created when a
+root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>#ruffopt excludedformats nroff
+| Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
+|---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
+| Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
+| Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
+| Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+| Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
+| Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
+| Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
+| Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
+| Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
+| Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
+| Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
+| Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+| Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
+| Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+| Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
+| Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
+| Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
+| Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
+| Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
+
+#ruffopt includedformats nroff
+```
+┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
+│ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
+│                          │             │                    │ keys                     │                             │
+├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
+│ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
+│ default + button)        │             │                    │                          │ when allocated. Adopting    │
+│                          │             │                    │                          │ the plain tree preserves    │
+│                          │             │                    │                          │ its frames. An empty first  │
+│                          │             │                    │                          │ tab can discard the unused  │
+│                          │             │                    │                          │ initial frame.              │
+│ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
+│ its close button         │             │                    │                          │ the page, including hidden  │
+│                          │             │                    │                          │ and floating content.       │
+│ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None.                       │
+│ or drag                  │             │                    │                          │                             │
+│ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None.                       │
+│ commit an inline edit    │             │                    │                          │                             │
+│ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane.         │
+│ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane.              │
+│ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane.              │
+│ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane.              │
+│ placement                │             │                    │                          │                             │
+│ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None.                       │
+│ or drop                  │             │                    │ frame, target, side      │                             │
+│ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None.                       │
+│ drop                     │             │                    │                          │                             │
+│ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None.                       │
+│ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None.                       │
+│                          │             │                    │ frame, token             │                             │
+│ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None.                       │
+│ pane                     │             │                    │                          │                             │
+│ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None.                       │
+│                          │             │                    │ frame, token             │                             │
+│ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
+│ detached pane            │             │                    │                          │ detached frame. Adds a      │
+│                          │             │                    │                          │ replacement root when       │
+│                          │             │                    │                          │ required.                   │
+│ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
+│ its siblings             │             │                    │                          │ sibling subtrees.           │
+│ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree. Adds a    │
+│                          │             │                    │                          │ replacement root when       │
+│                          │             │                    │                          │ required.                   │
+│ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None.                       │
+│ proportions, or release  │             │                    │                          │                             │
+│ a moved sash             │             │                    │                          │                             │
+│ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None.                       │
+└──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
+```
+#ruffopt excludedformats {}
+</pre></div>
+</div>
+<p>In the table, Changed means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> and TabSelected means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutTabSelected&gt;&gt;</span></code>.
+<code class="docutils literal notranslate"><span class="pre">page</span></code> is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
+denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
+both events. A custom tab-add command produces the events for the operations it performs.</p>
+<p>Indices are zero-based. For a move, <code class="docutils literal notranslate"><span class="pre">side</span></code> names the destination option without its leading dash and
+<code class="docutils literal notranslate"><span class="pre">target</span></code> identifies its node or page. For a swap, <code class="docutils literal notranslate"><span class="pre">frames</span></code> gives the frames of <code class="docutils literal notranslate"><span class="pre">leaves</span></code> in their original
+order. For dock and show, <code class="docutils literal notranslate"><span class="pre">token</span></code> is the old floating token or hidden frame and <code class="docutils literal notranslate"><span class="pre">leaf</span></code> is the new ID.
+The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>layoutChanged<span class="w"> </span><span class="k">{</span><span class="nv">manager</span><span class="w"> </span>change<span class="k">}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span>pane<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$change</span><span class="w"> </span>added<span class="k">]</span><span class="w"> </span><span class="k">{</span>
+<span class="w">        </span><span class="k">set</span><span class="w"> </span>frame<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$pane</span><span class="w"> </span>frame<span class="k">]</span>
+<span class="w">        </span><span class="nv">pack</span><span class="w"> </span><span class="k">[</span><span class="nv">ttk</span><span class="o">::</span>label<span class="w"> </span><span class="nv">$frame.label</span><span class="w"> </span><span class="o">-</span>text<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$pane</span><span class="w"> </span>leaf<span class="k">]]</span>
+<span class="w">    </span><span class="k">}</span>
+<span class="k">}</span>
+<span class="nv">bind</span><span class="w"> </span><span class="nv">$manager</span><span class="w"> </span><span class="o">&lt;&lt;</span>SplitlayoutChanged<span class="o">&gt;&gt;</span><span class="w"> </span><span class="k">{</span><span class="nv">layoutChanged</span><span class="w"> </span><span class="o">%</span>W<span class="w"> </span><span class="o">%</span>d<span class="k">}</span>
+</pre></div>
+</div>
 </section>
 <section id="inspecting-the-layout">
 <span id="r-splitlayout-inspecting-the-layout"></span><span id="r-3a3asplitlayoutqzinspecting20the20layout"></span><h2>Inspecting the layout<a class="headerlink" href="#inspecting-the-layout" title="Link to this heading"></a></h2>

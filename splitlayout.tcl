@@ -1149,9 +1149,8 @@ namespace eval ::splitlayout {
         Add `add` to the button list to enable the pane placement menu, for example `$manager configure -headeropts
         {-buttons {add lock dock close}}`. The menu offers each legal edge of the current pane, its enclosing groups
         and its tab root. Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an
-        empty leaf and sends `<<SplitlayoutPaneAdded>>` to the manager with its new leaf ID in `%d`. Applications can
-        populate `[$manager frame $leaf]` from this event. Floating headers and layouts without a permitted placement
-        disable the button.
+        empty leaf. Bind to `<<SplitlayoutChanged>>` to populate its new content frame (see [Bindings]). Floating
+        headers and layouts without a permitted placement disable the button.
 
         An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
         drag-to-undock or an explicit undock command when constraints allow it. A visible button is disabled whenever
@@ -1473,15 +1472,15 @@ namespace eval ::splitlayout {
         when necessary, or wraps a split target in a new parent. Existing pane shares are divided equally at the
         insertion point.
 
-        Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned
-        frame pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore
-        one at its remembered position. Hidden content is outside the logical tree. Hiding and showing respect
-        subtree limits. A refused show can be retried. Use `remove frame` to discard hidden content.
+        Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned frame
+        pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore one at its
+        remembered position. Hidden content is outside the logical tree. Hiding and showing respect subtree limits. A
+        refused show can be retried. Use `remove frame` to discard hidden content.
 
-        Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default)
-        to delete it, or `none` to disable the button. The setting follows the content. The separate `-nohide`
-        flag blocks hiding from either the header or the command. A pane protected only by `-nodestroy` can be
-        hidden. Floating headers follow the same rules; the native window close button follows `-onclose`.
+        Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
+        delete it, or `none` to disable the button. The setting follows the content. The separate `-nohide` flag blocks
+        hiding from either the header or the command. A pane protected only by `-nodestroy` can be hidden. Floating
+        headers follow the same rules; the native window close button follows `-onclose`.
 
         With no destination, `dock` tries the sibling positions saved by `undock`, nearest first, with the original
         orientation and relative order (following siblings take precedence at equal distance). The first surviving
@@ -1639,6 +1638,61 @@ namespace eval ::splitlayout {
         a plain, rootless manager. Use `addleaf` to populate it directly, or `addtab title` to start a new
         notebook.
 
+        ## Bindings
+
+        Bind to the manager widget. In both virtual events, `%W` is the manager and `%d` is one Tcl dictionary.
+        A successful layout edit sends `<<SplitlayoutChanged>>` after the manager has updated its model. Commands and
+        the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
+        previews and unchanged selections or placements are silent.
+
+        Every change contains `operation`, `added` and `removed`. Each entry in `added` is a dictionary with
+        `leaf` and `frame` keys. The frame is ready to populate in the binding. A split can produce two new leaf IDs,
+        but only the child with a newly allocated frame appears here. `removed` lists destroyed content frame paths
+        for removing entries from application state. Both lists can be empty. Temporary return slots created when a
+        root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.
+
+       | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
+       |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+       | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
+       | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
+       | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
+       | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+       | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
+       | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
+       | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
+       | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
+       | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
+       | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
+       | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
+       | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+       | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
+       | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+       | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
+       | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
+       | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
+       | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
+       | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
+
+        In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`.
+        `page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
+        denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
+        both events. A custom tab-add command produces the events for the operations it performs.
+
+        Indices are zero-based. For a move, `side` names the destination option without its leading dash and
+        `target` identifies its node or page. For a swap, `frames` gives the frames of `leaves` in their original
+        order. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID.
+        The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.
+
+        ```tcl
+        proc layoutChanged {manager change} {
+            foreach pane [dict get $change added] {
+                set frame [dict get $pane frame]
+                pack [ttk::label $frame.label -text [dict get $pane leaf]]
+            }
+        }
+        bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
+        ```
+
         ## Inspecting the layout
         Use logical node identifiers when working with the layout structure, and widget pathnames when working with Tk:
         ```tcl
@@ -1773,12 +1827,11 @@ proc ::splitlayout::CreationArguments {} {
         {-tabaddcommand= -help {Command prefix to invoke with the layout when adding a tab}}
         {-tabrename= -type boolean -help {Enable interactive tab renaming}}
         {-tabclosebutton= -enum {hover always none} -help {Visibility of notebook tab close buttons}}
-        {-buttonimages= -default {} -help {Application-owned images for add, dock, undock, delete, lock, unlock, tabadd,\
-                                                   tabclose and tabclosedisabled}}
+        {-buttonimages= -default {} -help {Application-owned images for add, dock, undock, delete, lock, unlock,\
+                                                   tabadd, tabclose and tabclosedisabled}}
         {-tooltips= -type boolean -help {Enable header and button tooltips when Tklib tooltip is available}}
         {-opaqueresize= -type boolean -help {Resize panes continuously while moving a sash}}
-        {-sashpreview= -enum {window inline none}\
-                -help {Preview style when opaque resizing is disabled}}
+        {-sashpreview= -enum {window inline none} -help {Preview style when opaque resizing is disabled}}
     }
 }
 
@@ -1790,11 +1843,11 @@ proc ::splitlayout::CreationHelp {args} {
 }
 
 oo::configurable create ::splitlayout::splitlayout {
-    variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab EditOwner TabRename TabAddButton TabAddCommand\
-            TabAddDefault TabAddIdle TabOrder TabCloseButton TabCloseImages TabCloseSpecs DirtyTabClose Serial Pending\
-            Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock Structure Borders Settings Hidden Floating\
-            Vacancies Icons LockButtonMode Tooltips TooltipReady Headers LeafOptions HeaderOptions HeaderRefresh\
-            DirtyHeaders Minimums NodeRules ContentRules LivePress
+    variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
+            TabAddCommand TabAddDefault TabAddIdle TabOrder TabCloseButton TabCloseImages TabCloseSpecs DirtyTabClose\
+            Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock Structure Borders Settings\
+            Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers LeafOptions HeaderOptions\
+            HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
     classmethod _ruffClassHook {} {
         # Supplies class and property documentation to Ruff.
         #
@@ -2191,8 +2244,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
         # ?-tabaddbutton boolean? ?-tabaddcommand prefix?
-        foreach var {HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
-                             HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab TabAddIdle\
+        foreach var {HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers HeaderOptions\
+                             LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected TabAddIdle\
                              TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag Dock Borders\
                              Panels Pending Nodes} {
             set $var {}
@@ -2339,6 +2392,8 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my CancelDrag
         set first [expr {$Book eq {}}]
+        set added {}
+        set removed {}
         if {$first} {
             my CaptureAll
             set Book [ttk::notebook $W.notebook]
@@ -2347,13 +2402,14 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set page [ttk::frame $Book.page[incr Serial]]
         if {$first} {
-            my AdoptPlainLayout $page $empty
+            set removed [my AdoptPlainLayout $page $empty]
         } else {
             if {$empty} {
                 set root {}
                 dict set AllowEmptyPages $page 1
             } else {
                 set root [my NewLeaf {}]
+                set added [list $root]
             }
             dict set Roots $page $root
         }
@@ -2371,6 +2427,8 @@ oo::configurable create ::splitlayout::splitlayout {
             my UpdateTabClose [list $page]
             my ScheduleTabAdd
         }
+        my Changed addtab $added $removed page $page index [$Book index $page] title $title
+        my NotifySelection
         return $page
     }
     method addleaf {args} {
@@ -2390,6 +2448,7 @@ oo::configurable create ::splitlayout::splitlayout {
         my CancelDrag
         my AttachNewLeaf $tab $root
         my ScheduleTabAdd
+        my Changed addleaf $root {} page $tab
         return $root
     }
     method tabs {args} {
@@ -2419,8 +2478,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set tab [my CheckTab [dict get $opts tab]]
         if {[dict exists $opts text]} {
             my FinishTabEdit [expr {$tab ne $EditTab}]
-            $Book tab $tab -text [dict get $opts text]
-            my ScheduleTabAdd
+            return [my SetTabTitle $tab [dict get $opts text]]
         }
         return [$Book tab $tab -text]
     }
@@ -2487,11 +2545,14 @@ oo::configurable create ::splitlayout::splitlayout {
         my CancelDrag
         my FinishTabEdit [expr {$tab ne $EditTab}]
         set root [dict get $Roots $tab]
+        set index [$Book index $tab]
+        set title [$Book tab $tab -text]
+        set removed [dict values $detached]
         foreach frame [dict values $detached] {
             destroy $frame
         }
         if {$root ne {}} {
-            my Drop $root
+            lappend removed {*}[my Drop $root]
             dict unset Vacancies $root
         }
         $Book forget $tab
@@ -2503,6 +2564,8 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my ScheduleTabAdd
         my RefreshMinimums
+        my Changed deletetab {} $removed page $tab index $index title $title
+        my NotifySelection
         return
     }
     method movetab {args} {
@@ -2532,6 +2595,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 my FinishTabEdit 1
                 $Book insert $at $tab
                 my ScheduleTabAdd
+                my Changed movetab {} {} page $tab oldindex $from index $at
             }
         }
         return $tab
@@ -2547,6 +2611,7 @@ oo::configurable create ::splitlayout::splitlayout {
             my CheckTab $tab
             my CancelDrag
             $Book select $tab
+            my NotifySelection
         }
         if {$Book ne {}} {
             return [$Book select]
@@ -2621,7 +2686,9 @@ oo::configurable create ::splitlayout::splitlayout {
         argparse -pfirst -help {Return the retained content frame of a docked, floating, or hidden pane} {
             {id -help {Docked leaf ID, floating token, or hidden frame}}
         }
-        if {[dict exists $Hidden $id]} {return $id}
+        if {[dict exists $Hidden $id]} {
+            return $id
+        }
         if {[dict exists $Floating $id]} {
             return [my FloatingFrame $id]
         }
@@ -2813,7 +2880,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set path $W
         }
         if {![winfo exists $path]} {
-            error "bad window path name '$path'"
+            return -code error "bad window path name '$path'"
         }
         set ancestor $path
         while {($ancestor ne {}) && ($ancestor ne $W)} {
@@ -2852,9 +2919,8 @@ oo::configurable create ::splitlayout::splitlayout {
             {-noundock= -type boolean -help {Prevent undocking this leaf; docking and desktop movement remain allowed}}
             {-nodestroy= -type boolean -help {Prevent deletion; protected descendants also protect their ancestors}}
             {-noresize= -type boolean -help {Prevent sash and proportion changes affecting this node}}
-            {-locked= -type boolean\
-                    -help {Set nomove and noundock together and enable lockedside protection; configure separately\
-                                   from those flags}}
+            {-locked= -type boolean -help {Set nomove and noundock together and enable lockedside protection; configure\
+                                                   separately from those flags}}
             {-lockedside= -help {Blocked incoming placement edges: left, right, top, bottom; empty allows all edges}}
             {-minleaves= -help {Minimum descendant leaves while retaining this subtree; nonnegative}}
             {-maxleaves= -help {Maximum descendant leaves; -1 means unlimited}}
@@ -3163,6 +3229,8 @@ oo::configurable create ::splitlayout::splitlayout {
         dict set Nodes $id [dict create type split parent [my parent $id] widget $pw orient [dict get $opts orient]\
                                     proportions [list $fraction [expr {1.0-$fraction}]] children [list $first $second]]
         my Rebuild [list $page]
+        set new [expr {[dict get $opts keep] eq {first} ? $second : $first}]
+        my Changed split $new {} page $page node $id children [list $first $second]
         return [list $first $second]
     }
     method insert {args} {
@@ -3199,6 +3267,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set new [my NewLeaf $parent]
         my InsertSibling $new $id [expr {[dict get $opts side] eq {before}}] [list $fraction [expr {1.0-$fraction}]]
         my Rebuild [list $page]
+        my Changed insert $new {} page $page target $id side [dict get $opts side]
         return $new
     }
     method move {args} {
@@ -3249,11 +3318,12 @@ oo::configurable create ::splitlayout::splitlayout {
             return -code error {move requires exactly one destination: -left, -right, -top, -bottom, -before, -after,\
                                         or -tab}
         }
+        set oldpage [my NodePage $source]
         set where [lindex $destinations 0]
         set target [dict get $opts $where]
         if {$where eq {tab}} {
             my CheckEmptyTab $target
-            set pages [list [my NodePage $source] $target]
+            set pages [list $oldpage $target]
             my ValidateOperation move $source tab $target
             my CancelDrag
             my CaptureAll $pages
@@ -3263,11 +3333,10 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set Nodes $source parent {}
             dict set Roots $target $source
             my CollapseParent $parent
-            my Rebuild $pages
-            return $source
+            return [my FinishMove $pages $source $oldpage $target $where]
         }
         my Check $target
-        set pages [lsort -unique [list [my NodePage $source] [my NodePage $target]]]
+        set pages [lsort -unique [list $oldpage [my NodePage $target]]]
         # A self-drop is a no-op even for the sole root leaf.
         if {$source eq $target} {
             return $source
@@ -3298,8 +3367,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set weights [linsert [lreplace $weights $from $from] $at $share]
             dict set Nodes $oldParent children $reordered
             dict set Nodes $oldParent proportions $weights
-            my Rebuild $pages
-            return $source
+            return [my FinishMove $pages $source $oldpage $target $where]
         }
         my ValidateOperation move $source $where $target
         # Allocate any new native widget before detaching the source.
@@ -3322,8 +3390,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         # Delay collapse until destination links are installed, including moves beside an ancestor.
         my CollapseParent $oldParent
-        my Rebuild $pages
-        return $source
+        return [my FinishMove $pages $source $oldpage $target $where]
     }
     method proportions {args} {
         # Queries or sets all pane proportions of a split.
@@ -3343,10 +3410,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set id [my Check [dict get $opts node] split]
         if {[dict exists $opts weights]} {
             set values [my Normalize [dict get $opts weights] [llength [my children $id]]]
-            my ValidateResize $id $values
-            my CancelDrag
-            dict set Nodes $id proportions $values
-            my Schedule $id
+            my SetProportions $id $values
         } else {
             my Capture $id
         }
@@ -3374,10 +3438,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         if {[dict exists $opts value]} {
             set fraction [my Fraction [dict get $opts value]]
-            my ValidateResize $id [list $fraction [expr {1.0-$fraction}]]
-            my CancelDrag
-            dict set Nodes $id proportions [list $fraction [expr {1.0-$fraction}]]
-            my Schedule $id
+            my SetProportions $id [list $fraction [expr {1.0-$fraction}]]
         } else {
             my Capture $id
         }
@@ -3411,6 +3472,7 @@ oo::configurable create ::splitlayout::splitlayout {
         dict set Nodes $a widget $fb
         dict set Nodes $b widget $fa
         my Rebuild $pages
+        my Changed swap {} {} leaves [list $a $b] frames [list $fa $fb] pages $pages
         return
     }
     method remove {args} {
@@ -3428,14 +3490,18 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         if {[dict exists $Hidden $id]} {
             my ValidateOperation remove $id
+            set page [dict get $Hidden $id page]
             destroy $id
+            my Changed remove {} [list $id] page $page node $id
             return
         }
         if {[dict exists $Floating $id]} {
             my ValidateOperation remove $id
             set frame [my FloatingFrame $id]
+            set page [dict get $Floating $id placement page]
             dict unset Floating $id
             destroy $frame
+            my Changed remove {} [list $frame] page $page node $id
             return
         }
         my Check $id
@@ -3443,15 +3509,16 @@ oo::configurable create ::splitlayout::splitlayout {
         set page [my NodePage $id]
         set parent [my parent $id]
         if {$parent eq {}} {
-            my Drop $id
+            set removed [my Drop $id]
             set result [my VacateRoot $id]
         } else {
             my CaptureAll [list $page]
-            my Drop $id
+            set removed [my Drop $id]
             my DetachFromTree $id $parent
             set result [my CollapseParent $parent]
         }
         my Rebuild [list $page]
+        my Changed remove [expr {$parent eq {} ? $result : {}}] $removed page $page node $id
         return $result
     }
     method retain {args} {
@@ -3474,13 +3541,15 @@ oo::configurable create ::splitlayout::splitlayout {
         my ValidateOperation retain $id
         set page [my NodePage $id]
         my CaptureAll [list $page]
+        set removed {}
         foreach sibling [my children $parent] {
             if {$sibling ne $id} {
-                my Drop $sibling
+                lappend removed {*}[my Drop $sibling]
             }
         }
         my Promote $parent $id
         my Rebuild [list $page]
+        my Changed retain {} $removed page $page node $id
         return $id
     }
     method clear {args} {
@@ -3495,9 +3564,10 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my ValidateOperation clear
         set page [my ActivePage]
-        my Drop $old
+        set removed [my Drop $old]
         set root [my VacateRoot $old]
         my Rebuild [list $page]
+        my Changed clear $root $removed page $page
         return $root
     }
     method undock {args} {
@@ -3560,6 +3630,7 @@ oo::configurable create ::splitlayout::splitlayout {
         wm deiconify $frame
         raise $frame
         my RefreshNestedOwners $frame
+        my Changed undock {} {} page $page leaf $id frame $frame token $token
         return $token
     }
     method dock {args} {
@@ -3631,6 +3702,7 @@ oo::configurable create ::splitlayout::splitlayout {
             my ReleaseLeaf $id $parent $page
         }
         dict set Hidden $frame $placement
+        my Changed hide {} {} page [dict get $placement page] node $id frame $frame
         return $frame
     }
     method show {args} {
@@ -3654,6 +3726,20 @@ oo::configurable create ::splitlayout::splitlayout {
         my CollapseParent $parent
         my Rebuild [list $page]
         my RefreshMinimums
+    }
+    method FinishMove {pages source oldpage target side} {
+        # Rebuilds the affected pages and publishes the completed move.
+        #  pages - Pages affected by the move.
+        #  source - Moved leaf ID.
+        #  oldpage - Previous page of the leaf.
+        #  target - Destination node or page.
+        #  side - Destination option name.
+        #
+        # Returns: The moved leaf ID.
+        my Rebuild $pages
+        my Changed move {} {} leaf $source frame [my frame $source] oldpage $oldpage page [my NodePage $source]\
+                target $target side $side
+        return $source
     }
     method DetachFromTree {id parent} {
         # Unlink a node and redistribute its share. Moves finish inserting it before collapsing the old parent.
@@ -3738,10 +3824,48 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my Rebuild [list $page]
         my RefreshNestedOwners $frame
+        my Changed [expr {$floating ? {dock} : {show}}] {} {} oldpage [dict get $placement page] page $page\
+                leaf $source frame $frame token $token
         return $source
     }
 
     ### Common private methods
+    method Changed {operation added removed args} {
+        # Publishes a committed layout edit on the manager widget.
+        #  operation - Name of the edit.
+        #  added - Leaf IDs whose content frames were created by the edit.
+        #  removed - Pathnames of destroyed content frames.
+        #  args - Operation-specific key/value pairs.
+        set records {}
+        foreach leaf $added {
+            lappend records [dict create leaf $leaf frame [my frame $leaf]]
+        }
+        set change [dict create operation $operation added $records removed $removed {*}$args]
+        event generate $W <<SplitlayoutChanged>> -data $change
+    }
+    method NotifySelection {} {
+        # Publishes a page transition once, including entry to or exit from notebook mode.
+        set page [expr {$Book eq {} ? {} : [$Book select]}]
+        if {$page ne $LastSelected} {
+            set old $LastSelected
+            set LastSelected $page
+            event generate $W <<SplitlayoutTabSelected>> -data [dict create oldpage $old page $page]
+        }
+    }
+    method SetTabTitle {page title} {
+        # Commits a new title from the command or inline editor.
+        #  page - Notebook page.
+        #  title - New label text.
+        #
+        # Returns: The resulting title.
+        set old [$Book tab $page -text]
+        if {$old ne $title} {
+            $Book tab $page -text $title
+            my ScheduleTabAdd
+            my Changed tabtitle {} {} page $page oldtitle $old title $title
+        }
+        return $title
+    }
     method InitialLeafUnused {root} {
         # Only the pristine default leaf can be discarded on adoption.
         if {($root ne $InitialLeaf) || ($root eq {}) || ([my type $root] ne {leaf})} {
@@ -3755,13 +3879,18 @@ oo::configurable create ::splitlayout::splitlayout {
                               ![dict exists $Minimums $frame]}]
     }
     method AdoptPlainLayout {page empty} {
-        # Transfer the hull's root and detached placements to the first notebook page.
+        # Transfers the hull's root and detached placements to the first notebook page.
+        #  page - First notebook page.
+        #  empty - Whether the new page permits an empty root.
+        #
+        # Returns: Paths of discarded content frames.
+        set removed {}
         set root [dict get $Roots $W]
         if {[dict exists $AllowEmptyPages $W]} {
             set empty 1
             dict unset AllowEmptyPages $W
         } elseif {$empty && [my InitialLeafUnused $root]} {
-            my Drop $root
+            set removed [my Drop $root]
             dict unset Vacancies $root
             set root {}
         }
@@ -3777,6 +3906,7 @@ oo::configurable create ::splitlayout::splitlayout {
         foreach frame [dict keys $Hidden] {
             dict set Hidden $frame page $page
         }
+        return $removed
     }
     method RestorePlainLayout {} {
         # Removing the last page leaves the plain hull ready to receive content.
@@ -3805,7 +3935,10 @@ oo::configurable create ::splitlayout::splitlayout {
             my FinishTabEdit 1
             my ScheduleTabAdd
         }]
-        bind $Book <<NotebookTabChanged>> [namespace code {my ScheduleTabAdd}]
+        bind $Book <<NotebookTabChanged>> [namespace code {
+            my ScheduleTabAdd
+            my NotifySelection
+        }]
         bind ${Tag}TabDrag <B1-Motion> [namespace code {
             if {$TabOrder ne {}} {
                 my TabOrderMotion %X %Y
@@ -3858,6 +3991,9 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method TabAddWidget {} {
+        # Creates or updates the tab-add button using the active image settings.
+        #
+        # Returns: Button pathname.
         set button $W.tabAdd
         if {![winfo exists $button]} {
             # A short, symmetric image stays centered even when the tab is shorter than a line of text.
@@ -3890,6 +4026,9 @@ oo::configurable create ::splitlayout::splitlayout {
         $icon configure -foreground [ttk::style lookup $style -foreground {} black]
     }
     method InvokeTabAdd {} {
+        # Runs the application tab-add command or creates and selects an empty page.
+        #
+        # Returns: Callback result or selected page.
         if {[llength $TabAddCommand]} {
             return [uplevel #0 [list {*}$TabAddCommand $W]]
         }
@@ -3904,12 +4043,14 @@ oo::configurable create ::splitlayout::splitlayout {
         return [my selecttab [my addtab "Tab $n" -empty]]
     }
     method ScheduleTabAdd {} {
+        # Schedules one idle callback to reposition the tab-add button.
         if {!$Closing} {
             after cancel $TabAddIdle
             set TabAddIdle [after idle [namespace code {my PlaceTabAdd}]]
         }
     }
     method PlaceTabAdd {} {
+        # Places the tab-add button after the final tab or on the empty hull.
         set TabAddIdle {}
         set button $W.tabAdd
         if {!$TabAddButton || (($Book eq {}) && ([dict get $Roots $W] ne {}))} {
@@ -3970,6 +4111,13 @@ oo::configurable create ::splitlayout::splitlayout {
         return $style
     }
     method TabDoublePress {x y rootX rootY} {
+        # Starts inline renaming on a tab label or delegates to the ordinary press handler.
+        #  x - Pointer coordinate relative to the notebook along the x axis.
+        #  y - Pointer coordinate relative to the notebook along the y axis.
+        #  rootX - Pointer screen x coordinate.
+        #  rootY - Pointer screen y coordinate.
+        #
+        # Returns: Tcl break when the gesture is handled.
         set tab [my TabAt $rootX $rootY]
         if {$TabRename && ($tab ne {}) && ([$Book identify element $x $y] eq {label}) &&\
                     ([$Book tab $tab -state] eq {normal}) && ([grab current $W] eq {})} {
@@ -3979,11 +4127,15 @@ oo::configurable create ::splitlayout::splitlayout {
         tailcall my TabOrderPress $rootX $rootY
     }
     method TabEditClick {widget} {
+        # Commits the inline tab editor when a press lands outside it.
+        #  widget - Widget receiving the click.
         if {$widget ne "$Book.tabEditor"} {
             my FinishTabEdit 1
         }
     }
     method FinishTabEdit {commit} {
+        # Closes the inline editor and releases its temporary click binding.
+        #  commit - True to apply the entered title.
         if {![info exists EditTab] || ($EditTab eq {})} {
             return
         }
@@ -3998,13 +4150,15 @@ oo::configurable create ::splitlayout::splitlayout {
         unset EditOwner
         if {[winfo exists $entry]} {
             if {$commit && [dict exists $Roots $tab]} {
-                $Book tab $tab -text [$entry get]
-                my ScheduleTabAdd
+                set title [$entry get]
             }
             if {[focus -displayof $entry] eq $entry} {
                 focus $Book
             }
             destroy $entry
+            if {[info exists title]} {
+                my SetTabTitle $tab $title
+            }
         }
     }
     method TabBounds {tab} {
@@ -4069,6 +4223,11 @@ oo::configurable create ::splitlayout::splitlayout {
         return [list $xlow $ylow [expr {$xhigh-$xlow+1}] [expr {$yhigh-$ylow+1}]]
     }
     method TabCloseAllowed {tab {detachedByPage {}}} {
+        # Checks whether deleting a page would violate a content constraint.
+        #  tab - Notebook page path.
+        #  detachedByPage - Optional dictionary of detached content indexed by page.
+        #
+        # Returns: Boolean.
         if {$detachedByPage eq {}} {
             set detachedByPage [my DetachedByPage [list $tab]]
         }
@@ -4172,6 +4331,11 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method OnTabClose {x y} {
+        # Hit-tests the close element at the pointer position.
+        #  x - Pointer screen x coordinate.
+        #  y - Pointer screen y coordinate.
+        #
+        # Returns: Boolean.
         if {$TabCloseButton eq {none}} {
             return 0
         }
@@ -4180,6 +4344,10 @@ oo::configurable create ::splitlayout::splitlayout {
         return [expr {[$Book identify element $px $py] eq {SplitlayoutClose}}]
     }
     method CheckTab {tab} {
+        # Validates that the manager owns the specified notebook page.
+        #  tab - Notebook page path.
+        #
+        # Returns: Page pathname, or an error for an unknown page.
         if {($Book eq {}) || ![dict exists $Roots $tab]} {
             return -code error "unknown tab '$tab'"
         }
@@ -4352,7 +4520,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # sash bindings have moved it. It cannot affect application bindings.
         set motionTag ${Tag}Sash
         bind $motionTag <B1-Motion> [namespace code {my SashMoved %W}]
-        bind $motionTag <ButtonRelease-1> [namespace code {my SashMoved %W}]
+        bind $motionTag <ButtonRelease-1> [namespace code {my FinishNativeSash %W}]
         set tags [bindtags $pw]
         bindtags $pw [linsert $tags 2 $motionTag]
         set deferredTag ${Tag}Deferred
@@ -4379,7 +4547,9 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns: Nothing.
         set manager [winfo manager $path]
         switch -- $manager {
-            {} {return}
+            {} {
+                return
+            }
             pack {
                 pack forget $path
             }
@@ -4794,6 +4964,44 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
     }
+    method SetProportions {id values} {
+        # Applies normalized weights and reports a change to the requested proportions.
+        #  id - Split node.
+        #  values - One positive fraction per child in pane order.
+        my ValidateResize $id $values
+        my CancelDrag
+        set old [dict get $Nodes $id proportions]
+        dict set Nodes $id proportions $values
+        my Schedule $id
+        foreach a $old b $values {
+            if {$a != $b} {
+                my Changed proportions {} {} page [my NodePage $id] node $id proportions $values
+                break
+            }
+        }
+    }
+    method FinishNativeSash {pw} {
+        # Captures the position after the ttk release binding completes.
+        #  pw - Panedwindow receiving the release.
+        my SashMoved $pw
+        if {($LivePress ne {}) && ([dict get $LivePress pw] eq $pw)} {
+            set press $LivePress
+            set LivePress {}
+            if {![dict get $press cancelled]} {
+                my ReportSash $pw [dict get $press sash] [dict get $press position]
+            }
+        }
+    }
+    method ReportSash {pw sash start} {
+        # Publishes the final proportions when a sash moved during the gesture.
+        #  pw - Panedwindow that owns the sash.
+        #  sash - Zero-based sash index.
+        #  start - Sash position in pixels when the press was accepted.
+        if {[$pw sashpos $sash] != $start} {
+            set id [my node $pw]
+            my Changed proportions {} {} page [my NodePage $id] node $id proportions [dict get $Nodes $id proportions]
+        }
+    }
     method SashMoved {pw} {
         # Records pane proportions after a sash gesture.
         #  pw - Panedwindow pathname reported by the sash binding.
@@ -4826,10 +5034,14 @@ oo::configurable create ::splitlayout::splitlayout {
         # Cancels deferred dragging and pending callbacks for removed nodes. This internal helper removes records and
         # widgets recursively, but does not repair the parent child list or select a new root.
         #
-        # Returns: Nothing.
+        # Returns: Destroyed content frame paths in pane order, excluding unused return slots.
         my CancelDrag
+        set removed {}
+        if {([my type $id] eq {leaf}) && ![my UnusedVacancy $id]} {
+            lappend removed [my frame $id]
+        }
         foreach child [my children $id] {
-            my Drop $child
+            lappend removed {*}[my Drop $child]
         }
         if {[dict exists $Pending $id]} {
             after cancel [dict get $Pending $id]
@@ -4838,11 +5050,12 @@ oo::configurable create ::splitlayout::splitlayout {
         set path [dict get $Nodes $id widget]
         my ForgetNode $id
         destroy $path
+        return $removed
     }
     method CollapseParent {parent} {
         # Return the remaining split, its promoted child, or empty when the removed node was a root.
         if {$parent eq {}} {
-            return {}
+            return
         }
         set children [my children $parent]
         if {[llength $children] == 1} {
@@ -4939,7 +5152,9 @@ oo::configurable create ::splitlayout::splitlayout {
         #  model - Node dictionary, real or proposed.
         #  id - Subtree root.
         # Returns: Leaf count and edge depth; a leaf is {1 0}.
-        if {[dict get $model $id type] eq {leaf}} {return {1 0}}
+        if {[dict get $model $id type] eq {leaf}} {
+            return {1 0}
+        }
         set count 0
         set depth 0
         foreach child [dict get $model $id children] {
@@ -5318,7 +5533,9 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$action eq {add}} {
             return [expr {[llength [my AddChoices $id 1]] != 0}]
         }
-        if {$action eq {none}} {return 0}
+        if {$action eq {none}} {
+            return 0
+        }
         if {$action in {lock unlock}} {
             return 1
         }
@@ -5538,13 +5755,23 @@ oo::configurable create ::splitlayout::splitlayout {
     }
 
     ### Docking and floating window methods
+    method UnusedVacancy {id} {
+        # Determines whether a reserved root can be discarded when its content returns.
+        #  id - Logical node identifier.
+        #
+        # Returns: True for an untouched placeholder leaf.
+        return [expr {[dict exists $Vacancies $id] && ([my type $id] eq {leaf}) &&\
+                              ![llength [winfo children [my frame $id]]] && ([my header $id -title] eq {})}]
+    }
     method DockDestination {token opts} {
         # Resolves explicit or remembered docking without changing any widgets.
         #  token - Owned floating token.
         #  opts - Parsed destination dictionary, with unprefixed option names.
         # Returns: Side, target, untouched-placeholder replacement boolean, and optional saved division (pane,
         # remainder).
-        if {[dict exists $opts placeholder]} {return [list right [dict get $opts placeholder] 1 {}]}
+        if {[dict exists $opts placeholder]} {
+            return [list right [dict get $opts placeholder] 1 {}]
+        }
         set destinations {}
         foreach side {left right top bottom before after tab} {
             if {[dict exists $opts $side]} {
@@ -5575,8 +5802,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($root eq {}) && ![llength $destinations]} {
             return [list tab $page 0 {}]
         }
-        set replace [expr {![llength $destinations] && [dict exists $Vacancies $root] && ([my type $root] eq {leaf}) &&\
-                                   ![llength [winfo children [my frame $root]]] && ([my header $root -title] eq {})}]
+        set replace [expr {![llength $destinations] && [my UnusedVacancy $root]}]
         set side right
         set target $root
         if {[llength $destinations]} {
@@ -5864,6 +6090,8 @@ oo::configurable create ::splitlayout::splitlayout {
         return
     }
     method RemoveBorder {id} {
+        # Destroys the optional split border and removes its widget record.
+        #  id - Node identifier.
         if {[dict exists $Borders $id]} {
             destroy [dict get $Borders $id]
             dict unset Borders $id
@@ -6035,6 +6263,10 @@ oo::configurable create ::splitlayout::splitlayout {
         return $result
     }
     method HeaderSettings {frame} {
+        # Resolves the header options for one content frame.
+        #  frame - Application content frame.
+        #
+        # Returns: Dictionary of effective header options.
         set defaults [dict merge {-title {}} [dict get $Settings headeropts]]
         if {[dict exists $HeaderOptions $frame]} {
             return [dict merge $defaults [dict get $HeaderOptions $frame]]
@@ -6042,6 +6274,10 @@ oo::configurable create ::splitlayout::splitlayout {
         return $defaults
     }
     method LeafSettings {frame} {
+        # Resolves the leaf appearance options for one content frame.
+        #  frame - Application content frame.
+        #
+        # Returns: Dictionary of effective leaf options.
         set defaults [dict get $Settings leafopts]
         if {[dict exists $LeafOptions $frame]} {
             return [dict merge $defaults [dict get $LeafOptions $frame]]
@@ -6184,7 +6420,11 @@ oo::configurable create ::splitlayout::splitlayout {
         return $sides
     }
     method AddChoices {leaf {firstOnly 0}} {
-        # Return legal {target side} entries from the clicked leaf out to its tab root.
+        # Enumerates permitted placements from the clicked leaf to its page root.
+        #  leaf - Docked leaf whose header opened the menu.
+        #  firstOnly - Stop after finding one permitted placement.
+        #
+        # Returns: A list of target and side pairs in menu order.
         if {![dict exists $Nodes $leaf] || ([dict get $Nodes $leaf type] ne {leaf})} {
             return
         }
@@ -6205,6 +6445,8 @@ oo::configurable create ::splitlayout::splitlayout {
         return $choices
     }
     method PostAddMenu {leaf} {
+        # Posts the placement menu below the leaf header button.
+        #  leaf - Docked leaf identifier.
         set menu [my BuildAddMenu $leaf]
         if {$menu eq {}} {
             return
@@ -6217,6 +6459,10 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method BuildAddMenu {leaf} {
+        # Builds menu entries and preview bindings for each permitted placement.
+        #  leaf - Docked leaf identifier.
+        #
+        # Returns: Menu pathname or empty if no placement is available.
         set choices [my AddChoices $leaf]
         if {![llength $choices]} {
             return
@@ -6255,9 +6501,15 @@ oo::configurable create ::splitlayout::splitlayout {
         return $menu
     }
     method ClearAddPreview {mark} {
+        # Destroys the four strips that outline a proposed placement.
+        #  mark - Base pathname of the preview strips.
         destroy $mark ${mark}Right ${mark}Top ${mark}Bottom
     }
     method AddPreview {menu mark entries} {
+        # Outlines the placement of the active menu entry and clears stale previews.
+        #  menu - Placement menu.
+        #  mark - Base pathname of the preview strips.
+        #  entries - Target and side pairs in menu index order, with empty separators.
         set index [$menu index active]
         if {($index eq {none}) || ([lindex $entries $index] eq {})} {
             my ClearAddPreview $mark
@@ -6289,7 +6541,12 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method AddAt {leaf target side} {
-        # Permissions or topology may have changed while the menu was posted.
+        # Rechecks a menu placement and inserts a new leaf if it is still permitted.
+        #  leaf - Docked leaf that opened the menu.
+        #  target - Node beside which to insert the pane.
+        #  side - Left, right, top or bottom edge of the target.
+        #
+        # Returns: New leaf ID or empty if the placement expired.
         my ClearAddPreview $W.addMark$leaf
         if {[list $target $side] ni [my AddChoices $leaf]} {
             return
@@ -6309,7 +6566,7 @@ oo::configurable create ::splitlayout::splitlayout {
             my InsertSibling $new $target $before
         }
         my Rebuild [list $page]
-        event generate $W <<SplitlayoutPaneAdded>> -data $new
+        my Changed add $new {} page $page target $target side $side
         return $new
     }
     method GripAction {id action} {
@@ -6410,7 +6667,8 @@ oo::configurable create ::splitlayout::splitlayout {
         set header [my HeaderSettings $frame]
         set leaf [my LeafSettings $frame]
         set visible [dict get $header -buttons]
-        foreach button {add lock dock close} name {add lock toggle delete} actions {add {lock unlock} {dock undock} delete} {
+        foreach button {add lock dock close} name {add lock toggle delete}\
+                actions {add {lock unlock} {dock undock} delete} {
             if {$button ni $visible} {
                 continue
             }
@@ -6608,6 +6866,8 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method RemovePanel {id} {
+        # Removes the docked leaf wrapper and its panel record.
+        #  id - Node identifier.
         if {[dict exists $Panels $id]} {
             destroy [dict get $Panels $id pane]
             dict unset Panels $id
@@ -6841,6 +7101,11 @@ oo::configurable create ::splitlayout::splitlayout {
 
     ### Drag handling methods
     method TabOrderPress {x y} {
+        # Starts tab click or reorder tracking for an enabled label.
+        #  x - Pointer screen x coordinate.
+        #  y - Pointer screen y coordinate.
+        #
+        # Returns: Tcl break for a handled press.
         set tab [my TabAt $x $y]
         if {($tab eq {}) || ([$Book tab $tab -state] ne {normal}) || ([grab current $W] ne {})} {
             return
@@ -6882,6 +7147,11 @@ oo::configurable create ::splitlayout::splitlayout {
         return [list $tab [expr {$before ? {-before} : {-after}}] $rect]
     }
     method TabOrderMotion {x y} {
+        # Updates the insertion marker once the pointer crosses the drag threshold.
+        #  x - Pointer screen x coordinate.
+        #  y - Pointer screen y coordinate.
+        #
+        # Returns: Tcl break while tracking a tab.
         if {$TabOrder eq {}} {return}
         if {[grab current $W] ne $Book} {
             my CancelTabOrder
@@ -6915,6 +7185,11 @@ oo::configurable create ::splitlayout::splitlayout {
         return -code break
     }
     method TabOrderRelease {x y} {
+        # Commits the selected tab action and releases the grab.
+        #  x - Pointer screen x coordinate.
+        #  y - Pointer screen y coordinate.
+        #
+        # Returns: Tcl break for a tracked release.
         if {$TabOrder eq {}} {return}
         set tab [dict get $TabOrder tab]
         set active [dict get $TabOrder active]
@@ -6938,6 +7213,7 @@ oo::configurable create ::splitlayout::splitlayout {
         return -code break
     }
     method CancelTabOrder {} {
+        # Cancels tab tracking and restores the grab, cursor and insertion marker.
         if {![info exists TabOrder] || ($TabOrder eq {})} {
             return
         }
@@ -6957,6 +7233,8 @@ oo::configurable create ::splitlayout::splitlayout {
         return [dict exists $Dock origin]
     }
     method TabFocusOut {path} {
+        # Cancels a pane drag when its notebook loses focus.
+        #  path - Widget receiving the focus event.
         if {[my TabDragging] && ($path eq $Book) && ([focus -displayof $Book] ne $Book)} {
             my CancelDock
         }
@@ -6974,6 +7252,8 @@ oo::configurable create ::splitlayout::splitlayout {
         return
     }
     method HoverTab {page} {
+        # Schedules selection of a page under the pane drag pointer.
+        #  page - Notebook page under the pointer.
         if {$page eq [dict get $Dock hover]} {
             return
         }
@@ -6985,6 +7265,8 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method OpenHoverTab {page} {
+        # Selects the hovered page if the same drag is still active.
+        #  page - Notebook page under the pointer.
         if {![my TabDragging] || ([dict get $Dock hover] ne $page)} {
             return
         }
@@ -7265,8 +7547,7 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             set rect [list $px $py $width $height]
             if {($side eq {}) && $floating} {
-                if {[dict exists $Vacancies $id] && ([my NodePage $id] eq [my ActivePage]) &&\
-                            ![llength [winfo children [my frame $id]]] && ([my header $id -title] eq {})} {
+                if {[my UnusedVacancy $id] && [my NodePage $id] eq [my ActivePage]} {
                     return [dict create op dock target $id side {} kind center rect $rect]
                 }
                 set side right
@@ -7519,7 +7800,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         if {$Opaque && ![dict size $Minimums] && ![my HasResizeLocks]} {
             my CancelDrag
-            set LivePress [dict create pw $pw cancelled 0]
+            set LivePress [dict create pw $pw cancelled 0 sash $sash position [$pw sashpos $sash]]
             return
         }
         my CancelDrag
@@ -7668,7 +7949,6 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # Returns: Nothing for an unrelated event; Tcl break completion for a handled release.
         if {($LivePress ne {}) && ([dict get $LivePress pw] eq $pw)} {
-            set LivePress {}
             return
         }
         if {($Drag eq {}) || ([dict get $Drag pw] ne $pw)} {
@@ -7678,6 +7958,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # preview. Queue layout before preview removal generates exposure work.
         my MoveProxy $rootX $rootY 0
         set sash [dict get $Drag sash]
+        set start [dict get $Drag position]
         set target [dict get $Drag target]
         try {
             $pw sashpos $sash $target
@@ -7685,6 +7966,7 @@ oo::configurable create ::splitlayout::splitlayout {
         } finally {
             my CancelDrag
         }
+        my ReportSash $pw $sash $start
         return -code break
     }
     method DeferredEscape {} {
