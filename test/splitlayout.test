@@ -2776,7 +2776,7 @@ test splitlayout-buttonimages-23.4 {image overrides merge atomically and empty v
     set merged [expr {[dict get [$m configure -buttonimages] undock] eq $photo}]
     $m configure -buttonimages {undock {}}
     set grip [::sltest::grip $m $a]
-    list $invalid $atomic $unchanged $merged [expr {[image type [lindex [$grip.toggle cget -image] 0]] eq {bitmap}}]\
+    list $invalid $atomic $unchanged $merged [expr {[image type [lindex [$grip.toggle cget -image] 0]] eq {photo}}]\
             [expr {[lindex [$grip.delete cget -image] 0] eq $photo}]
 } -cleanup {::sltest::cleanup; image delete $photo} -result {{1 1 1} 1 1 1 1 1}
 
@@ -2796,7 +2796,32 @@ test splitlayout-buttonimages-23.5\
     $m configure -headeropts {-titlealign right}
     update
     list $supplied [image type [lindex [$grip.toggle cget -image] 0]] [dict get [$m configure -headeropts] -titlealign]
-} -cleanup {::sltest::cleanup} -result {1 bitmap right}
+} -cleanup {::sltest::cleanup} -result {1 photo right}
+
+test splitlayout-buttonimages-svg {built-in SVG sizes, transparency, theme foreground and image lifetime} -setup {
+    set m [::sltest::setup -draghandles true]
+    set ns [info object namespace $m]
+    set original [ttk::style lookup TLabel -foreground]
+} -body {
+    set icons {}
+    set sizes {}
+    foreach action {dock undock delete lock unlock tabclose tabclosedisabled add tabadd} {
+        set image [namespace eval $ns [list my ButtonImage $action]]
+        lappend icons $image
+        lappend sizes [list [$image cget -format] [image width $image] [image height $image] [$image transparency get 0 0]]
+    }
+    ttk::style configure TLabel -foreground #127834
+    update
+    set grip [::sltest::grip $m [$m root]]
+    set add [lindex [$grip.add cget -image] 0]
+    set color [$add get 7 3]
+    $m destroy
+    list [lsort -unique [lrange $sizes 0 6]] [lsort -unique [lrange $sizes 7 8]] $color \
+            [lmap img $icons {expr {$img in [image names]}}]
+} -cleanup {
+    ttk::style configure TLabel -foreground $original
+    ::sltest::cleanup
+} -result {{{svg 12 12 1}} {{svg 15 7 1}} {18 120 52} {0 0 0 0 0 0 0 0 0}}
 
 test splitlayout-tooltip-23.6 {drag-area tooltips obey preference suspend during drag and clean up independently}\
         -constraints slTooltip -setup {
@@ -6454,7 +6479,7 @@ test splitlayout-addmenu-52.6 {depth counts ancestor edges and stale entries res
             [catch {$m configure -headeropts {-adddepth 1.5}}] [$m header $leaf -adddepth]
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1 1 1 0}
 
-test splitlayout-addmenu-52.7 {default pane and tab add buttons use identical bitmaps} -setup {
+test splitlayout-addmenu-52.7 {default pane and tab add buttons use the same SVG design} -setup {
     set m [::sltest::setup -draghandles true -tabaddbutton true]
     $m addtab Main
     ::sltest::settle $m
@@ -6463,7 +6488,8 @@ test splitlayout-addmenu-52.7 {default pane and tab add buttons use identical bi
     set button [::sltest::grip $m $leaf].add
     set paneIcon [lindex [$button cget -image] 0]
     set tabIcon [lindex [$m.tabAdd cget -image] 0]
-    list [$button instate !disabled] [expr {[$paneIcon cget -data] eq [$tabIcon cget -data]}] [$m header $leaf -adddepth]
+    list [$button instate !disabled] [expr {[regexp {d="([^"]+)"} [$paneIcon cget -data] -> panePath] &&
+            [regexp {d="([^"]+)"} [$tabIcon cget -data] -> tabPath] && $panePath eq $tabPath}] [$m header $leaf -adddepth]
 } -cleanup {::sltest::cleanup} -result {1 1 {}}
 
 namespace eval ::sltest {

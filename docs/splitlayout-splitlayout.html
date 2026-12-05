@@ -857,7 +857,7 @@ there. A floating drop in a leaf’s center docks to its right (it does not swap
 untouched sole-root placeholder is filled instead. Release elsewhere keeps the window floating at its new
 position. Escape cancels and restores the starting position. Moving native window decorations only moves the
 window; it does not initiate docking.</p>
-<p>By default each grip shows four monochrome bitmap buttons with tooltips.</p>
+<p>By default each grip shows four monochrome SVG buttons with tooltips.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />
@@ -898,7 +898,7 @@ applications should configure children inside the content frame. Use <code class
 construction or with <code class="docutils literal notranslate"><span class="pre">configure</span></code> to change the default button side from right to left. Docked and floating
 headers inherit this setting.  The <code class="docutils literal notranslate"><span class="pre">-titlealign</span></code> key controls title alignment independently. Changing alignment
 cancels an active drag without moving content. It is independent of ttk button styling. Button appearance
-follows ttk; the bitmap foreground follows the theme. Preview styling and hit areas continue to use <code class="docutils literal notranslate"><span class="pre">-dockopts</span></code>
+follows ttk; the icon foreground follows the theme. Preview styling and hit areas continue to use <code class="docutils literal notranslate"><span class="pre">-dockopts</span></code>
 and its option-database resources.</p>
 <p>A docked header with both layout movement and undocking blocked inherits its normal parent cursor, has no
 drag-area tooltip, and does not take a grab on press. Button tooltips remain available. If either operation
@@ -1100,17 +1100,17 @@ SVG data. PNG and SVG files/data can be loaded into Tk photo images first:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>undockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>undock.png<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>dockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>dock.svg<span class="w"> </span><span class="o">-</span>format<span class="w"> </span>svg<span class="k">]</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>headeropts<span class="w"> </span><span class="k">{</span><span class="nv">-titlealign</span><span class="w"> </span>left<span class="k">}</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>undock<span class="w"> </span><span class="nv">$undockImage</span><span class="w"> </span>dock<span class="w"> </span><span class="nv">$dockImage</span><span class="k">]</span>
-<span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">{</span><span class="nv">delete</span><span class="w"> </span><span class="k">{}}</span><span class="w"> </span><span class="k">;</span><span class="c"># Use the built-in delete bitmap.</span>
+<span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">{</span><span class="nv">delete</span><span class="w"> </span><span class="k">{}}</span><span class="w"> </span><span class="k">;</span><span class="c"># Use the built-in delete SVG.</span>
 </pre></div>
 </div>
 <p>Overrides apply globally to existing and future docked and floating headers. Partial dictionaries preserve
-other entries; an empty value restores that action’s built-in bitmap. An empty dictionary changes nothing.
+other entries; an empty value restores that action’s built-in SVG icon. An empty dictionary changes nothing.
 Invalid keys or missing image names reject the whole update. The toggle uses <code class="docutils literal notranslate"><span class="pre">undock</span></code> while docked and <code class="docutils literal notranslate"><span class="pre">dock</span></code>
 while floating. The lock button uses <code class="docutils literal notranslate"><span class="pre">lock</span></code> or <code class="docutils literal notranslate"><span class="pre">unlock</span></code> according to the current constraint state. Button
 widths and header height accommodate the images at their native pixel size; images are not scaled or
 recolored. Supply appropriately sized icons and retain them while used. The manager never deletes supplied
 images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
-refresh falls back to the built-in bitmap. After changing an image’s dimensions in place, reapply its override
+refresh falls back to the built-in SVG icon. After changing an image’s dimensions in place, reapply its override
 to refresh header sizing. Tk photo images hold rasterized SVG output, not editable vector data.</p>
 </section>
 <section id="optional-tooltips">
@@ -2276,7 +2276,7 @@ database; see the namespace resource reference.</p>
 <dd class="field-odd"><p>Readable, writable. Hull border width, delegated to the ttk frame.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk images. Empty values select built-in bitmaps and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Buttons and header height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
+<dd class="field-even"><p>Readable, writable. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Buttons and header height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-class</span></code><span class="colon">:</span></dt>
 <dd class="field-odd"><p>Readable. Read-only hull class override; empty when the default ttk class is used.</p>
@@ -2359,7 +2359,7 @@ database; see the namespace resource reference.</p>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-buttonimages</span> <span class="pre">dictionary</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Optional pane header and notebook tab images; default built-in bitmaps.</p>
+<dd class="field-odd"><p>Optional pane header and notebook tab images; default built-in SVG icons.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-dockopts</span> <span class="pre">dictionary</span></code><span class="colon">:</span></dt>
 <dd class="field-even"><p>Docking colors, preview line width, and detection distances; option-database defaults.</p>

@@ -959,7 +959,7 @@ namespace eval ::splitlayout {
         position. Escape cancels and restores the starting position. Moving native window decorations only moves the
         window; it does not initiate docking.
 
-        By default each grip shows four monochrome bitmap buttons with tooltips.
+        By default each grip shows four monochrome SVG buttons with tooltips.
 
         | Button | Docked leaf                  | Floating content                                  |
         | ------ | ---------------------------- | ------------------------------------------------- |
@@ -977,7 +977,7 @@ namespace eval ::splitlayout {
         construction or with `configure` to change the default button side from right to left. Docked and floating
         headers inherit this setting.  The `-titlealign` key controls title alignment independently. Changing alignment
         cancels an active drag without moving content. It is independent of ttk button styling. Button appearance
-        follows ttk; the bitmap foreground follows the theme. Preview styling and hit areas continue to use `-dockopts`
+        follows ttk; the icon foreground follows the theme. Preview styling and hit areas continue to use `-dockopts`
         and its option-database resources.
 
         A docked header with both layout movement and undocking blocked inherits its normal parent cursor, has no
@@ -1169,17 +1169,17 @@ namespace eval ::splitlayout {
         set dockImage [image create photo -file dock.svg -format svg]
         $manager configure -headeropts {-titlealign left}\
                 -buttonimages [dict create undock $undockImage dock $dockImage]
-        $manager configure -buttonimages {delete {}} ;# Use the built-in delete bitmap.
+        $manager configure -buttonimages {delete {}} ;# Use the built-in delete SVG.
         ```
 
         Overrides apply globally to existing and future docked and floating headers. Partial dictionaries preserve
-        other entries; an empty value restores that action's built-in bitmap. An empty dictionary changes nothing.
+        other entries; an empty value restores that action's built-in SVG icon. An empty dictionary changes nothing.
         Invalid keys or missing image names reject the whole update. The toggle uses `undock` while docked and `dock`
         while floating. The lock button uses `lock` or `unlock` according to the current constraint state. Button
         widths and header height accommodate the images at their native pixel size; images are not scaled or
         recolored. Supply appropriately sized icons and retain them while used. The manager never deletes supplied
         images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
-        refresh falls back to the built-in bitmap. After changing an image's dimensions in place, reapply its override
+        refresh falls back to the built-in SVG icon. After changing an image's dimensions in place, reapply its override
         to refresh header sizing. Tk photo images hold rasterized SVG output, not editable vector data.
 
         ### Optional tooltips
@@ -1956,7 +1956,7 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
-            HeaderActionCommand PanePress TabAddCommand TabAddDefault TabAddIdle TabOrder TabCloseButton TabCloseImages\
+            HeaderActionCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
             TabCloseSpecs DirtyTabClose Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock\
             Structure Borders Settings Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers\
             LeafOptions HeaderOptions HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
@@ -2015,7 +2015,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -buttonimages {
                     Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled
-                    to Tk images. Empty values select built-in bitmaps and are the default. Updates merge atomically;
+                    to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically;
                     an empty value restores one default. Supplied images are application-owned. Buttons and header
                     height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries
                     leave existing overrides unchanged.
@@ -2349,7 +2349,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabaddcommand prefix - Override the built-in tab creation action.
         #  -tabrename boolean - Enable interactive editing of tab titles; default true.
         #  -tabclosebutton mode - Show the notebook tab close cross on hover, always, or never (none).
-        #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in bitmaps.
+        #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
         #  -headeropts dictionary - Default header alignment, buttons, close action and border appearance.
         #  -leafopts dictionary - Leaf outline visibility, color, width and relief.
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default true.
@@ -2460,8 +2460,8 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
         if {[info exists Icons]} {
-            dict for {name image} $Icons {
-                image delete $image
+            dict for {action icon} $Icons {
+                image delete [lindex $icon 0]
             }
         }
         my CancelDrag
@@ -4440,25 +4440,28 @@ oo::configurable create ::splitlayout::splitlayout {
             # A short, symmetric image stays centered even when the tab is shorter than a line of text.
             ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1\
                     -command [namespace code {my InvokeTabAdd}]
-            set TabAddDefault [my NewPlusIcon]
-            bind $button <Destroy> [list image delete $TabAddDefault]
-            bind $button <<ThemeChanged>> [namespace code [list my StyleTabAdd $button $TabAddDefault]]
-            my StyleTabAdd $button $TabAddDefault
+            bind $button <Destroy> [namespace code {
+                if {!$Closing && [dict exists $Icons tabadd]} {
+                    image delete [lindex [dict get $Icons tabadd] 0]
+                    dict unset Icons tabadd
+                }
+            }]
+            bind $button <<ThemeChanged>> [namespace code [list my StyleTabAdd $button]]
         }
-        set spec [list [my ButtonImage tabadd $TabAddDefault]]
-        if {[$button cget -image] ne $spec} {
-            $button configure -image $spec
-        }
+        my StyleTabAdd $button
         return $button
     }
-    method StyleTabAdd {button icon} {
-        # Draw the image centered in the entire face, independent of the theme's label padding.
+    method StyleTabAdd {button} {
+        # Centers the SVG on the whole button face and refreshes it for the current theme.
         set style [$button cget -style]
         set layout [concat [ttk::style layout TButton] {image -sticky {}}]
         if {[ttk::style layout $style] ne $layout} {
             ttk::style layout $style $layout
         }
-        $icon configure -foreground [ttk::style lookup $style -foreground {} black]
+        set spec [list [my ButtonImage tabadd]]
+        if {[$button cget -image] ne $spec} {
+            $button configure -image $spec
+        }
     }
     method InvokeTabAdd {} {
         # Runs the application tab-add command or creates and selects an empty page.
@@ -4702,23 +4705,12 @@ oo::configurable create ::splitlayout::splitlayout {
                 ttk::style layout Splitlayout.TNotebook.Tab [my TabCloseLayout [ttk::style layout TNotebook.Tab]]
             }
             if {![dict size $TabCloseImages]} {
-                set data [[my GripIcon delete] cget -data]
-                foreach state {normal disabled} {
-                    dict set TabCloseImages $state [image create bitmap -data $data]
-                }
                 foreach state {normal disabled} {
                     dict set TabCloseImages blank-$state [image create photo]
                 }
             }
-            foreach state {normal disabled} fallback {black #888888} {
-                set states [expr {$state eq {disabled} ? {disabled} : {}}]
-                set color [ttk::style lookup TNotebook.Tab -foreground $states $fallback]
-                set icon [dict get $TabCloseImages $state]
-                if {[$icon cget -foreground] ne $color} {
-                    $icon configure -foreground $color
-                }
-                set action [expr {$state eq {normal} ? {tabclose} : {tabclosedisabled}}]
-                set symbol [my ButtonImage $action $icon]
+            foreach state {normal disabled} action {tabclose tabclosedisabled} {
+                set symbol [my ButtonImage $action]
                 set blank [dict get $TabCloseImages blank-$state]
                 set width [image width $symbol]
                 set height [image height $symbol]
@@ -6698,83 +6690,57 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
     }
-    method NewPlusIcon {} {
-        # Creates the shared plus design with an independent foreground for each button style.
-        #
-        # Returns: A new bitmap image owned by the caller.
-        return [image create bitmap -data {
-            #define plus_width 15
-            #define plus_height 7
-            static unsigned char plus_bits[] = {
-                0x80,0x00, 0x80,0x00, 0x80,0x00, 0xf0,0x07, 0x80,0x00, 0x80,0x00, 0x80,0x00
-            };
-        }]
-    }
-    method GripIcon {kind} {
-        # Creates or reuses a small monochrome bitmap for a header button.
-        #  kind - One of add, dock, undock, delete, lock, or unlock.
-        #
-        # Returns: An image name. Images belong to the manager and follow ttk foreground colors.
-        if {[dict exists $Icons $kind]} {
-            return [dict get $Icons $kind]
+    method ButtonImage {action} {
+        # Resolves an application override or renders the action's built-in SVG in its ttk foreground.
+        #  action - Header or notebook button image key.
+        # Returns: A Tk image name. Built-ins belong to the manager; overrides belong to the application.
+        set image [dict get $Settings buttonimages $action]
+        if {($image ne {}) && ![catch {image type $image}]} {return $image}
+
+        switch $action {
+            tabadd {set color [ttk::style lookup SplitlayoutTabAdd.TButton -foreground {} black]}
+            tabclose {set color [ttk::style lookup TNotebook.Tab -foreground {} black]}
+            tabclosedisabled {set color [ttk::style lookup TNotebook.Tab -foreground disabled #888888]}
+            default {set color [ttk::style lookup TLabel -foreground {} #606060]}
         }
-        if {$kind eq {add}} {
-            set image [my NewPlusIcon]
-            dict set Icons $kind $image
-            return $image
-        }
-        set bytes {}
-        for {set y 0} {$y < 12} {incr y} {
-            set bits 0
-            for {set x 0} {$x < 12} {incr x} {
-                if {$kind eq {delete}} {
-                    set on [expr {($x>=2) && ($x<=9) && (($x==$y) || ($x==(11-$y)))}]
-                } elseif {$kind in {lock unlock}} {
-                    # Image keys describe the action. The padlock depicts the current state: open for the
-                    # lock action (currently unlocked), closed for the unlock action (currently locked).
-                    set body [expr {((($y==5) || ($y==10)) && ($x>=2) && ($x<=9)) ||\
-                                            ((($x==2) || ($x==9)) && ($y>=5) && ($y<=10)) ||\
-                                            (($x==5) && ($y>=7) && ($y<=8))}]
-                    if {$kind eq {unlock}} {
-                        set shackle [expr {(($y==1) && ($x>=4) && ($x<=7)) ||\
-                                                   ((($x==3) || ($x==8)) && ($y>=2) && ($y<=4))}]
-                    } else {
-                        set shackle [expr {(($y==1) && ($x>=7) && ($x<=9)) ||\
-                                                   ((($x==6) || ($x==10)) && ($y>=2) && ($y<=3)) ||\
-                                                   (($x==10) && ($y>=4) && ($y<=5))}]
-                    }
-                    set on [expr {$body || $shackle}]
+        # Tk accepts platform color names as well as RGB specifications. SVG needs a concrete color.
+        lassign [winfo rgb $W $color] red green blue
+        set stroke [format "#%02x%02x%02x" [expr {$red >> 8}] [expr {$green >> 8}] [expr {$blue >> 8}]]
+        lassign [dict getdef $Icons $action {}] image previous
+        if {$stroke eq $previous} {return $image}
+
+        # Preserve the original pixel footprint at every tk scaling setting.
+        set width 12
+        set height 12
+        switch $action {
+            add - tabadd {
+                set width 15
+                set height 7
+                set path {M4.5 3.5h6 M7.5 .5v6}
+            }
+            delete - tabclose - tabclosedisabled {set path {M2.5 2.5l7 7 M9.5 2.5l-7 7}}
+            dock {set path {M9.5 9.5l-7-7 M2.5 6.5v-4h4}}
+            undock {set path {M2.5 2.5l7 7 M5.5 9.5h4v-4}}
+            lock - unlock {
+                # The padlock shows the current state: open when the available action is lock.
+                set path {M2.5 5.5h7v5h-7z M6 7.5v1}
+                if {$action eq {lock}} {
+                    append path { M10.5 5.5v-2a2 2 0 0 0-4 0}
                 } else {
-                    set xx [expr {$kind eq {dock} ? 11-$x : $x}]
-                    set yy [expr {$kind eq {dock} ? 11-$y : $y}]
-                    set on [expr {(($xx==$yy) && ($xx>=2) && ($xx<=9)) || (($yy==9) && ($xx>=5) && ($xx<=9)) ||\
-                                          (($xx==9) && ($yy>=5) && ($yy<=9))}]
-                }
-                if {$on} {
-                    set bits [expr {$bits | (1 << $x)}]
+                    append path { M3.5 5.5v-2a2.5 2.5 0 0 1 5 0v2}
                 }
             }
-            lappend bytes [format 0x%02x [expr {$bits & 255}]] [format 0x%02x [expr {$bits >> 8}]]
         }
-        set data "#define grip_width 12\n#define grip_height 12\nstatic unsigned char grip_bits\[\] = { [join $bytes ,] };"
-        set image [image create bitmap -data $data]
-        dict set Icons $kind $image
+        set svg [format {<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">
+            <path d="%s" fill="none" stroke="%s" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>} $width $height $width $height $path $stroke]
+        if {$image eq {}} {
+            set image [image create photo -format svg -data $svg]
+        } else {
+            $image configure -data $svg
+        }
+        dict set Icons $action [list $image $stroke]
         return $image
-    }
-    method ButtonImage {action {default {}}} {
-        # Resolves an action's application-supplied image or the built-in monochrome bitmap.
-        #  action - Image key in the buttonimages dictionary.
-        #  default - Built-in tab image. Header actions resolve their built-in grip icon on demand.
-        #
-        # Supplied images remain application-owned and are never recolored or deleted. If one has been deleted
-        # externally, the next redraw falls back to the built-in image rather than raising a background error.
-        # Returns: A valid Tk image name.
-        set image [dict get $Settings buttonimages $action]
-        if {($image ne {}) && ![catch {image type $image}]} {
-            return $image
-        }
-        if {$default ne {}} {return $default}
-        return [my GripIcon $action]
     }
     method CheckButtons {buttons} {
         # Validate the public button names and return them in the header's display order.
@@ -7674,9 +7640,6 @@ oo::configurable create ::splitlayout::splitlayout {
             place configure $grip -height $height -x $inset -y $inset -width [expr {-2*$inset}]
         }
         $grip delete heading
-        dict for {name image} $Icons {
-            $image configure -foreground $fg
-        }
         set buttonsWidth 0
         dict for {name width} $widths {incr buttonsWidth $width}
         set offset 0
