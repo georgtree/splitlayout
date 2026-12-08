@@ -5073,6 +5073,14 @@ oo::configurable create ::splitlayout::splitlayout {
         set angle [my TabAngle]
         set style Splitlayout${TabPosition}${angle}.$base
         if {$TabCloseButton ne {none}} {
+            # Some themes expand the selected tab or change its padding. Keep the close
+            # element and its hit area in the same place while retaining selection colors.
+            foreach option {-expand -padding} {
+                set mapping [list selected [ttk::style lookup TNotebook.Tab $option {} 0]]
+                if {[ttk::style map Splitlayout.TNotebook.Tab $option] ne $mapping} {
+                    ttk::style map Splitlayout.TNotebook.Tab $option $mapping
+                }
+            }
             set side [dict get {0 right 90 top 270 bottom} $angle]
             set layout [my TabCloseLayout [ttk::style layout TNotebook.Tab] $side]
             if {[ttk::style layout $style.Tab] ne $layout} {

@@ -7261,6 +7261,43 @@ test splitlayout-tabrotate-60.2 {rotated tabs place the close element at the tit
     set result
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1}
 
+test splitlayout-tabclose-61.1 {selection keeps the close hit area fixed despite theme expansion and padding} -setup {
+    set expand [ttk::style map TNotebook.Tab -expand]
+    set padding [ttk::style map TNotebook.Tab -padding]
+    ttk::style map TNotebook.Tab -expand {selected {2 2 2 0}} -padding {selected {8 6 8 2}}
+    set m [::sltest::setup -tabclosebutton always]
+    set first [$m addtab First]
+    set page [$m addtab Second]
+    set book [winfo parent $page]
+    set ns [info object namespace $m]
+    ::sltest::settle $first
+} -body {
+    set checks {}
+    foreach edge {top bottom left right} {
+        $m configure -tabposition $edge -tabrotate [testConstraint tabAngle]
+        set boxes {}
+        foreach selected [list $first $page $first] {
+            $m selecttab $selected
+            update
+            lassign [namespace eval $ns [list my TabBounds $page]] x y w h
+            set pixels {}
+            for {set j $y} {$j < $y+$h} {incr j} {
+                for {set i $x} {$i < $x+$w} {incr i} {
+                    if {[$book identify element $i $j] eq {SplitlayoutClose}} {
+                        lappend pixels $i $j
+                    }
+                }
+            }
+            lappend boxes $pixels
+        }
+        lappend checks [expr {[llength [lindex $boxes 0]] && [llength [lsort -unique $boxes]] == 1}]
+    }
+    lappend checks [ttk::style lookup TNotebook.Tab -expand selected] [ttk::style lookup TNotebook.Tab -padding selected]
+} -cleanup {
+    ttk::style map TNotebook.Tab -expand $expand -padding $padding
+    ::sltest::cleanup
+} -result {1 1 1 1 {2 2 2 0} {8 6 8 2}}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors
