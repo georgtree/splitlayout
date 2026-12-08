@@ -1159,10 +1159,12 @@ $manager configure -buttonimages {delete {}} ;# Use the built-in delete SVG\&.
 Overrides apply globally to existing and future docked and floating headers\&. Partial dictionaries preserve
 other entries; an empty value restores that action's built-in SVG icon\&. An empty dictionary changes nothing\&.
 Invalid keys or missing image names reject the whole update\&. The toggle uses undock while docked and dock
-while floating\&. The lock button uses lock or unlock according to the current constraint state\&. Button
-widths and header height accommodate the images at their native pixel size; images are not scaled or
-recolored\&. Supply appropriately sized icons and retain them while used\&. The manager never deletes supplied
-images\&. To delete one, clear/replace its override first\&. If an image is deleted externally, a subsequent
+while floating\&. The lock button uses lock or unlock according to the current constraint state\&.
+All visible buttons in a leaf header share one square size\&. The side accommodates the title font, Tk scaling,
+theme requests and both dimensions of each visible button's images, including both toggle states\&.
+A larger icon can therefore increase the header height and minimum pane width\&. Hidden buttons take no space\&.
+Icons retain their native size and colors\&. Supply appropriately sized icons and retain them while used\&.
+The manager never deletes supplied images\&. To delete one, clear/replace its override first\&. If an image is deleted externally, a subsequent
 refresh falls back to the built-in SVG icon\&. After changing an image's dimensions in place, reapply its override
 to refresh header sizing\&. Tk photo images hold rasterized SVG output, not editable vector data\&.
 .SS "OPTIONAL TOOLTIPS"
@@ -1655,6 +1657,9 @@ apply to both trees before a drop commits\&.
 Set -tabposition to top (default), bottom, left or right at creation or at runtime\&.
 Top and bottom strips run from left to right\&. Side strips stack tabs from top to bottom with horizontal
 titles by default\&. The + button follows the last label, followed in scroll mode by left/right or up/down arrows\&.
+The + and scroll buttons share a square size based on the visible icons and theme requests\&.
+Top and bottom strips also accommodate the tab height\&. On side strips, the group stays centered
+within the tab width even when titles are long\&. Large icons can increase the space reserved for the strip\&.
 An empty layout places + at the start of the chosen edge\&. Changing sides preserves pages and selection\&.
 .PP
 With -tabrotate true, left titles read bottom to top (90 degrees) and right titles read top to bottom
@@ -2179,7 +2184,7 @@ Returns a recursive snapshot of the actual Tk widget hierarchy\&. A nested widge
 Readable, writable\&. Hull border width, delegated to the ttk frame\&.
 .TP
 -buttonimages
-Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Buttons and header height accommodate image dimensions\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
+Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Leaf header buttons share a square size that accommodates the images\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
 .TP
 -class
 Readable\&. Read-only hull class override; empty when the default ttk class is used\&.

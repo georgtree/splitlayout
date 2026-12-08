@@ -1117,10 +1117,12 @@ SVG data. PNG and SVG files/data can be loaded into Tk photo images first:</p>
 <p>Overrides apply globally to existing and future docked and floating headers. Partial dictionaries preserve
 other entries; an empty value restores that action’s built-in SVG icon. An empty dictionary changes nothing.
 Invalid keys or missing image names reject the whole update. The toggle uses <code class="docutils literal notranslate"><span class="pre">undock</span></code> while docked and <code class="docutils literal notranslate"><span class="pre">dock</span></code>
-while floating. The lock button uses <code class="docutils literal notranslate"><span class="pre">lock</span></code> or <code class="docutils literal notranslate"><span class="pre">unlock</span></code> according to the current constraint state. Button
-widths and header height accommodate the images at their native pixel size; images are not scaled or
-recolored. Supply appropriately sized icons and retain them while used. The manager never deletes supplied
-images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
+while floating. The lock button uses <code class="docutils literal notranslate"><span class="pre">lock</span></code> or <code class="docutils literal notranslate"><span class="pre">unlock</span></code> according to the current constraint state.
+All visible buttons in a leaf header share one square size. The side accommodates the title font, Tk scaling,
+theme requests and both dimensions of each visible button’s images, including both toggle states.
+A larger icon can therefore increase the header height and minimum pane width. Hidden buttons take no space.
+Icons retain their native size and colors. Supply appropriately sized icons and retain them while used.
+The manager never deletes supplied images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
 refresh falls back to the built-in SVG icon. After changing an image’s dimensions in place, reapply its override
 to refresh header sizing. Tk photo images hold rasterized SVG output, not editable vector data.</p>
 </section>
@@ -1874,6 +1876,9 @@ apply to both trees before a drop commits.</p>
 <p>Set <code class="docutils literal notranslate"><span class="pre">-tabposition</span></code> to <code class="docutils literal notranslate"><span class="pre">top</span></code> (default), <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> at creation or at runtime.
 Top and bottom strips run from left to right. Side strips stack tabs from top to bottom with horizontal
 titles by default. The + button follows the last label, followed in scroll mode by left/right or up/down arrows.
+The + and scroll buttons share a square size based on the visible icons and theme requests.
+Top and bottom strips also accommodate the tab height. On side strips, the group stays centered
+within the tab width even when titles are long. Large icons can increase the space reserved for the strip.
 An empty layout places + at the start of the chosen edge. Changing sides preserves pages and selection.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">-tabrotate</span> <span class="pre">true</span></code>, left titles read bottom to top (90 degrees) and right titles read top to bottom
 (270 degrees). The close icon stays upright at the end of the title. Editing opens a horizontal entry
@@ -2398,7 +2403,7 @@ database; see the namespace resource reference.</p>
 <dd class="field-odd"><p>Readable, writable. Hull border width, delegated to the ttk frame.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Buttons and header height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
+<dd class="field-even"><p>Readable, writable. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically; an empty value restores one default. Supplied images are application-owned. Leaf header buttons share a square size that accommodates the images. Changing images cancels an active drag. Empty dictionaries leave existing overrides unchanged.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-class</span></code><span class="colon">:</span></dt>
 <dd class="field-odd"><p>Readable. Read-only hull class override; empty when the default ttk class is used.</p>

@@ -2071,7 +2071,7 @@ test splitlayout-float-18.13 {a floating header failure restores the live pane a
     set text [::sltest::fill $m $leaf kept]
     bindtags $text [linsert [bindtags $text] 1 Custom]
     set tags [bindtags $text]
-    oo::objdefine $m {::oo::objdefine::method HeaderHeight {id grip} {
+    oo::objdefine $m {::oo::objdefine::method HeaderMetrics {id grip} {
         if {$id in [my floating]} {error {test header failure}}
         next $id $grip
     }}
@@ -2464,10 +2464,10 @@ foreach side {left right} {
         ::sltest::settle $frame
         set grip [::sltest::floatgrip $m $token]
         set correct 1
-        foreach width {640 220 420} {
+        foreach width [list 640 [expr {8*[winfo width $grip.add]+50}] 420] {
             wm geometry $frame ${width}x300
             ::sltest::settle $frame
-            set expected [expr {$side eq {left} ? 1+[winfo width $grip.add]+[winfo width $grip.lock] : [winfo width $grip]-45}]
+            set expected [expr {$side eq {left} ? 1+2*[winfo width $grip.add] : [winfo width $grip]-1-2*[winfo width $grip.add]}]
             if {[winfo width $grip] != $width || abs([winfo x $grip.toggle]-$expected) > 1 ||\
                         abs([lindex [$grip coords heading] 0]-$width/2.0) > 1 ||\
                         [winfo y $grip] != 0 || [winfo rooty $frame.entry] < [winfo rooty $grip]+[winfo height $grip]} {
@@ -2476,7 +2476,7 @@ foreach side {left right} {
         }
         $m configure -headeropts [list -buttonside [expr {$side eq {left} ? {right} : {left}}]]
         update
-        set expected [expr {$side eq {right} ? 1+[winfo width $grip.add]+[winfo width $grip.lock] : [winfo width $grip]-45}]
+        set expected [expr {$side eq {right} ? 1+2*[winfo width $grip.add] : [winfo width $grip]-1-2*[winfo width $grip.add]}]
         set updated [expr {abs([winfo x $grip.toggle]-$expected) <= 1}]
         set restored [$m dock $token]
         update
@@ -2535,7 +2535,9 @@ test splitlayout-heading-21.2 {long titles are visually truncated and clearing o
     set original [string repeat {Long heading } 100]
 } -body {
     $m header $leaf -title $original
-    set token [$m undock $leaf -geometry 230x200+60+60]
+    ::sltest::settle [::sltest::grip $m $leaf]
+    set width [expr {8*[winfo width [::sltest::grip $m $leaf].add]+50}]
+    set token [$m undock $leaf -geometry ${width}x200+60+60]
     ::sltest::settle $frame
     set grip [::sltest::floatgrip $m $token]
     set rendered [$grip itemcget heading -text]
@@ -2851,6 +2853,7 @@ test splitlayout-tooltip-23.6 {drag-area tooltips obey preference suspend during
 
 test splitlayout-buttonimages-23.7 {resetting large images restores compact button widths and header height} -setup {
     lassign [::sltest::docksetup] m root a b
+    set original [winfo width [::sltest::grip $m $a].toggle]
     set photo [image create photo -width 48 -height 48]
     $m configure -buttonimages [dict create dock $photo undock $photo delete $photo]
     ::sltest::settle $m
@@ -2859,8 +2862,9 @@ test splitlayout-buttonimages-23.7 {resetting large images restores compact butt
     set largeHeight [winfo height $grip]
     $m configure -buttonimages {dock {} undock {} delete {}}
     ::sltest::settle $m
-    list [expr {[winfo height $grip] < $largeHeight}] [winfo width $grip.toggle] [winfo width $grip.delete]
-} -cleanup {::sltest::cleanup; image delete $photo} -result {1 22 22}
+    list [expr {[winfo height $grip] < $largeHeight}] [expr {[winfo width $grip.toggle] == $original}]\
+            [expr {[winfo width $grip.delete] == $original}]
+} -cleanup {::sltest::cleanup; image delete $photo} -result {1 1 1}
 
 test splitlayout-wm-24.1 {geometry anchor signs and signed offsets are parsed separately} -setup {
     set m [::sltest::setup]
@@ -4507,6 +4511,7 @@ foreach side {left right} {
     test splitlayout-lockbutton-32.6-$side\
             {custom lock icons fit four nonoverlapping buttons in docked and floating headers} -setup {
         lassign [::sltest::docksetup] m r a b
+        set original [winfo width [::sltest::grip $m $a].lock]
         set lock [image create photo -width 34 -height 18]
         set unlock [image create photo -width 46 -height 30]
         $lock put red -to 2 2 30 16
@@ -4533,7 +4538,7 @@ foreach side {left right} {
         }
         $m configure -buttonimages {lock {} unlock {}}
         update
-        list $ok [expr {[winfo width $g.lock] == 22}] [expr {[image type $lock] eq {photo} &&\
+        list $ok [expr {[winfo width $g.lock] == $original}] [expr {[image type $lock] eq {photo} &&\
                                                                      [image type $unlock] eq {photo}}]
     } -cleanup {
         ::sltest::cleanup
@@ -7297,6 +7302,96 @@ test splitlayout-tabclose-61.1 {selection keeps the close hit area fixed despite
     ttk::style map TNotebook.Tab -expand $expand -padding $padding
     ::sltest::cleanup
 } -result {1 1 1 1 {2 2 2 0} {8 6 8 2}}
+
+test splitlayout-headerbuttons-62.1 {square buttons and minimum size agree for docked and floating headers} -setup {
+    set m [::sltest::setup -draghandles true -headeropts {-borderwidth 3}]
+    set id [$m root]
+    set f [$m frame $id]
+    $m minsize $id 0 12
+    set wide [image create photo -width 49 -height 10]
+    set tall [image create photo -width 10 -height 56]
+} -body {
+    set checks {}
+    foreach state {default wide tall hidden} {
+        switch $state {
+            wide {$m configure -buttonimages [list add $wide]}
+            tall {
+                $m configure -buttonimages [list add {} delete $tall]
+                $m header $id -position bottom -buttonside left
+                $m leaf $id -border true -borderwidth 2
+                set id [$m undock $id -geometry 450x300+50+50]
+            }
+            hidden {$m header $id -buttons {lock dock}}
+        }
+        ::sltest::settle $f
+        set floating [expr {$state in {tall hidden}}]
+        if {$floating} {
+            set g [::sltest::floatgrip $m $id]
+        } else {
+            set g [::sltest::grip $m $id]
+        }
+        set side [winfo width $g.lock]
+        set names [expr {$state eq "hidden" ? {lock toggle} : {add lock toggle delete}}]
+        set ok 1
+        foreach name $names {
+            if {[winfo width $g.$name] != $side || [winfo height $g.$name] != $side} {set ok 0}
+        }
+        lassign [$m requiredsize $id] w h
+        lappend checks [expr {$ok && $w == $side*[llength $names]+8+($floating ? 4 : 6) &&
+                $h == 12+[winfo height $g]+($floating ? 4 : 0) &&
+                [winfo height $g] == $side+($floating ? 3 : 6)}]
+        switch $state {
+            wide {lappend checks [expr {$side >= [image width $wide]+6}]}
+            tall {
+                set large $side
+                lappend checks [expr {$side >= [image height $tall]+6 && [lindex [wm minsize $f] 0] >= $w && [lindex [wm minsize $f] 1] >= $h}]
+            }
+            hidden {lappend checks [expr {![winfo exists $g.delete] && $side < $large}]}
+        }
+    }
+    set checks
+} -cleanup {::sltest::cleanup; image delete $wide $tall} -result {1 1 1 1 1 1 1}
+
+test splitlayout-tabbuttons-62.2 {square tab controls fit every edge and respect custom images and visibility} -setup {
+    set m [::sltest::setup -empty -taboverflow scroll]
+    set plus $m.tabAdd
+    set wide [image create photo -width 46 -height 9]
+    set tall [image create photo -width 9 -height 51]
+} -body {
+    set checks [list [expr {[winfo width $plus] == [winfo height $plus]}]]
+    set page [$m addtab {Long horizontal tab title}]
+    set book [winfo parent $page]
+    ::sltest::settle $page
+    set original [winfo width $plus]
+    $m configure -buttonimages [list tabadd $wide tabscrollup $tall]
+    foreach edge {top bottom left right left right} orient {vertical vertical vertical vertical horizontal horizontal} {
+        $m configure -tabposition $edge -tabbuttonorient $orient
+        update
+        set side [winfo width $plus]
+        set ok [expr {$side >= ($edge in {left right} ? 57 : 52)}]
+        foreach button [list $plus $book.scrollleft $book.scrollright] {
+            set x [winfo rootx $button]
+            set y [winfo rooty $button]
+            if {![winfo ismapped $button] || [winfo width $button] != $side || [winfo height $button] != $side ||
+                    $x < [winfo rootx $m] || $x+$side > [winfo rootx $m]+[winfo width $m] ||
+                    $y < [winfo rooty $m] || $y+$side > [winfo rooty $m]+[winfo height $m]} {set ok 0}
+            switch $edge {
+                top {if {$y+$side > [winfo rooty $page]} {set ok 0}}
+                bottom {if {$y < [winfo rooty $page]+[winfo height $page]} {set ok 0}}
+                left {if {$x+$side > [winfo rootx $page]} {set ok 0}}
+                right {if {$x < [winfo rootx $page]+[winfo width $page]} {set ok 0}}
+            }
+        }
+        lappend checks $ok
+    }
+    $m configure -tabposition top -tabaddbutton false
+    update
+    lappend checks [expr {![winfo exists $plus] && [winfo width $book.scrollleft] == $original}]
+    $m configure -tabaddbutton true -buttonimages {tabadd {} tabscrollup {}} -taboverflow compress
+    update
+    lappend checks [expr {[winfo width $plus] == $original && [winfo height $plus] == $original}]
+    set checks
+} -cleanup {::sltest::cleanup; image delete $wide $tall} -result {1 1 1 1 1 1 1 1 1}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

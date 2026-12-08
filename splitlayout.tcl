@@ -1185,10 +1185,12 @@ namespace eval ::splitlayout {
         Overrides apply globally to existing and future docked and floating headers. Partial dictionaries preserve
         other entries; an empty value restores that action's built-in SVG icon. An empty dictionary changes nothing.
         Invalid keys or missing image names reject the whole update. The toggle uses `undock` while docked and `dock`
-        while floating. The lock button uses `lock` or `unlock` according to the current constraint state. Button
-        widths and header height accommodate the images at their native pixel size; images are not scaled or
-        recolored. Supply appropriately sized icons and retain them while used. The manager never deletes supplied
-        images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
+        while floating. The lock button uses `lock` or `unlock` according to the current constraint state.
+        All visible buttons in a leaf header share one square size. The side accommodates the title font, Tk scaling,
+        theme requests and both dimensions of each visible button's images, including both toggle states.
+        A larger icon can therefore increase the header height and minimum pane width. Hidden buttons take no space.
+        Icons retain their native size and colors. Supply appropriately sized icons and retain them while used.
+        The manager never deletes supplied images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
         refresh falls back to the built-in SVG icon. After changing an image's dimensions in place, reapply its override
         to refresh header sizing. Tk photo images hold rasterized SVG output, not editable vector data.
 
@@ -1616,6 +1618,9 @@ namespace eval ::splitlayout {
         Set `-tabposition` to `top` (default), `bottom`, `left` or `right` at creation or at runtime.
         Top and bottom strips run from left to right. Side strips stack tabs from top to bottom with horizontal
         titles by default. The + button follows the last label, followed in scroll mode by left/right or up/down arrows.
+        The + and scroll buttons share a square size based on the visible icons and theme requests.
+        Top and bottom strips also accommodate the tab height. On side strips, the group stays centered
+        within the tab width even when titles are long. Large icons can increase the space reserved for the strip.
         An empty layout places + at the start of the chosen edge. Changing sides preserves pages and selection.
 
         With `-tabrotate true`, left titles read bottom to top (90 degrees) and right titles read top to bottom
@@ -2034,7 +2039,8 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
-            TabRotate TabButtonOrient TabPosition TabOverflow TabOffset RevealTab HeaderActionCommand PanePress TabAddCommand TabAddIdle\
+            TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
+            PanePress TabAddCommand TabAddIdle\
             TabOrder TabCloseButton TabCloseImages\
             TabCloseSpecs DirtyTabClose Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock\
             Structure Borders Settings Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers\
@@ -2107,9 +2113,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 -buttonimages {
                     Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown
                     to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically;
-                    an empty value restores one default. Supplied images are application-owned. Buttons and header
-                    height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries
-                    leave existing overrides unchanged.
+                    an empty value restores one default. Supplied images are application-owned. Leaf header buttons
+                    share a square size that accommodates the images. Changing images cancels an active drag.
+                    Empty dictionaries leave existing overrides unchanged.
                 }
                 -headeropts {
                     Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief,
@@ -2507,6 +2513,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set $var {}
         }
         set TabOffset 0
+        set TabRowHeight 0
         set RevealTab {}
         set TooltipReady 0
         set Closing 0
@@ -3489,24 +3496,10 @@ oo::configurable create ::splitlayout::splitlayout {
         lassign [my minsize $id] w h
         set inset [expr {[dict get $leaf -border] ? 2*[dict get $leaf -borderwidth] : 0}]
         if {$Handles} {
-            set buttons 0
-            set grip [my HeaderGrip $id]
-            set action [expr {[dict exists $Floating $id] ? {dock} : {undock}}]
-            set lockAction [expr {[my constraints $id -locked] ? {unlock} : {lock}}]
-            set visible [dict get $header -buttons]
-            foreach button {add lock dock close} kind [list add $lockAction $action delete]\
-                    name {add lock toggle delete} {
-                if {$button ni $visible} {
-                    continue
-                }
-                set width [expr {max(22,[image width [my ButtonImage $kind]]+6)}]
-                if {($grip ne {}) && [winfo exists $grip.$name]} {
-                    set width [expr {max($width,[winfo reqwidth $grip.$name])}]
-                }
-                incr buttons $width
-            }
+            lassign [my HeaderMetrics $id [my HeaderGrip $id]] height side
+            set buttons [expr {$side*[llength [dict get $header -buttons]]}]
             set w [expr {max($w,$buttons+8+([dict get $leaf -border] ? 0 : 2*[dict get $header -borderwidth]))}]
-            incr h [my HeaderHeight $id $grip]
+            incr h $height
         }
         return [list [expr {$w+$inset}] [expr {$h+$inset}]]
     }
@@ -4610,7 +4603,7 @@ oo::configurable create ::splitlayout::splitlayout {
                     dict unset Icons tabadd
                 }
             }]
-            bind $button <<ThemeChanged>> [namespace code [list my StyleTabAdd $button]]
+            bind $button <<ThemeChanged>> [namespace code {my ScheduleTabAdd}]
         }
         my StyleTabAdd $button
         return $button
@@ -4668,21 +4661,22 @@ oo::configurable create ::splitlayout::splitlayout {
         return [dict get {top 0 bottom 0 left 90 right 270} $TabPosition]
     }
     method TabControlSize {controls} {
-        # Return the combined requested width and height of the trailing button group.
-        #  controls - Buttons in display order.
-        set width 0
-        set height 0
-        set stack [expr {$TabPosition in {left right} && $TabButtonOrient eq {vertical}}]
+        # Return group width, group height and the common square side in pixels.
+        #  controls - Visible add and scroll buttons in display order.
+        if {![llength $controls]} {return {0 0 0}}
+        set vertical [expr {$TabPosition in {left right}}]
+        set side 22
+        if {!$vertical && $Book ne {}} {set side [expr {max($side,$TabRowHeight)}]}
         foreach button $controls {
-            if {$stack} {
-                set width [expr {max($width,[winfo reqwidth $button])}]
-                incr height [winfo reqheight $button]
-            } else {
-                incr width [winfo reqwidth $button]
-                set height [expr {max($height,[winfo reqheight $button])}]
-            }
+            set image [lindex [$button cget -image] 0]
+            set side [expr {max($side,[image width $image]+6,[image height $image]+6,
+                                [winfo reqwidth $button],[winfo reqheight $button])}]
         }
-        return [list $width $height]
+        set length [expr {$side*[llength $controls]}]
+        if {$vertical && $TabButtonOrient eq {vertical}} {
+            return [list $side $length $side]
+        }
+        return [list $length $side $side]
     }
     method PlaceTabAdd {} {
         # Places the tab-add button after the final tab or on the empty hull.
@@ -4700,9 +4694,10 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set button [my TabAddWidget]
         if {$Book eq {}} {
+            set side [lindex [my TabControlSize [list $button]] 2]
             set anchor [dict get {top nw bottom sw left nw right ne} $TabPosition]
             place $button -in $W -anchor $anchor -relx [expr {$TabPosition eq {right}}]\
-                    -rely [expr {$TabPosition eq {bottom}}] -x 0 -y 0 -width {} -height {}
+                    -rely [expr {$TabPosition eq {bottom}}] -x 0 -y 0 -width $side -height $side
             raise $button
         } else {
             my PlaceTabControls [list $button]
@@ -4720,27 +4715,30 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         lassign $bounds x y width height
         set vertical [expr {$TabPosition in {left right}}]
-        set end [expr {$vertical ? $y+$height : $x+$width}]
-        if {$limit ne {}} {set end [expr {min($limit,$end)}]}
-        if {$vertical && $TabButtonOrient eq {horizontal}} {
-            # Pack a row below the last side tab. Keep the arrow direction vertical.
-            lassign [my TabControlSize $controls] rowWidth height
-            set y $end
-            set end [expr {$x+max(0,($width-$rowWidth)/2)}]
-            set vertical 0
+        if {!$vertical && $height != $TabRowHeight} {
+            # Native tab height is only known after layout. Recompute the reserved space once.
+            set TabRowHeight $height
+            my SyncTabClose
+            return
+        }
+        lassign [my TabControlSize $controls] groupWidth groupHeight side
+        if {$vertical} {
+            incr y $height
+            if {$limit ne {}} {set y [expr {min($limit,$y)}]}
+            incr x [expr {max(0,($width-$groupWidth)/2)}]
+        } else {
+            incr x $width
+            if {$limit ne {}} {set x [expr {min($limit,$x)}]}
+            incr y [expr {-($groupHeight-$height)/2}]
         }
         foreach button $controls {
-            if {$vertical} {
-                set y $end
-                set height [winfo reqheight $button]
-                incr end $height
-            } else {
-                set x $end
-                set width [winfo reqwidth $button]
-                incr end $width
-            }
-            place $button -in $Book -anchor nw -relx 0 -rely 0 -x $x -y $y -width $width -height $height
+            place $button -in $Book -anchor nw -relx 0 -rely 0 -x $x -y $y -width $side -height $side
             raise $button
+            if {$vertical && $TabButtonOrient eq {vertical}} {
+                incr y $side
+            } else {
+                incr x $side
+            }
         }
     }
     method UsesTabViewport {} {
@@ -4751,6 +4749,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # The native notebook keeps all pages and hit testing. In scroll mode its tab row
         # can extend past the viewport; per-page padding keeps the content area stationary.
         set TabOffset 0
+        set TabRowHeight 0
         set RevealTab [$Book select]
         set view $W.tabViewport
         if {[my UsesTabViewport]} {
@@ -4815,7 +4814,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$TabOverflow eq {compress}} {
             if {$arrows} {
                 incr extra $controlHeight
-                if {$TabAddButton} {incr extra -[winfo reqheight $W.tabAdd]}
+                if {$TabAddButton} {incr extra -[lindex [my TabControlSize [list $W.tabAdd]] 1]}
             }
             if {$arrows != $hadArrows} {
                 # Update the minimum strip width when automatic arrows appear or disappear.
@@ -4826,6 +4825,10 @@ oo::configurable create ::splitlayout::splitlayout {
         set offset $TabOffset
         if {$direction ne {}} {
             set offset [expr {$offset + ($direction in {left up} ? -$room : $room)}]
+        } elseif {$RevealTab eq [lindex $tabs 0]} {
+            # Include the theme's leading margin when revealing the first tab.
+            set offset 0
+            set RevealTab {}
         } elseif {$RevealTab in $tabs && [winfo $axis $Book] == $available+$extra} {
             set bounds [my TabBounds $RevealTab]
             if {$bounds ne {}} {
@@ -4884,6 +4887,12 @@ oo::configurable create ::splitlayout::splitlayout {
             set minimum [expr {max($width,[winfo pixels $Book [ttk::style lookup $base -mintabwidth {} 0]])}]
         } else {
             set right [expr {[winfo pixels $Book $right]+$width}]
+            # Split surplus height across the strip so even large icons clear the page.
+            if {$TabRowHeight && $height > $TabRowHeight} {
+                set extra [expr {$height-$TabRowHeight}]
+                set top [expr {[winfo pixels $Book $top]+($extra+1)/2}]
+                set bottom [expr {[winfo pixels $Book $bottom]+$extra/2}]
+            }
         }
         set margins [list $left $top $right $bottom]
         set style SplitlayoutAdd${minimum}x[join $margins _].$base
@@ -7303,7 +7312,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # Button widget bindings do not pass through the canvas's widget binding tag.
         # Returns: The grip pathname.
         set header [my HeaderSettings [my frame $id]]
-        set height [expr {[my HeaderHeight $id $grip]-2*[dict get $header -borderwidth]}]
+        lassign [my HeaderMetrics $id $grip] height
+        set height [expr {$height-2*[dict get $header -borderwidth]}]
         canvas $grip -width 84 -height $height -borderwidth [dict get $header -borderwidth]\
                 -relief [dict get $header -relief] -highlightthickness 0 -takefocus 0 -cursor {}
         dict set Headers $grip $id
@@ -7614,7 +7624,7 @@ oo::configurable create ::splitlayout::splitlayout {
         dict set Floating $id grip $grip
         # Reserve only the header height: a full-width label request would also increase the
         # labelframe's minimum requested width, preventing subsequent shrinking.
-        set reserve [ttk::frame $grip-reserve -width 1 -height [my HeaderHeight $id $grip]]
+        set reserve [ttk::frame $grip-reserve -width 1 -height [lindex [my HeaderMetrics $id $grip] 0]]
         dict set Floating $id reserve $reserve
         $frame configure -labelwidget $reserve
         my DrawGrip $grip
@@ -7637,15 +7647,17 @@ oo::configurable create ::splitlayout::splitlayout {
             dict unset Floating $id reserve
         }
     }
-    method HeaderHeight {id grip} {
-        # Computes header height with a full border, or only the inner separator when leaf outlines are enabled.
+    method HeaderMetrics {id grip} {
+        # Compute one square size for all visible buttons, including both images of each toggle.
+        #  id - Content identifier.
+        #  grip - Header canvas path, or empty when no header is mapped.
         #
-        # Returns: Height in pixels, large enough for the current theme font and buttons.
+        # Returns: Total header height and inner square side in pixels. Borders lie outside the buttons.
         set font [ttk::style lookup TLabel -font]
         if {$font eq {}} {
             set font TkDefaultFont
         }
-        set height [expr {max(20,round(14*[tk scaling]),[font metrics $font -linespace]+6)}]
+        set side [expr {max(20,round(14*[tk scaling]),[font metrics $font -linespace]+6)}]
         set frame [my frame $id]
         set header [my HeaderSettings $frame]
         set leaf [my LeafSettings $frame]
@@ -7656,13 +7668,15 @@ oo::configurable create ::splitlayout::splitlayout {
                 continue
             }
             foreach action $actions {
-                set height [expr {max($height,[image height [my ButtonImage $action]]+6)}]
+                set image [my ButtonImage $action]
+                set side [expr {max($side,22,[image width $image]+6,[image height $image]+6)}]
             }
             if {($grip ne {}) && [winfo exists $grip.$name]} {
-                set height [expr {max($height,[winfo reqheight $grip.$name])}]
+                set side [expr {max($side,[winfo reqwidth $grip.$name],[winfo reqheight $grip.$name])}]
             }
         }
-        return [expr {$height+([dict get $leaf -border] ? 1 : 2)*[dict get $header -borderwidth]}]
+        set borders [expr {[dict get $leaf -border] ? 1 : 2}]
+        return [list [expr {$side+$borders*[dict get $header -borderwidth]}] $side]
     }
     method RefreshHeaders {{grips *}} {
         # Redraws the requested headers and coalesces their second pass after ttk updates image geometry.
@@ -7983,7 +7997,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set frame [my frame $id]
         set leaf [my LeafSettings $frame]
         set settings [my HeaderSettings $frame]
-        set widths {}
+        set buttons {}
         set lockAction [expr {[my constraints $id -locked] ? {unlock} : {lock}}]
         foreach button {add lock dock close} name {add lock toggle delete} kind [list add $lockAction $action delete] {
             if {$button ni [dict get $settings -buttons]} {
@@ -8004,9 +8018,9 @@ oo::configurable create ::splitlayout::splitlayout {
             if {[$grip.$name cget -image] ne $images} {
                 $grip.$name configure -image $images
             }
-            dict set widths $name [expr {max(22,[image width $image]+6,[winfo reqwidth $grip.$name])}]
+            lappend buttons $name
         }
-        set height [my HeaderHeight $id $grip]
+        lassign [my HeaderMetrics $id $grip] height side
         set edge [expr {[dict get $leaf -border] ? 0 : [dict get $settings -borderwidth]}]
         set position [dict get $settings -position]
         set atBottom [expr {$position eq {bottom}}]
@@ -8031,18 +8045,16 @@ oo::configurable create ::splitlayout::splitlayout {
                     -height $height -x $inset -relwidth 1 -width [expr {-2*$inset}]
         }
         $grip delete heading
-        set buttonsWidth 0
-        dict for {name width} $widths {incr buttonsWidth $width}
+        set buttonsWidth [expr {$side*[llength $buttons]}]
         set offset 0
-        dict for {name width} $widths {
-            place configure $grip.$name -bordermode ignore -rely 0 -y $top -relheight 1\
-                    -height [expr {-$top-$bottom}] -width $width
+        foreach name $buttons {
+            place configure $grip.$name -bordermode ignore -y $top -height $side -width $side
             if {[dict get $settings -buttonside] eq {right}} {
                 place configure $grip.$name -relx 1 -x [expr {-$edge-$buttonsWidth+$offset}]
             } else {
                 place configure $grip.$name -relx 0 -x [expr {$edge+$offset}]
             }
-            incr offset $width
+            incr offset $side
         }
         if {![dict exists $Floating $id] && (![dict exists $Nodes $id] || ([my type $id] ne {leaf}))} {
             return
