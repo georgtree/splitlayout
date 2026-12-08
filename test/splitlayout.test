@@ -200,7 +200,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
 -lockbuttonmode -opaqueresize -padding -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
--tabaddbutton -tabaddcommand -tabclosebutton -taboverflow -tabrename -takefocus -tooltips -width} 800 1 1 {}}
+-tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
     set m [::sltest::setup]
@@ -4883,7 +4883,7 @@ test splitlayout-locknames-37.1 {configuration and constraint discovery expose o
     list [dict exists $options -lockbuttonmode] [dict exists $options -pinbuttonmode]\
             [dict exists $constraints -locked] [dict exists $constraints -lockedside]\
             [dict exists $constraints -pinned] [dict exists $constraints -pinnedside]\
-            [expr {[lsort [dict keys $images]] eq {add delete dock lock tabadd tabclose tabclosedisabled tabscrollleft tabscrollright undock unlock}}]
+            [expr {[lsort [dict keys $images]] eq {add delete dock lock tabadd tabclose tabclosedisabled tabscrolldown tabscrollleft tabscrollright tabscrollup undock unlock}}]
 } -cleanup {::sltest::cleanup} -result {1 0 1 1 0 0 1}
 
 test splitlayout-locknames-37.2 {former pin names are rejected without changing lock settings} -setup {
@@ -7101,6 +7101,165 @@ test splitlayout-headerposition-58.3 {a bottom grip swaps content and its overri
     list [expr {[$m frame $b] eq $f}] [dict get [pack info [::sltest::grip $m $a]] -side] \
             [dict get [pack info [::sltest::grip $m $b]] -side] [$n header $b -position]
 } -cleanup {::sltest::cleanup} -result {1 top bottom bottom}
+
+test splitlayout-tabposition-59.1 {live changes align + with the last label on all edges} -setup {
+    set m [::sltest::setup]
+    set first [$m addtab First]
+    set last [$m addtab Second]
+    set book [winfo parent $last]
+    set f [$m frame [$m root $first]]
+    set plus $m.tabAdd
+    ::sltest::settle $first
+} -body {
+    set result [list [$m configure -tabposition] [catch {$m configure -tabposition center}]]
+    foreach edge {bottom left right top} {
+        $m configure -tabposition $edge
+        update
+        set x [expr {[winfo rootx $plus]-[winfo rootx $book]}]
+        set y [expr {[winfo rooty $plus]-[winfo rooty $book]}]
+        if {$edge in {left right}} {
+            incr x [expr {[winfo width $plus]/2}]
+            incr y -1
+            set correct [expr {($x < [winfo width $book]/2) == ($edge eq "left")}]
+        } else {
+            incr y [expr {[winfo height $plus]/2}]
+            incr x -1
+            set correct [expr {($y < [winfo height $book]/2) == ($edge eq "top")}]
+        }
+        lappend result [expr {$correct && [winfo ismapped $plus] && [$book index @$x,$y] eq "1" &&
+                              [$m selecttab] eq $first && [$m frame [$m root $first]] eq $f}]
+    }
+    set result
+} -cleanup {::sltest::cleanup} -result {top 1 1 1 1 1}
+
+test splitlayout-tabposition-59.2 {vertical overflow, arrow images and bindings keep page geometry stable} -setup {
+    set m [::sltest::setup -tabposition right]
+    set image [image create photo -width 12 -height 10]
+    $m configure -buttonimages [list tabscrolldown $image]
+    set first [$m addtab First]
+    set b [winfo parent $first]
+    ::sltest::settle $first
+    set ::sltest::directions {}
+    bind $m <<SplitlayoutTabScrolled>> {lappend ::sltest::directions [dict get %d direction]}
+} -body {
+    set result [list [winfo exists $b.scrollright]]
+    for {set i 0} {$i < 35} {incr i} {set last [$m addtab "Plot $i"]}
+    update
+    set geometry [list [winfo rooty $first] [winfo height $first]]
+    lappend result [expr {[lindex [$b.scrollright cget -image] 0] eq $image &&
+            [winfo rooty $m.tabAdd]+[winfo height $m.tabAdd] == [winfo rooty $b.scrollleft] &&
+            [winfo rooty $b.scrollleft]+[winfo height $b.scrollleft] == [winfo rooty $b.scrollright]}]
+    $b.scrollright invoke
+    update
+    lappend result [expr {$geometry eq [list [winfo rooty $first] [winfo height $first]] && [$m selecttab] eq $first}]
+    $b.scrollleft invoke
+    update
+    lappend result $::sltest::directions
+    $m configure -taboverflow scroll -tabaddbutton false -tabposition left
+    update
+    set editor [$m edittab $last]
+    lappend result [expr {![winfo exists $m.tabAdd] && [winfo rooty $editor] >= [winfo rooty $m] &&
+                    [winfo rooty $editor]+[winfo height $editor] <= [winfo rooty $b.scrollleft]}]
+    event generate $editor <Return>
+    $m configure -tabposition bottom
+    update
+    lappend result [expr {[lindex [$b.scrollright cget -image] 0] ne $image &&
+            [winfo rootx $b.scrollleft]+[winfo width $b.scrollleft] == [winfo rootx $b.scrollright]}]
+    set result
+} -cleanup {::sltest::cleanup; image delete $image} -result {0 1 1 {down up} 1 1}
+
+test splitlayout-tabposition-59.3 {empty layouts and independent notebook styles} -setup {
+    set m [::sltest::setup -empty -tabposition bottom]
+    set n [splitlayout .sltest.other -tabposition right -tabclosebutton none -tabaddbutton false]
+} -body {
+    set result [list [expr {[winfo y $m.tabAdd]+[winfo height $m.tabAdd] == [winfo height $m]}]]
+    set a [$m addtab A]
+    set b [$n addtab B]
+    update
+    foreach page [list $a $b] {
+        lappend result [ttk::style lookup [[winfo parent $page] cget -style] -tabposition]
+    }
+    $m configure -tabposition right
+    $m deletetab $a
+    update
+    lappend result [expr {[winfo x $m.tabAdd]+[winfo width $m.tabAdd] == [winfo width $m]}]
+} -cleanup {::sltest::cleanup} -result {1 sw en 1}
+
+testConstraint tabAngle [expr {{-textangle} in [ttk::style element options Notebook.label]}]
+
+test splitlayout-tabrotate-60.1 {side controls are independent of title rotation and always fit the strip} \
+        -constraints tabAngle -setup {
+    set m [::sltest::setup -tabposition left -taboverflow scroll -tabclosebutton always]
+    set page [$m addtab {Transient analysis}]
+    set book [winfo parent $page]
+    set ns [info object namespace $m]
+    ::sltest::settle $page
+} -body {
+    set result [list [$m configure -tabrotate] [$m configure -tabbuttonorient] \
+            [catch {$m configure -tabbuttonorient diagonal}] [catch {$m configure -tabrotate invalid}]]
+    foreach edge {left right} angle {90 270} {
+        foreach rotate {0 1} {
+            foreach orient {vertical horizontal} {
+                $m configure -tabposition $edge -tabrotate $rotate -tabbuttonorient $orient
+                update
+                set actual [ttk::style lookup [$book cget -style].Tab -textangle {} 0]
+                lassign [namespace eval $ns [list my TabBounds $page]] x y w h
+                set ok [expr {$actual == ($rotate ? $angle : 0) && [winfo y $m.tabAdd] == $y+$h}]
+                set prev $m.tabAdd
+                foreach next [list $book.scrollleft $book.scrollright] {
+                    if {$orient eq {vertical}} {
+                        set ok [expr {$ok && [winfo rootx $next] == [winfo rootx $prev] &&
+                                [winfo rooty $next] == [winfo rooty $prev]+[winfo height $prev]}]
+                    } else {
+                        set ok [expr {$ok && [winfo rooty $next] == [winfo rooty $prev] &&
+                                [winfo rootx $next] == [winfo rootx $prev]+[winfo width $prev]}]
+                    }
+                    set prev $next
+                }
+                lappend result [expr {$ok && [winfo x $m.tabAdd] >= $x && [winfo x $prev]+[winfo width $prev] <= $x+$w}]
+            }
+        }
+    }
+    $m configure -tabposition bottom -tabbuttonorient vertical
+    update
+    lappend result [ttk::style lookup [$book cget -style].Tab -textangle {} 0] \
+            [expr {[winfo rooty $m.tabAdd] == [winfo rooty $book.scrollright]}]
+} -cleanup {::sltest::cleanup} -result {0 vertical 1 1 1 1 1 1 1 1 1 1 0 1}
+
+test splitlayout-tabrotate-60.2 {rotated tabs place the close element at the title end and edit horizontally} \
+        -constraints tabAngle -setup {
+    set m [::sltest::setup -tabposition right -tabrotate true -tabbuttonorient horizontal -tabclosebutton always]
+    set first [$m addtab {First waveform}]
+    set book [winfo parent $first]
+    set ns [info object namespace $m]
+    for {set i 0} {$i < 12} {incr i} {set last [$m addtab "Long waveform title $i"]}
+    ::sltest::settle $first
+} -body {
+    set result {}
+    foreach edge {right left} {
+        $m configure -tabposition $edge
+        update
+        lassign [namespace eval $ns [list my TabBounds $first]] x y w h
+        set found 0
+        for {set i 0} {$i < $h} {incr i} {
+            if {[$book identify element [expr {$x+$w/2}] [expr {$y+$i}]] eq {SplitlayoutClose}} {
+                set found [expr {($i < $h/2) == ($edge eq {left})}]
+                break
+            }
+        }
+        set e [$m edittab $last]
+        lappend result $found [expr {[winfo width $e] > [winfo height $e] &&
+                [winfo rootx $e] >= [winfo rootx $m] &&
+                [winfo rootx $e]+[winfo width $e] <= [winfo rootx $m]+[winfo width $m] &&
+                [winfo rooty $e]+[winfo height $e] <= [winfo rooty $m.tabAdd]}]
+        $e delete 0 end
+        $e insert 0 "Renamed $edge"
+        event generate $e <Return>
+        update
+        lappend result [expr {[$m tabtitle $last] eq "Renamed $edge" && [$m selecttab] eq $first}]
+    }
+    set result
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

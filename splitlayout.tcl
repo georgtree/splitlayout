@@ -1172,7 +1172,7 @@ namespace eval ::splitlayout {
         following its manager default. Overrides survive hide/show and undock/dock.
 
         `-buttonimages` accepts `add`, `dock`, `undock`, `delete`, `lock`, and `unlock` for pane headers, and `tabadd`,
-        `tabclose`, `tabclosedisabled`, `tabscrollleft` and `tabscrollright` for the notebook. Values are existing Tk image names, not filenames or raw
+        `tabclose`, `tabclosedisabled`, `tabscrollleft`, `tabscrollright`, `tabscrollup` and `tabscrolldown` for the notebook. Values are existing Tk image names, not filenames or raw
         SVG data. PNG and SVG files/data can be loaded into Tk photo images first:
         ```tcl
         set undockImage [image create photo -file undock.png]
@@ -1321,6 +1321,9 @@ namespace eval ::splitlayout {
         | `-opaqueresize`   | `true`          | Resize pane content continuously while dragging a sash.                  |
         | `-sashpreview`    | `window`        | Deferred preview mode: `window`, `inline`, or `none`.                    |
         | `-lockbuttonmode` | `all`           | Lock-button side policy: all edges or immediate parent split boundaries. |
+        | `-tabrotate` | false | Rotate titles on left and right strips. |
+        | `-tabbuttonorient` | vertical | Arrange the + and scroll buttons on side strips. |
+        | `-tabposition` | top | Edge of the notebook for tabs and controls. |
         | `-taboverflow` | compress | Tab overflow policy: compress or scroll. |
         | `-tabaddbutton`   | true            | Show the add button on the tab strip or in a rootless layout.            |
         | `-tabaddcommand`  | Empty prefix    | Replace the built-in action when the add button is invoked.              |
@@ -1402,6 +1405,9 @@ namespace eval ::splitlayout {
         | `-draghandles`         |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`               |
         | `-showstructure`       |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
         | `-lockbuttonmode`      |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
+        | `-tabrotate` | | `splitlayoutTabRotate` | `SplitlayoutTabRotate` | `false` |
+        | `-tabbuttonorient` | | `splitlayoutTabButtonOrient` | `SplitlayoutTabButtonOrient` | `vertical` |
+        | `-tabposition` | | `splitlayoutTabPosition` | `SplitlayoutTabPosition` | `top` |
         | `-taboverflow` | | `splitlayoutTabOverflow` | `SplitlayoutTabOverflow` | `compress` |
         | `-tabaddbutton`        |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`                |
         | `-headeractioncommand` |                    | `splitlayoutHeaderActionCommand`   | `SplitlayoutHeaderActionCommand`   | `{}`                  |
@@ -1417,7 +1423,9 @@ namespace eval ::splitlayout {
         | `-buttonimages`        | `tabadd`           | `splitlayoutTabAddImage`           | `SplitlayoutTabAddImage`           | Empty                 |
         | `-buttonimages`        | `tabclose`         | `splitlayoutTabCloseImage`         | `SplitlayoutTabCloseImage`         | Empty                 |
         | `-buttonimages` | `tabscrollleft` | `splitlayoutTabScrollLeftImage` | `SplitlayoutTabScrollLeftImage` | Empty |
+        | `-buttonimages` | `tabscrollup` | `splitlayoutTabScrollUpImage` | `SplitlayoutTabScrollUpImage` | Empty |
         | `-buttonimages` | `tabscrollright` | `splitlayoutTabScrollRightImage` | `SplitlayoutTabScrollRightImage` | Empty |
+        | `-buttonimages` | `tabscrolldown` | `splitlayoutTabScrollDownImage` | `SplitlayoutTabScrollDownImage` | Empty |
         | `-buttonimages`        | `tabclosedisabled` | `splitlayoutTabCloseDisabledImage` | `SplitlayoutTabCloseDisabledImage` | Empty                 |
         | `-tooltips`            |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`                |
         | `-width`               |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`                 |
@@ -1604,9 +1612,31 @@ namespace eval ::splitlayout {
         both trees intact; Escape restores the starting page. The usual movement, boundary and subtree constraints
         apply to both trees before a drop commits.
 
+        ### Tab position
+        Set `-tabposition` to `top` (default), `bottom`, `left` or `right` at creation or at runtime.
+        Top and bottom strips run from left to right. Side strips stack tabs from top to bottom with horizontal
+        titles by default. The + button follows the last label, followed in scroll mode by left/right or up/down arrows.
+        An empty layout places + at the start of the chosen edge. Changing sides preserves pages and selection.
+
+        With `-tabrotate true`, left titles read bottom to top (90 degrees) and right titles read top to bottom
+        (270 degrees). The close icon stays upright at the end of the title. Editing opens a horizontal entry
+        over the strip and page. Rotation requires a Tk notebook label supporting `-textangle` and defaults to false.
+
+        On left and right strips, `-tabbuttonorient vertical` (default) stacks +, up and down in a column.
+        Choose `horizontal` for a single row below the tabs. The strip widens if needed to fit the row.
+        This setting is independent of title rotation. Top and bottom strips always use a horizontal row.
+
+        ```tcl
+        $layout configure -tabposition left -taboverflow scroll -tabrotate true -tabbuttonorient vertical
+        $layout configure -buttonimages [dict create tabscrollup $upImage tabscrolldown $downImage]
+        $layout tabscroll down
+        ```
+
         ### Scrolling tab labels
-        The default `-taboverflow compress` lets ttk squeeze tab labels to fit. With `-taboverflow scroll`, labels
-        keep their natural width. The previous and next arrow buttons follow the + button. Each scrolls one visible
+        The default `-taboverflow compress` lets ttk squeeze horizontal tabs to fit. Tk does not compress tab
+        heights, so left and right strips show scroll arrows automatically when the tabs exceed the available
+        height. With `-taboverflow scroll`, both orientations always show arrows and labels
+        keep their natural size. The previous and next arrow buttons follow the + button. Each scrolls one visible
         strip length; on a vertical strip they move toward earlier or later tabs. Arrows at the ends are disabled.
         Hiding + with `-tabaddbutton false` leaves the arrows available. Selecting or editing an offscreen tab
         brings its label into view. Scrolling alone preserves the selected page and its content geometry.
@@ -1722,7 +1752,9 @@ namespace eval ::splitlayout {
         previews and unchanged selections or placements are silent.
 
         Bind to `<<SplitlayoutTabScrolled>>` to observe scrolling from either arrow or the `tabscroll` command.
-        Its `%d` dictionary contains `direction` (left or right) and `offset` (pixels from the start of the strip).
+        Its `%d` dictionary contains `direction` and `offset` (pixels from the start of the strip). Buttons report
+        `left` or `right` on horizontal strips and `up` or `down` on vertical strips. The command reports the
+        supplied direction. Both `left` and `up` scroll backward on any edge, `right` and `down` scroll forward.
         It fires once when the requested scroll moves the viewport. Automatic reveal or clamping during layout
         updates is silent.
 
@@ -1884,6 +1916,9 @@ namespace eval ::splitlayout {
         draghandles {splitlayoutDragHandles false}
         showstructure {splitlayoutShowStructure false}
         lockbuttonmode {splitlayoutLockButtonMode all}
+        tabrotate {splitlayoutTabRotate false}
+        tabbuttonorient {splitlayoutTabButtonOrient vertical}
+        tabposition {splitlayoutTabPosition top}
         taboverflow {splitlayoutTabOverflow compress}
         tabaddbutton {splitlayoutTabAddButton true}
         headeractioncommand {splitlayoutHeaderActionCommand {}}
@@ -1908,7 +1943,9 @@ namespace eval ::splitlayout {
             tabadd {splitlayoutTabAddImage image {}}
             tabclose {splitlayoutTabCloseImage image {}}
             tabscrollleft {splitlayoutTabScrollLeftImage image {}}
+            tabscrollup {splitlayoutTabScrollUpImage image {}}
             tabscrollright {splitlayoutTabScrollRightImage image {}}
+            tabscrolldown {splitlayoutTabScrollDownImage image {}}
             tabclosedisabled {splitlayoutTabCloseDisabledImage image {}}
         }
         dockopts {
@@ -1970,6 +2007,9 @@ proc ::splitlayout::CreationArguments {} {
         {-draghandles= -type boolean -help {Show draggable headers and action buttons}}
         {-lockbuttonmode= -enum {all outer}\
                 -help {Lock all edges or only edges touching the immediate parent split boundary}}
+        {-tabrotate= -type boolean -help {Rotate left and right tab titles to follow the strip}}
+        {-tabbuttonorient= -enum {horizontal vertical} -help {Arrange side-strip buttons in a row or column}}
+        {-tabposition= -enum {top bottom left right} -help {Place tabs and controls along this edge}}
         {-taboverflow= -enum {compress scroll} -help {Compress tab labels or scroll the strip at natural width}}
         {-tabaddbutton= -type boolean -help {Show the notebook add button}}
         {-headeractioncommand= -help {Command prefix receiving the layout and header action dictionary; return a\
@@ -1978,7 +2018,7 @@ proc ::splitlayout::CreationArguments {} {
         {-tabrename= -type boolean -help {Enable interactive tab renaming}}
         {-tabclosebutton= -enum {hover always none} -help {Visibility of notebook tab close buttons}}
         {-buttonimages= -default {} -help {Application-owned images for add, dock, undock, delete, lock, unlock,\
-                                                   tabadd, tabclose, tabclosedisabled, tabscrollleft and tabscrollright}}
+                                                   tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown}}
         {-tooltips= -type boolean -help {Enable header and button tooltips when Tklib tooltip is available}}
         {-opaqueresize= -type boolean -help {Resize panes continuously while moving a sash}}
         {-sashpreview= -enum {window inline none} -help {Preview style when opaque resizing is disabled}}
@@ -1994,7 +2034,8 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
-            TabOverflow TabOffset RevealTab HeaderActionCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
+            TabRotate TabButtonOrient TabPosition TabOverflow TabOffset RevealTab HeaderActionCommand PanePress TabAddCommand TabAddIdle\
+            TabOrder TabCloseButton TabCloseImages\
             TabCloseSpecs DirtyTabClose Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock\
             Structure Borders Settings Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers\
             LeafOptions HeaderOptions HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
@@ -2036,6 +2077,15 @@ oo::configurable create ::splitlayout::splitlayout {
                     on the immediate parent split boundary when clicked. Root leaves and floating content use all
                     four edges. Changing the mode does not rewrite existing constraints or affect direct commands.
                 }
+                -tabrotate {
+                    Rotate left titles 90 degrees and right titles 270 degrees. Default false.
+                }
+                -tabbuttonorient {
+                    Layout of the + and scroll buttons on side strips, vertical (default) or horizontal.
+                }
+                -tabposition {
+                    Notebook edge for tabs and controls. Accepts top (default), bottom, left or right.
+                }
                 -taboverflow {
                     Tab strip overflow policy: compress (default) or scroll.
                 }
@@ -2055,7 +2105,7 @@ oo::configurable create ::splitlayout::splitlayout {
                     Notebook tab close cross visibility: hover (default), always, or none.
                 }
                 -buttonimages {
-                    Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft and tabscrollright
+                    Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown
                     to Tk images. Empty values select built-in SVG icons and are the default. Updates merge atomically;
                     an empty value restores one default. Supplied images are application-owned. Buttons and header
                     height accommodate image dimensions. Changing images cancels an active drag. Empty dictionaries
@@ -2171,18 +2221,41 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set LockButtonMode $value
     }
+    property tabrotate -get {
+        return $TabRotate
+    } -set {
+        if {![string is boolean -strict $value]} {error {expected boolean -tabrotate}}
+        if {$value && {-textangle} ni [ttk::style element options Notebook.label]} {
+            error {tab rotation requires Tk support for -textangle}
+        }
+        set value [expr {!!$value}]
+        if {[info exists TabRotate] && $TabRotate == $value} {return}
+        set TabRotate $value
+        my RefreshTabStrip
+    }
+    property tabbuttonorient -get {
+        return $TabButtonOrient
+    } -set {
+        if {$value ni {horizontal vertical}} {error {expected -tabbuttonorient horizontal or vertical}}
+        if {[info exists TabButtonOrient] && $TabButtonOrient eq $value} {return}
+        set TabButtonOrient $value
+        my RefreshTabStrip
+    }
+    property tabposition -get {
+        return $TabPosition
+    } -set {
+        if {$value ni {top bottom left right}} {error {expected -tabposition top, bottom, left or right}}
+        if {[info exists TabPosition] && $TabPosition eq $value} {return}
+        set TabPosition $value
+        my RefreshTabStrip
+    }
     property taboverflow -get {
         return $TabOverflow
     } -set {
         if {$value ni {compress scroll}} {error {expected -taboverflow compress or scroll}}
         if {[info exists TabOverflow] && $TabOverflow eq $value} {return}
         set TabOverflow $value
-        if {$Book ne {}} {
-            my FinishTabEdit 1
-            my CancelDrag
-            my SetTabViewport
-            my SyncTabClose
-        }
+        my RefreshTabStrip
     }
     property tabaddbutton -get {
         return $TabAddButton
@@ -2398,6 +2471,9 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -sashpreview mode - Deferred preview mode: window, inline, or none; default window.
         #  -draghandles boolean - Enable rectangular docking headers on all leaves; default false.
         #  -lockbuttonmode mode - Lock-button side policy all or outer; default all.
+        #  -tabrotate boolean - Rotate tab titles on side strips. Default false.
+        #  -tabbuttonorient orientation - Arrange the + and scroll buttons vertically or horizontally on side strips.
+        #  -tabposition side - Position tabs at the top, bottom, left or right.
         #  -taboverflow mode - Compress tab labels or scroll them at natural width.
         #  -tabaddbutton boolean - Show the notebook add button; default true.
         #  -headeractioncommand prefix - Pre-action callback for pane header buttons.
@@ -2422,7 +2498,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary?
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
-        # ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?
+        # ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode?
+        # ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?
         foreach var {PanePress HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
                              HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected\
                              TabAddIdle TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag\
@@ -2675,7 +2752,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my FinishTabEdit 1
         my CancelDrag
-        if {$TabOverflow eq {scroll}} {
+        if {[my UsesTabViewport]} {
             set RevealTab $tab
             my ScheduleTabAdd
         }
@@ -2691,6 +2768,13 @@ oo::configurable create ::splitlayout::splitlayout {
         $entry insert 0 [$Book tab $tab -text]
         $entry selection range 0 end
         $entry icursor end
+        if {[my TabAngle]} {
+            # Keep a horizontal editor inside the visible notebook, extending toward the page.
+            set width [expr {min([winfo width $Book],max($height,[winfo reqwidth $entry]))}]
+            set height [expr {min([winfo height $W.tabViewport],[winfo reqheight $entry])}]
+            set x [expr {$TabPosition eq "left" ? 0 : [winfo width $Book]-$width}]
+            set y [expr {max($TabOffset,min($y,$TabOffset+[winfo height $W.tabViewport]-$height))}]
+        }
         place $entry -x $x -y $y -width $width -height $height
         raise $entry
         update idletasks
@@ -2781,13 +2865,13 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method tabscroll {args} {
         # Scrolls the tab labels one viewport toward the beginning or end of the strip.
-        #  direction - Left for previous labels or right for subsequent labels.
-        # Returns: Pixel offset from the start of the strip; zero in compress mode.
-        # Synopsis: left|right
+        #  direction - Left or up for previous labels, right or down for subsequent labels.
+        # Returns: Pixel offset from the start of the strip; zero when all tabs fit.
+        # Synopsis: left|right|up|down
         argparse -pfirst -help {Scroll the tab strip without changing the selected page} {
-            {direction -enum {left right} -help {Scroll toward previous or subsequent labels}}
+            {direction -enum {left right up down} -help {Scroll toward previous or subsequent labels}}
         }
-        if {$TabOverflow ne {scroll} || $Book eq {}} {return 0}
+        if {![my UsesTabViewport] || $Book eq {}} {return 0}
         my FinishTabEdit 1
         set RevealTab {}
         my PlaceScrollTabs $direction
@@ -4413,7 +4497,7 @@ oo::configurable create ::splitlayout::splitlayout {
     method RestorePlainLayout {} {
         # Removing the last page leaves the plain hull ready to receive content.
         destroy $Book
-        if {$TabOverflow eq {scroll}} {destroy $W.tabViewport}
+        destroy $W.tabViewport
         set Book {}
         set InitialLeaf {}
         dict set Roots $W {}
@@ -4567,10 +4651,43 @@ oo::configurable create ::splitlayout::splitlayout {
             set TabAddIdle [after idle [namespace code {my PlaceTabAdd}]]
         }
     }
+    method RefreshTabStrip {} {
+        # Reapply tab geometry and reveal the selection after a strip option changes.
+        if {$Book ne {}} {
+            my FinishTabEdit 1
+            my CancelDrag
+            my SetTabViewport
+            my SyncTabClose
+        } elseif {[dict size $Roots]} {
+            my ScheduleTabAdd
+        }
+    }
+    method TabAngle {} {
+        # Return the heading angle in counterclockwise degrees. Top and bottom always read horizontally.
+        if {!$TabRotate} {return 0}
+        return [dict get {top 0 bottom 0 left 90 right 270} $TabPosition]
+    }
+    method TabControlSize {controls} {
+        # Return the combined requested width and height of the trailing button group.
+        #  controls - Buttons in display order.
+        set width 0
+        set height 0
+        set stack [expr {$TabPosition in {left right} && $TabButtonOrient eq {vertical}}]
+        foreach button $controls {
+            if {$stack} {
+                set width [expr {max($width,[winfo reqwidth $button])}]
+                incr height [winfo reqheight $button]
+            } else {
+                incr width [winfo reqwidth $button]
+                set height [expr {max($height,[winfo reqheight $button])}]
+            }
+        }
+        return [list $width $height]
+    }
     method PlaceTabAdd {} {
         # Places the tab-add button after the final tab or on the empty hull.
         set TabAddIdle {}
-        if {$Book ne {} && $TabOverflow eq {scroll}} {
+        if {$Book ne {} && [my UsesTabViewport]} {
             my PlaceScrollTabs
             return
         }
@@ -4583,24 +4700,52 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set button [my TabAddWidget]
         if {$Book eq {}} {
-            place $button -in $W -x 0 -y 0 -width {} -height {}
+            set anchor [dict get {top nw bottom sw left nw right ne} $TabPosition]
+            place $button -in $W -anchor $anchor -relx [expr {$TabPosition eq {right}}]\
+                    -rely [expr {$TabPosition eq {bottom}}] -x 0 -y 0 -width {} -height {}
+            raise $button
         } else {
-            set tabs [$Book tabs]
-            set bounds [my TabBounds [lindex $tabs end]]
-            if {$bounds eq {}} {
-                place forget $button
-                return
-            }
-            lassign $bounds x y width height
-            set style [$Book cget -style]
-            set side [string index [ttk::style lookup $style -tabposition {} nw] 0]
-            if {$side in {e w}} {
-                place $button -in $Book -x $x -y [expr {$y+$height}] -width $width -height [winfo reqheight $button]
-            } else {
-                place $button -in $Book -x [expr {$x+$width}] -y $y -width [winfo reqwidth $button] -height $height
-            }
+            my PlaceTabControls [list $button]
         }
-        raise $button
+    }
+    method PlaceTabControls {controls {limit {}}} {
+        # Align the controls to the last tab, clamping them to the visible strip when scrolling.
+        #  controls - Buttons in display order.
+        #  limit - Last allowed start coordinate in notebook pixels, or empty for a fitted strip.
+        if {![llength $controls]} {return}
+        set bounds [my TabBounds [lindex [$Book tabs] end]]
+        if {$bounds eq {}} {
+            foreach button $controls {place forget $button}
+            return
+        }
+        lassign $bounds x y width height
+        set vertical [expr {$TabPosition in {left right}}]
+        set end [expr {$vertical ? $y+$height : $x+$width}]
+        if {$limit ne {}} {set end [expr {min($limit,$end)}]}
+        if {$vertical && $TabButtonOrient eq {horizontal}} {
+            # Pack a row below the last side tab. Keep the arrow direction vertical.
+            lassign [my TabControlSize $controls] rowWidth height
+            set y $end
+            set end [expr {$x+max(0,($width-$rowWidth)/2)}]
+            set vertical 0
+        }
+        foreach button $controls {
+            if {$vertical} {
+                set y $end
+                set height [winfo reqheight $button]
+                incr end $height
+            } else {
+                set x $end
+                set width [winfo reqwidth $button]
+                incr end $width
+            }
+            place $button -in $Book -anchor nw -relx 0 -rely 0 -x $x -y $y -width $width -height $height
+            raise $button
+        }
+    }
+    method UsesTabViewport {} {
+        # Tk squeezes tab widths only. Vertical strips need a viewport even in compress mode.
+        return [expr {$TabOverflow eq {scroll} || $TabPosition in {left right}}]
     }
     method SetTabViewport {} {
         # The native notebook keeps all pages and hit testing. In scroll mode its tab row
@@ -4608,7 +4753,8 @@ oo::configurable create ::splitlayout::splitlayout {
         set TabOffset 0
         set RevealTab [$Book select]
         set view $W.tabViewport
-        if {$TabOverflow eq {scroll}} {
+        if {[my UsesTabViewport]} {
+            if {[winfo exists $view]} {return}
             pack forget $Book
             ttk::frame $view
             pack $view -fill both -expand 1
@@ -4626,21 +4772,23 @@ oo::configurable create ::splitlayout::splitlayout {
             pack $Book -fill both -expand 1
         }
     }
-    method TabControls {} {
+    method TabControls {{arrows 0}} {
         # Returns the active controls in visual order, updating application image overrides.
+        #  arrows - Include previous and next buttons for the current orientation.
         set controls {}
         if {$TabAddButton} {
             lappend controls [my TabAddWidget]
         } elseif {[winfo exists $W.tabAdd]} {
             destroy $W.tabAdd
         }
-        if {$TabOverflow eq {scroll}} {
-            foreach direction {left right} {
-                set button $Book.scroll$direction
+        if {$arrows} {
+            set directions [expr {$TabPosition in {left right} ? {up down} : {left right}}]
+            foreach slot {left right} direction $directions {
+                set button $Book.scroll$slot
                 if {![winfo exists $button]} {
-                    ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1 \
-                            -command [namespace code [list my tabscroll $direction]]
+                    ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1
                 }
+                $button configure -command [namespace code [list my tabscroll $direction]]
                 my StyleTabAdd $button tabscroll$direction
                 lappend controls $button
             }
@@ -4653,18 +4801,31 @@ oo::configurable create ::splitlayout::splitlayout {
         set view $W.tabViewport
         set tabs [$Book tabs]
         if {![llength $tabs] || ![winfo ismapped $view]} {return}
-        set controls [my TabControls]
-        set side [string index [ttk::style lookup [$Book cget -style] -tabposition {} nw] 0]
-        set vertical [expr {$side in {e w}}]
+        set vertical [expr {$TabPosition in {left right}}]
         set axis [expr {$vertical ? "height" : "width"}]
         set available [winfo $axis $view]
         set extra [expr {max(0,[winfo req$axis $Book]-$available)}]
-        set room $available
-        foreach button $controls {incr room -[winfo req$axis $button]}
-        set room [expr {max(1,$room)}]
+        # In vertical compress mode the style reserves only +. Add arrow space only
+        # after overflow is known, so the controls cannot trigger their own overflow.
+        set arrows [expr {$TabOverflow eq {scroll} || $extra > 0}]
+        set hadArrows [winfo exists $Book.scrollleft]
+        set controls [my TabControls $arrows]
+        if {!$arrows && $hadArrows} {destroy $Book.scrollleft $Book.scrollright}
+        lassign [my TabControlSize $controls] controlWidth controlHeight
+        if {$TabOverflow eq {compress}} {
+            if {$arrows} {
+                incr extra $controlHeight
+                if {$TabAddButton} {incr extra -[winfo reqheight $W.tabAdd]}
+            }
+            if {$arrows != $hadArrows} {
+                # Update the minimum strip width when automatic arrows appear or disappear.
+                my SyncTabClose
+            }
+        }
+        set room [expr {max(1,$available-($vertical ? $controlHeight : $controlWidth))}]
         set offset $TabOffset
         if {$direction ne {}} {
-            set offset [expr {$offset + ($direction eq "left" ? -$room : $room)}]
+            set offset [expr {$offset + ($direction in {left up} ? -$room : $room)}]
         } elseif {$RevealTab in $tabs && [winfo $axis $Book] == $available+$extra} {
             set bounds [my TabBounds $RevealTab]
             if {$bounds ne {}} {
@@ -4688,35 +4849,17 @@ oo::configurable create ::splitlayout::splitlayout {
         foreach tab $tabs {
             if {[$Book tab $tab -padding] ne $padding} {$Book tab $tab -padding $padding}
         }
-        set bounds [my TabBounds [lindex $tabs end]]
-        if {$bounds ne {}} {
-            lassign $bounds x y width height
-            set tabEnd [expr {$vertical ? $y+$height : $x+$width}]
-            set end [expr {min($offset+$room,$tabEnd)}]
-            foreach button $controls {
-                if {$vertical} {
-                    set size [winfo reqheight $button]
-                    place $button -in $Book -x $x -y $end -width $width -height $size
-                } else {
-                    set size [winfo reqwidth $button]
-                    place $button -in $Book -x $end -y $y -width $size -height $height
-                }
-                raise $button
-                incr end $size
-            }
+        my PlaceTabControls $controls [expr {$offset+$room}]
+        if {$arrows} {
+            $Book.scrollleft state [expr {$offset == 0 ? "disabled" : "!disabled"}]
+            $Book.scrollright state [expr {$offset == $extra ? "disabled" : "!disabled"}]
         }
-        $Book.scrollleft state [expr {$offset == 0 ? "disabled" : "!disabled"}]
-        $Book.scrollright state [expr {$offset == $extra ? "disabled" : "!disabled"}]
         if {$moved && $direction ne {}} {
             event generate $W <<SplitlayoutTabScrolled>> -data [dict create direction $direction offset $offset]
         }
     }
     method TabAddStyle {base} {
         # Reserve space in the tab strip so the trailing button cannot cover a squeezed tab.
-        if {$base eq {}} {
-            set base TNotebook
-        }
-        set side [string index [ttk::style lookup $base -tabposition {} nw] 0]
         set margins [ttk::style lookup $base -tabmargins {} 0]
         lassign $margins left top right bottom
         if {$top eq {}} {
@@ -4728,20 +4871,27 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$bottom eq {}} {
             set bottom $top
         }
-        set controls [my TabControls]
-        set extent 0
-        foreach button $controls {
-            incr extent [expr {$side in {e w} ? [winfo reqheight $button] : [winfo reqwidth $button]}]
-        }
-        if {$side in {e w}} {
-            set bottom [expr {[winfo pixels $Book $bottom]+$extent}]
+        set vertical [expr {$TabPosition in {left right}}]
+        set arrows [expr {$TabOverflow eq {scroll}}]
+        set controls [my TabControls $arrows]
+        lassign [my TabControlSize $controls] width height
+        set minimum 0
+        if {$vertical} {
+            set bottom [expr {[winfo pixels $Book $bottom]+$height}]
+            if {!$arrows && [winfo exists $Book.scrollleft]} {
+                set width [lindex [my TabControlSize [my TabControls 1]] 0]
+            }
+            set minimum [expr {max($width,[winfo pixels $Book [ttk::style lookup $base -mintabwidth {} 0]])}]
         } else {
-            set right [expr {[winfo pixels $Book $right]+$extent}]
+            set right [expr {[winfo pixels $Book $right]+$width}]
         }
         set margins [list $left $top $right $bottom]
-        set style SplitlayoutAdd[join $margins _].$base
+        set style SplitlayoutAdd${minimum}x[join $margins _].$base
         if {[ttk::style lookup $style -tabmargins] ne $margins} {
             ttk::style configure $style -tabmargins $margins
+        }
+        if {$minimum && [ttk::style lookup $style -mintabwidth] ne $minimum} {
+            ttk::style configure $style -mintabwidth $minimum
         }
         return $style
     }
@@ -4802,28 +4952,23 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($page eq {}) || ![winfo ismapped $page]} {
             return
         }
-        set style [$Book cget -style]
-        if {$style eq {}} {
-            set style TNotebook
-        }
-        set side [string index [ttk::style lookup $style -tabposition {} nw] 0]
         set width [winfo width $Book]
         set height [winfo height $Book]
-        switch $side {
-            n {
+        switch $TabPosition {
+            top {
                 set y [expr {[winfo y $page]/2}]
             }
-            s {
+            bottom {
                 set y [expr {($height+[winfo y $page]+[winfo height $page])/2}]
             }
-            w {
+            left {
                 set x [expr {[winfo x $page]/2}]
             }
-            e {
+            right {
                 set x [expr {($width+[winfo x $page]+[winfo width $page])/2}]
             }
         }
-        set vertical [expr {$side in {e w}}]
+        set vertical [expr {$TabPosition in {left right}}]
         set axis [expr {$vertical ? {y} : {x}}]
         set limit [expr {$vertical ? $height : $width}]
         set index [$Book index $tab]
@@ -4876,16 +5021,16 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return 1
     }
-    method TabCloseLayout {layout} {
+    method TabCloseLayout {layout side} {
         # Insert the close element beside the label, preserving the native theme's padding and focus elements.
         set result {}
         set children 0
         foreach item $layout {
             if {$children} {
-                lappend result [my TabCloseLayout $item]
+                lappend result [my TabCloseLayout $item $side]
             } else {
                 if {[lindex [split $item .] end] eq {label}} {
-                    lappend result SplitlayoutClose -side right -sticky {}
+                    lappend result SplitlayoutClose -side $side -sticky {}
                 }
                 lappend result $item
             }
@@ -4902,7 +5047,6 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$TabCloseButton ne {none}} {
             if {{SplitlayoutClose} ni [ttk::style element names]} {
                 ttk::style element create SplitlayoutClose from default image
-                ttk::style layout Splitlayout.TNotebook.Tab [my TabCloseLayout [ttk::style layout TNotebook.Tab]]
             }
             if {![dict size $TabCloseImages]} {
                 foreach state {normal disabled} {
@@ -4924,8 +5068,25 @@ oo::configurable create ::splitlayout::splitlayout {
                 dict set TabCloseSpecs $state $spec
             }
         }
-        set style [expr {$TabCloseButton eq {none} ? {} : {Splitlayout.TNotebook}}]
-        if {$TabAddButton || $TabOverflow eq {scroll}} {
+        # Use a derived style so other managers and ordinary notebooks keep their own edge.
+        set base [expr {$TabCloseButton eq {none} ? {TNotebook} : {Splitlayout.TNotebook}}]
+        set angle [my TabAngle]
+        set style Splitlayout${TabPosition}${angle}.$base
+        if {$TabCloseButton ne {none}} {
+            set side [dict get {0 right 90 top 270 bottom} $angle]
+            set layout [my TabCloseLayout [ttk::style layout TNotebook.Tab] $side]
+            if {[ttk::style layout $style.Tab] ne $layout} {
+                ttk::style layout $style.Tab $layout
+            }
+        }
+        if {$angle && [ttk::style lookup $style.Tab -textangle] ne $angle} {
+            ttk::style configure $style.Tab -textangle $angle
+        }
+        set position [dict get {top nw bottom sw left wn right en} $TabPosition]
+        if {[ttk::style lookup $style -tabposition] ne $position} {
+            ttk::style configure $style -tabposition $position
+        }
+        if {$TabAddButton || $TabOverflow eq {scroll} || [winfo exists $Book.scrollleft]} {
             set style [my TabAddStyle $style]
         }
         if {$themeChanged || ([$Book cget -style] ne $style)} {
@@ -4952,7 +5113,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 set spec [dict get $TabCloseSpecs $state]
             }
             if {[$Book tab $tab -image] ne $spec} {
-                if {$TabOverflow eq {scroll}} {my ScheduleTabAdd}
+                if {[my UsesTabViewport]} {my ScheduleTabAdd}
                 $Book tab $tab -image $spec -compound text
             }
             dict unset DirtyTabClose $tab
@@ -6899,7 +7060,9 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($image ne {}) && ![catch {image type $image}]} {return $image}
 
         switch $action {
-            tabscrollleft - tabscrollright - tabadd {set color [ttk::style lookup SplitlayoutTabAdd.TButton -foreground {} black]}
+            tabscrollleft - tabscrollright - tabscrollup - tabscrolldown - tabadd {
+                set color [ttk::style lookup SplitlayoutTabAdd.TButton -foreground {} black]
+            }
             tabclose {set color [ttk::style lookup TNotebook.Tab -foreground {} black]}
             tabclosedisabled {set color [ttk::style lookup TNotebook.Tab -foreground disabled #888888]}
             default {set color [ttk::style lookup TLabel -foreground {} #606060]}
@@ -6919,6 +7082,8 @@ oo::configurable create ::splitlayout::splitlayout {
                 set height 7
                 set path {M4.5 3.5h6 M7.5 .5v6}
             }
+            tabscrollup {set path {M2.5 8L6 4.5 9.5 8}}
+            tabscrolldown {set path {M2.5 4L6 7.5 9.5 4}}
             tabscrollleft {set path {M8 2.5l-3.5 3.5L8 9.5}}
             tabscrollright {set path {M4 2.5l3.5 3.5L4 9.5}}
             delete - tabclose - tabclosedisabled {set path {M2.5 2.5l7 7 M9.5 2.5l-7 7}}
@@ -7949,11 +8114,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($tab eq {}) || ($tab eq [dict get $TabOrder tab])} {
             return
         }
-        set style [$Book cget -style]
-        if {$style eq {}} {
-            set style TNotebook
-        }
-        set vertical [expr {[string index [ttk::style lookup $style -tabposition {} nw] 0] in {e w}}]
+        set vertical [expr {$TabPosition in {left right}}]
         set px [expr {$x - [winfo rootx $Book]}]
         set py [expr {$y - [winfo rooty $Book]}]
         set index [$Book index $tab]
@@ -8067,7 +8228,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$Book eq {}} {
             return
         }
-        if {$TabOverflow eq {scroll}} {
+        if {[my UsesTabViewport]} {
             # The native notebook extends behind the fixed controls and past the hull.
             # Limit drop/hover hit testing to the part of the label strip the user can see.
             lassign [my DockBounds $W.tabViewport] vx vy vw vh
