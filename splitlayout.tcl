@@ -908,6 +908,16 @@ namespace eval ::splitlayout {
         scaled to Tk's display scaling. Application widgets remain entirely inside the frame returned by `frame`; pack
         and grid configurations there survive toggles and moves.
 
+        The header sits above the content by default. Set `-headeropts {-position bottom}` to put the entire
+        drag handle, title and buttons below the content. A per-pane override follows the content when it moves,
+        floats or docks. Changing the position preserves the content frame and its children.
+
+        ```tcl
+        .docking configure -draghandles true -headeropts {-position bottom}
+        .docking header $first -position top
+        .docking header $first -position inherit
+        ```
+
         Press the left mouse button on a grip and move at least five pixels (the default `-dockopts -threshold`) to
         start dragging. The strip outside its buttons accepts the press; content widgets retain their own mouse
         bindings. The destination is selected within this megawidget:
@@ -1054,9 +1064,9 @@ namespace eval ::splitlayout {
         Use `-leafopts {-border true}` to surround each leaf's header and content with one independent outline.
 
         The header and content share the same inner left and right edges. Floating windows use the same settings.
-        With leaf outlines enabled, the header draws only its bottom separator; its top and side borders are omitted.
-        `-headeropts -borderwidth` sets separator thickness and `-headeropts -relief` its native bottom-edge
-        relief. Flat or zero thickness hides the separator. Disabling leaf outlines restores the header's complete
+        With leaf outlines enabled, the header draws only the separator facing the content, below a top header
+        or above a bottom header. `-headeropts -borderwidth` sets its thickness and `-headeropts -relief` its
+        native relief. Flat or zero thickness hides the separator. Disabling leaf outlines restores the header's complete
         rectangle.  The outline remains when `-draghandles false`; `-showstructure` continues to describe split groups
         separately.  No application widgets are recreated or reparented. Geometry managers reserve the border's
         thickness.
@@ -1317,7 +1327,7 @@ namespace eval ::splitlayout {
         | `-tabrename`      | true            | Enable interactive tab title editing.                                    |
         | `-tabclosebutton` | hover           | Tab close cross visibility: hover, always or none.                       |
         | `-buttonimages`   | Empty values    | Custom Tk images for pane header and notebook tab buttons.               |
-        | `-headeropts`     | option database | Header alignment, buttons, close action, relief and border width.        |
+        | `-headeropts`     | option database | Header position, alignment, buttons, close action, relief and width.    |
         | `-leafopts`       | option database | Leaf outline visibility, width, relief and base color.                   |
         | `-tooltips`       | `true`          | Use Tklib tooltips when available.                                       |
         | `-draghandles`    | `false`         | Show docking grips on all current and future leaves.                     |
@@ -1377,6 +1387,7 @@ namespace eval ::splitlayout {
         | `-dockopts`            | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`                  |
         | `-dockopts`            | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`                   |
         | `-headeropts`          | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`              |
+        | `-headeropts`          | `-position`        | `splitlayoutHeaderPosition`        | `SplitlayoutHeaderPosition`        | `top`                 |
         | `-headeropts`          | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`               |
         | `-headeropts`          | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`                |
         | `-headeropts`          | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`                   |
@@ -1915,6 +1926,7 @@ namespace eval ::splitlayout {
         }
         headeropts {
             -titlealign {splitlayoutHeaderTitleAlign enum center {left center right}}
+            -position {splitlayoutHeaderPosition enum top {top bottom}}
             -buttonside {splitlayoutHeaderButtonSide enum right {left right}}
             -relief {splitlayoutHeaderRelief enum flat {flat raised sunken ridge groove solid}}
             -borderwidth {splitlayoutHeaderBorderWidth nonnegative 1}
@@ -1949,7 +1961,7 @@ proc ::splitlayout::CreationArguments {} {
         {-empty -boolean -help {Start without a root leaf and allow the initial layout to return to zero leaves}}
         {-dockopts= -default {} -help {Drag preview colors, line width, detection areas, and activation threshold}}
         {-structureopts= -default {} -help {Split outline colors, border width, and spacing}}
-        {-headeropts= -default {} -help {Header defaults for alignment, relief, border width, buttons and close action}}
+        {-headeropts= -default {} -help {Header position, alignment, relief, border width, buttons and close action}}
         {-leafopts= -default {} -help {Leaf outline visibility, width, relief and color}}
         {-sashpreviewopts= -default {} -help {Deferred sash preview color and width}}
         {-width= -type integer -help {Nonnegative requested hull width in pixels}}
@@ -2050,8 +2062,8 @@ oo::configurable create ::splitlayout::splitlayout {
                     leave existing overrides unchanged.
                 }
                 -headeropts {
-                    Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and
-                    -closeaction.  Partial updates retain other keys.
+                    Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief,
+                    -borderwidth, -buttons, -adddepth and -closeaction.  Partial updates retain other keys.
                 }
                 -leafopts {
                     Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090.
@@ -2393,7 +2405,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabrename boolean - Enable interactive editing of tab titles; default true.
         #  -tabclosebutton mode - Show the notebook tab close cross on hover, always, or never (none).
         #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
-        #  -headeropts dictionary - Default header alignment, buttons, close action and border appearance.
+        #  -headeropts dictionary - Default header position, alignment, buttons, close action and border appearance.
         #  -leafopts dictionary - Leaf outline visibility, color, width and relief.
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default true.
         #  -showstructure boolean - Outline and inset all split regions; default false.
@@ -3421,7 +3433,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Use inherit to reset one override. Titles are always literal; an empty title clears the heading.
         # Returns: The effective settings dictionary, or one option value.
         # Synopsis: id ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align?
-        # ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?
+        # ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?
         if {([llength $args] == 2) && ([lindex $args 1] ne {-help})} {
             set args [linsert $args 1 --]
         }
@@ -3437,6 +3449,7 @@ oo::configurable create ::splitlayout::splitlayout {
             {-adddepth= -help {Maximum ancestor levels in the add menu, empty for unlimited, or inherit}}
             {-closeaction= -help {destroy, hide, none or inherit}}
             {-titlealign= -help {left, center, right or inherit}}
+            {-position= -help {top, bottom or inherit}}
             {-buttonside= -help {left, right or inherit}}
             {-borderwidth= -help {Nonnegative pixel width or inherit}}
             {-relief= -help {Tk relief or inherit}}
@@ -7430,8 +7443,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # labelframe's minimum requested width, preventing subsequent shrinking.
         set reserve [ttk::frame $grip-reserve -width 1 -height [my HeaderHeight $id $grip]]
         dict set Floating $id reserve $reserve
-        $frame configure -labelwidget $reserve -labelanchor nw
-        place $grip -bordermode ignore -x 0 -y 0 -relwidth 1 -height [my HeaderHeight $id $grip]
+        $frame configure -labelwidget $reserve
         my DrawGrip $grip
         raise $grip
     }
@@ -7453,7 +7465,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method HeaderHeight {id grip} {
-        # Computes header height with a full border, or only the bottom border when leaf outlines are enabled.
+        # Computes header height with a full border, or only the inner separator when leaf outlines are enabled.
         #
         # Returns: Height in pixels, large enough for the current theme font and buttons.
         set font [ttk::style lookup TLabel -font]
@@ -7704,7 +7716,6 @@ oo::configurable create ::splitlayout::splitlayout {
                 set grip [my MakeGrip $pane.grip $id]
                 dict set Panels $id grip $grip
             }
-            pack $grip -side top -fill x
             my DrawGrip $grip
         } elseif {$grip ne {}} {
             destroy $grip
@@ -7736,12 +7747,16 @@ oo::configurable create ::splitlayout::splitlayout {
             my Schedule $parent
         }
     }
-    method HeaderSeparator {grip background outlined width relief} {
-        # Displays only the native bottom relief edge when the leaf supplies the outer border.
+    method HeaderSeparator {grip background outlined width relief atBottom} {
+        # Displays only the content-facing relief edge when the leaf supplies the outer border.
         #  grip - Existing header canvas.
         #  background - Theme background used to derive native relief colors.
+        #  outlined - Whether the leaf supplies the outer border.
+        #  width - Separator thickness in pixels.
+        #  relief - Native frame relief.
+        #  atBottom - True to expose the top edge of a bottom header.
         #
-        # A clipping frame exposes the bottom edge of a larger classic frame, hiding its top and sides.
+        # A clipping frame exposes one horizontal edge of a larger classic frame.
         # Both pieces forward pointer gestures to the header. No application geometry is changed.
         # Returns: Nothing.
         set clip $grip.separator
@@ -7762,8 +7777,9 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         $clip configure -background $background
         $clip.edge configure -background $background -borderwidth $width -relief $relief
-        place $clip -bordermode ignore -relx 0 -rely 1 -y [expr {-$width}] -relwidth 1 -height $width
-        place $clip.edge -bordermode ignore -x [expr {-$width}] -y [expr {-$width-1}] -relwidth 1\
+        place $clip -bordermode ignore -rely [expr {!$atBottom}] -anchor [expr {$atBottom ? "nw" : "sw"}]\
+                -relwidth 1 -height $width
+        place $clip.edge -bordermode ignore -x [expr {-$width}] -y [expr {$atBottom ? 0 : -$width-1}] -relwidth 1\
                 -width [expr {2*$width}] -height [expr {2*$width+1}]
         raise $clip
     }
@@ -7771,8 +7787,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # Draws the rectangular header, configured action images, and aligned optional title using theme colors.
         #  grip - Header canvas pathname owned by this manager.
         #
-        # With leaf outlines enabled, only the bottom separator is drawn; the leaf owns the top and side edges.
-        # Buttons stay above the separator. Title bounds exclude the buttons; center alignment uses symmetric bounds.
+        # With leaf outlines enabled, only the separator between the header and content is drawn.
+        # Buttons stay clear of the separator. Title bounds exclude the buttons; center alignment uses symmetric bounds.
         # Returns: Nothing.
         if {![winfo exists $grip]} {
             return
@@ -7819,23 +7835,35 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set height [my HeaderHeight $id $grip]
         set edge [expr {[dict get $leaf -border] ? 0 : [dict get $settings -borderwidth]}]
-        set bottom [dict get $settings -borderwidth]
+        set position [dict get $settings -position]
+        set atBottom [expr {$position eq {bottom}}]
+        set border [dict get $settings -borderwidth]
+        set top [expr {$atBottom ? $border : $edge}]
+        set bottom [expr {$atBottom ? $edge : $border}]
         $grip configure -background $bg -relief [dict get $settings -relief] -borderwidth $edge\
                 -height [expr {$height-2*$edge}]
-        my HeaderSeparator $grip $bg [dict get $leaf -border] $bottom [dict get $settings -relief]
-        set id [dict get $Headers $grip]
-        if {[dict exists $Floating $id reserve]} {
+        my HeaderSeparator $grip $bg [dict get $leaf -border] $border [dict get $settings -relief] $atBottom
+        if {![dict exists $Floating $id]} {
+            if {([winfo manager $grip] ne {pack}) || ([dict get [pack info $grip] -side] ne $position)} {
+                pack $grip -side $position -fill x
+            }
+        } elseif {[dict exists $Floating $id reserve]} {
+            set anchor [expr {$atBottom ? "sw" : "nw"}]
+            if {[$frame cget -labelanchor] ne $anchor} {
+                $frame configure -labelanchor $anchor
+            }
             set inset [expr {[dict get $leaf -border] ? [dict get $leaf -borderwidth] : 0}]
             [dict get $Floating $id reserve] configure -height [expr {$height+$inset}]
-            place configure $grip -height $height -x $inset -y $inset -width [expr {-2*$inset}]
+            place $grip -bordermode ignore -anchor $anchor -rely $atBottom -y [expr {$atBottom ? -$inset : $inset}]\
+                    -height $height -x $inset -relwidth 1 -width [expr {-2*$inset}]
         }
         $grip delete heading
         set buttonsWidth 0
         dict for {name width} $widths {incr buttonsWidth $width}
         set offset 0
         dict for {name width} $widths {
-            place configure $grip.$name -bordermode ignore -rely 0 -y $edge -relheight 1\
-                    -height [expr {-$edge-$bottom}] -width $width
+            place configure $grip.$name -bordermode ignore -rely 0 -y $top -relheight 1\
+                    -height [expr {-$top-$bottom}] -width $width
             if {[dict get $settings -buttonside] eq {right}} {
                 place configure $grip.$name -relx 1 -x [expr {-$edge-$buttonsWidth+$offset}]
             } else {
@@ -7890,7 +7918,7 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             set text "[string range $text 0 $low-1]$ellipsis"
         }
-        $grip create text $x [expr {($edge+[winfo height $grip]-$bottom)/2.0}] -text $text -font $font -fill $fg\
+        $grip create text $x [expr {($top+[winfo height $grip]-$bottom)/2.0}] -text $text -font $font -fill $fg\
                 -anchor $anchor -tags heading
     }
 

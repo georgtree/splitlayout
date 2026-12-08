@@ -33,7 +33,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ frame\fP \fIid\fP
 .br
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
 .br
 \fBSPLITLAYOUTOBJ hidden\fP \fI?args?\fP
 .br
@@ -839,6 +839,18 @@ centered title, a dock/undock button, and a delete-content button\&. The grip us
 scaled to Tk's display scaling\&. Application widgets remain entirely inside the frame returned by frame; pack
 and grid configurations there survive toggles and moves\&.
 .PP
+The header sits above the content by default\&. Set -headeropts {-position bottom} to put the entire
+drag handle, title and buttons below the content\&. A per-pane override follows the content when it moves,
+floats or docks\&. Changing the position preserves the content frame and its children\&.
+.PP
+.RS 4n
+.nf
+\&.docking configure -draghandles true -headeropts {-position bottom}
+\&.docking header $first -position top
+\&.docking header $first -position inherit
+.fi
+.RE
+.PP
 Press the left mouse button on a grip and move at least five pixels (the default -dockopts -threshold) to
 start dragging\&. The strip outside its buttons accepts the press; content widgets retain their own mouse
 bindings\&. The destination is selected within this megawidget:
@@ -1011,9 +1023,9 @@ existing flags, or an active drag\&. The mode belongs to each manager independen
 Use -leafopts {-border true} to surround each leaf's header and content with one independent outline\&.
 .PP
 The header and content share the same inner left and right edges\&. Floating windows use the same settings\&.
-With leaf outlines enabled, the header draws only its bottom separator; its top and side borders are omitted\&.
--headeropts -borderwidth sets separator thickness and -headeropts -relief its native bottom-edge
-relief\&. Flat or zero thickness hides the separator\&. Disabling leaf outlines restores the header's complete
+With leaf outlines enabled, the header draws only the separator facing the content, below a top header
+or above a bottom header\&. -headeropts -borderwidth sets its thickness and -headeropts -relief its
+native relief\&. Flat or zero thickness hides the separator\&. Disabling leaf outlines restores the header's complete
 rectangle\&.  The outline remains when -draghandles false; -showstructure continues to describe split groups
 separately\&.  No application widgets are recreated or reparented\&. Geometry managers reserve the border's
 thickness\&.
@@ -1312,7 +1324,7 @@ widgets\&.
 │ -tabrename      │ true            │ Enable interactive tab title editing\&.                                    │
 │ -tabclosebutton │ hover           │ Tab close cross visibility: hover, always or none\&.                       │
 │ -buttonimages   │ Empty values    │ Custom Tk images for pane header and notebook tab buttons\&.               │
-│ -headeropts     │ option database │ Header alignment, buttons, close action, relief and border width\&.        │
+│ -headeropts     │ option database │ Header position, alignment, buttons, close action, relief and width\&.     │
 │ -leafopts       │ option database │ Leaf outline visibility, width, relief and base color\&.                   │
 │ -tooltips       │ true            │ Use Tklib tooltips when available\&.                                       │
 │ -draghandles    │ false           │ Show docking grips on all current and future leaves\&.                     │
@@ -1383,6 +1395,8 @@ set docking [\&.layout configure -dockopts]
 │ -dockopts            │ -threshold       │ splitlayoutDockThreshold  │ SplitlayoutDockThreshold │ 5                   │
 │ -headeropts          │ -titlealign      │ splitlayoutHeaderTitleAli │ SplitlayoutHeaderTitleAl │ center              │
 │                      │                  │ gn                        │ ign                      │                     │
+│ -headeropts          │ -position        │ splitlayoutHeaderPosition │ SplitlayoutHeaderPositio │ top                 │
+│                      │                  │                           │ n                        │                     │
 │ -headeropts          │ -buttonside      │ splitlayoutHeaderButtonSi │ SplitlayoutHeaderButtonS │ right               │
 │                      │                  │ de                        │ ide                      │                     │
 │ -headeropts          │ -relief          │ splitlayoutHeaderRelief   │ SplitlayoutHeaderRelief  │ flat                │
@@ -2146,7 +2160,7 @@ Readable, writable\&. Boolean enabling manager-owned rectangular headers for eve
 Readable, writable\&. Command prefix called before an enabled header button acts\&. See \fIBindings\fP\&.
 .TP
 -headeropts
-Readable, writable\&. Manager header defaults: -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and -closeaction\&. Partial updates retain other keys\&.
+Readable, writable\&. Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and -closeaction\&. Partial updates retain other keys\&.
 .TP
 -height
 Readable, writable\&. Requested hull height, delegated to the ttk frame; constructor default 600\&.
@@ -2237,7 +2251,7 @@ Start with zero leaves\&. The first notebook page inherits this setting\&.
 Pre-action callback for pane header buttons\&.
 .TP
 -headeropts dictionary
-Default header alignment, buttons, close action and border appearance\&.
+Default header position, alignment, buttons, close action and border appearance\&.
 .TP
 -height height
 Nonnegative requested hull height in pixels; default 600\&.
@@ -2625,7 +2639,7 @@ The content frame pathname, unchanged across docking transitions\&.
 .PP
 Query or update header settings for a docked leaf, floating token or hidden frame\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
 .br
 .RE
 .PP

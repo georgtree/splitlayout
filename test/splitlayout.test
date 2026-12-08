@@ -7040,6 +7040,68 @@ test splitlayout-taboverflow-57.2 {image overrides, add disabled, offscreen edit
     lreplace $result 1 1 [expr {[lindex $result 1] eq $image}]
 } -cleanup {::sltest::cleanup; image delete $image} -result {0 1 1 0 1}
 
+test splitlayout-headerposition-58.1 {live position changes preserve content, overrides and header size} -setup {
+    lassign [::sltest::docksetup] m root a b
+    set f [$m frame $a]
+    set g [::sltest::grip $m $a]
+    set h [winfo height $g]
+} -body {
+    set result [list [$m header $a -position] [catch {$m configure -headeropts {-position left}}] \
+                     [catch {$m header $a -position center}]]
+    $m header $b -position top
+    $m configure -headeropts {-position bottom}
+    update
+    lappend result [expr {[winfo rooty $g] >= [winfo rooty $f]+[winfo height $f]}] \
+            [expr {[winfo height $g] == $h}] [dict get [pack info [::sltest::grip $m $b]] -side]
+    $m header $b -position inherit
+    $m header $a -position top
+    update
+    lappend result [dict get [pack info [::sltest::grip $m $b]] -side] \
+            [expr {[winfo rooty $g]+[winfo height $g] <= [winfo rooty $f]}] [$f.text get 1.0 end-1c]
+    set result
+} -cleanup {::sltest::cleanup} -result {top 1 1 1 1 top bottom 1 A}
+
+test splitlayout-headerposition-58.2 {floating and redocked bottom headers reserve space on the content side} -setup {
+    lassign [::sltest::docksetup] m root a b
+    $m configure -leafopts {-border true -borderwidth 2} -headeropts {-borderwidth 3 -relief ridge}
+    $m header $a -position bottom
+    set f [$m frame $a]
+    set token [$m undock $a -geometry 400x300+50+50]
+    set g [::sltest::floatgrip $m $token]
+    ::sltest::settle $g
+} -body {
+    set result [list [$f cget -labelanchor] [winfo y $g.separator] [winfo y $g.separator.edge] \
+            [expr {[winfo y $g.toggle] >= 3}] [expr {[winfo y $f.text]+[winfo height $f.text] <= [winfo y $g]}]]
+    $m header $token -position inherit
+    update
+    lappend result [$f cget -labelanchor] [expr {[winfo y $f.text] >= [winfo y $g]+[winfo height $g]}]
+    $m configure -headeropts {-position bottom}
+    update
+    lappend result [$f cget -labelanchor]
+    set leaf [$m dock $token]
+    set g [::sltest::grip $m $leaf]
+    ::sltest::settle $g
+    lappend result [expr {[$m frame $leaf] eq $f}] [winfo y $g.separator] \
+            [expr {[winfo rooty $g] >= [winfo rooty $f]+[winfo height $f]}]
+    set result
+} -cleanup {::sltest::cleanup} -result {sw 0 0 1 1 nw 1 sw 1 0 1}
+
+test splitlayout-headerposition-58.3 {a bottom grip swaps content and its override survives restore} -setup {
+    lassign [::sltest::docksetup] m root a b
+    set f [$m frame $a]
+    $m header $a -position bottom
+    update
+} -body {
+    set dest [::sltest::point [$m widget $b]]
+    set g [::sltest::dockstart $m $a $dest]
+    ::sltest::dockevent $g <ButtonRelease-1> $dest
+    update
+    set n [splitlayout .sltest.copy]
+    $n restore [$m snapshot]
+    list [expr {[$m frame $b] eq $f}] [dict get [pack info [::sltest::grip $m $a]] -side] \
+            [dict get [pack info [::sltest::grip $m $b]] -side] [$n header $b -position]
+} -cleanup {::sltest::cleanup} -result {1 top bottom bottom}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors
