@@ -5,9 +5,9 @@
 .SH NAME
 splitlayout - Commands in namespace splitlayout
 .SH SYNOPSIS
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
 .br
 \fBSPLITLAYOUTOBJ destroy\fP
 .br
@@ -84,6 +84,8 @@ splitlayout - Commands in namespace splitlayout
 \fBSPLITLAYOUTOBJ swap\fP \fIa b\fP
 .br
 \fBSPLITLAYOUTOBJ tabs\fP \fI?args?\fP
+.br
+\fBSPLITLAYOUTOBJ tabscroll\fP \fIleft|right\fP
 .br
 \fBSPLITLAYOUTOBJ tabtitle\fP \fItab ?text? Enable help for the command itself\&. In the setter, -help is a literal tab label\&.\fP
 .br
@@ -1130,7 +1132,7 @@ none disables the cross regardless of constraints\&. Use inherit for -buttons or
 following its manager default\&. Overrides survive hide/show and undock/dock\&.
 .PP
 -buttonimages accepts add, dock, undock, delete, lock, and unlock for pane headers, and tabadd,
-tabclose, and tabclosedisabled for the notebook\&. Values are existing Tk image names, not filenames or raw
+tabclose, tabclosedisabled, tabscrollleft and tabscrollright for the notebook\&. Values are existing Tk image names, not filenames or raw
 SVG data\&. PNG and SVG files/data can be loaded into Tk photo images first:
 .PP
 .RS 4n
@@ -1304,6 +1306,7 @@ widgets\&.
 │ -opaqueresize   │ true            │ Resize pane content continuously while dragging a sash\&.                  │
 │ -sashpreview    │ window          │ Deferred preview mode: window, inline, or none\&.                          │
 │ -lockbuttonmode │ all             │ Lock-button side policy: all edges or immediate parent split boundaries\&. │
+│ -taboverflow    │ compress        │ Tab overflow policy: compress or scroll\&.                                 │
 │ -tabaddbutton   │ true            │ Show the add button on the tab strip or in a rootless layout\&.            │
 │ -tabaddcommand  │ Empty prefix    │ Replace the built-in action when the add button is invoked\&.              │
 │ -tabrename      │ true            │ Enable interactive tab title editing\&.                                    │
@@ -1400,6 +1403,7 @@ set docking [\&.layout configure -dockopts]
 │ -showstructure       │                  │ splitlayoutShowStructure  │ SplitlayoutShowStructure │ false               │
 │ -lockbuttonmode      │                  │ splitlayoutLockButtonMode │ SplitlayoutLockButtonMod │ all                 │
 │                      │                  │                           │ e                        │                     │
+│ -taboverflow         │                  │ splitlayoutTabOverflow    │ SplitlayoutTabOverflow   │ compress            │
 │ -tabaddbutton        │                  │ splitlayoutTabAddButton   │ SplitlayoutTabAddButton  │ true                │
 │ -headeractioncommand │                  │ splitlayoutHeaderActionCo │ SplitlayoutHeaderActionC │ {}                  │
 │                      │                  │ mmand                     │ ommand                   │                     │
@@ -1415,6 +1419,10 @@ set docking [\&.layout configure -dockopts]
 │ -buttonimages        │ unlock           │ splitlayoutUnlockImage    │ SplitlayoutUnlockImage   │ Empty               │
 │ -buttonimages        │ tabadd           │ splitlayoutTabAddImage    │ SplitlayoutTabAddImage   │ Empty               │
 │ -buttonimages        │ tabclose         │ splitlayoutTabCloseImage  │ SplitlayoutTabCloseImage │ Empty               │
+│ -buttonimages        │ tabscrollleft    │ splitlayoutTabScrollLeftI │ SplitlayoutTabScrollLeft │ Empty               │
+│                      │                  │ mage                      │ Image                    │                     │
+│ -buttonimages        │ tabscrollright   │ splitlayoutTabScrollRight │ SplitlayoutTabScrollRigh │ Empty               │
+│                      │                  │ Image                     │ tImage                   │                     │
 │ -buttonimages        │ tabclosedisabled │ splitlayoutTabCloseDisabl │ SplitlayoutTabCloseDisab │ Empty               │
 │                      │                  │ edImage                   │ ledImage                 │                     │
 │ -tooltips            │                  │ splitlayoutTooltips       │ SplitlayoutTooltips      │ true                │
@@ -1617,6 +1625,21 @@ Hold a dragged header over a tab label briefly to open that page\&. Drop inside 
 edge, outer rim and sash destinations\&. Hovering alone never commits a change\&. Releasing over a label leaves
 both trees intact; Escape restores the starting page\&. The usual movement, boundary and subtree constraints
 apply to both trees before a drop commits\&.
+.SS "SCROLLING TAB LABELS"
+.PP
+The default -taboverflow compress lets ttk squeeze tab labels to fit\&. With -taboverflow scroll, labels
+keep their natural width\&. The previous and next arrow buttons follow the + button\&. Each scrolls one visible
+strip length; on a vertical strip they move toward earlier or later tabs\&. Arrows at the ends are disabled\&.
+Hiding + with -tabaddbutton false leaves the arrows available\&. Selecting or editing an offscreen tab
+brings its label into view\&. Scrolling alone preserves the selected page and its content geometry\&.
+.PP
+.RS 4n
+.nf
+$layout configure -taboverflow scroll
+$layout configure -buttonimages [dict create tabscrollleft $prevImage tabscrollright $nextImage]
+bind [winfo toplevel $layout] <Alt-Right> [list $layout tabscroll right]
+.fi
+.RE
 .SS "ADDING TABS WITH THE + BUTTON"
 .PP
 The + button follows the last notebook tab\&. Clicking it selects a new empty page with the first available title
@@ -1729,6 +1752,11 @@ Bind to the manager widget\&. For the virtual events below, %W is the manager an
 A successful layout edit sends <<SplitlayoutChanged>> after the manager has updated its model\&. Commands and
 the corresponding header, menu, keyboard and drag actions use the same notification\&. Queries, rejected edits,
 previews and unchanged selections or placements are silent\&.
+.PP
+Bind to <<SplitlayoutTabScrolled>> to observe scrolling from either arrow or the tabscroll command\&.
+Its %d dictionary contains direction (left or right) and offset (pixels from the start of the strip)\&.
+It fires once when the requested scroll moves the viewport\&. Automatic reveal or clamping during layout
+updates is silent\&.
 .PP
 Every change contains operation, added and removed\&. Each entry in added is a dictionary with
 leaf and frame keys\&. The frame is ready to populate in the binding\&. A split can produce two new leaf IDs,
@@ -2071,6 +2099,9 @@ Exchanges the content frames assigned to two leaves\&.
 tabs
 Lists tab pathnames in notebook order\&. Empty for a plain layout\&.
 .TP
+tabscroll
+Scrolls the tab labels one viewport toward the beginning or end of the strip\&.
+.TP
 tabtitle
 Queries or sets a notebook tab label\&.
 .TP
@@ -2097,7 +2128,7 @@ Returns a recursive snapshot of the actual Tk widget hierarchy\&. A nested widge
 Readable, writable\&. Hull border width, delegated to the ttk frame\&.
 .TP
 -buttonimages
-Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, and tabclosedisabled to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Buttons and header height accommodate image dimensions\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
+Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft and tabscrollright to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Buttons and header height accommodate image dimensions\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
 .TP
 -class
 Readable\&. Read-only hull class override; empty when the default ttk class is used\&.
@@ -2159,6 +2190,9 @@ Readable, writable\&. Override the built-in add action with a command prefix rec
 -tabclosebutton
 Readable, writable\&. Notebook tab close cross visibility: hover (default), always, or none\&.
 .TP
+-taboverflow
+Readable, writable\&. Tab strip overflow policy: compress (default) or scroll\&.
+.TP
 -tabrename
 Readable, writable\&. Enable interactive tab title editing; default true\&.
 .TP
@@ -2178,9 +2212,9 @@ Readable, writable\&. Requested hull width, delegated to the ttk frame; construc
 .PP
 Creates a split layout with one root leaf by default\&.
 .RS 4n
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix?\fP
 .br
 .RE
 .PP
@@ -2237,6 +2271,9 @@ Override the built-in tab creation action\&.
 .TP
 -tabclosebutton mode
 Show the notebook tab close cross on hover, always, or never (none)\&.
+.TP
+-taboverflow mode
+Compress tab labels or scroll them at natural width\&.
 .TP
 -tabrename boolean
 Enable interactive editing of tab titles; default true\&.
@@ -3282,6 +3319,27 @@ Lists tab pathnames in notebook order\&. Empty for a plain layout\&.
 \fBReturn value\fR
 .PP
 List of tab pathnames\&.
+.PP
+.RS -4n
+\fBtabscroll\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Scrolls the tab labels one viewport toward the beginning or end of the strip\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ tabscroll\fP \fIleft|right\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+direction
+Left for previous labels or right for subsequent labels\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Pixel offset from the start of the strip; zero in compress mode\&.
 .PP
 .RS -4n
 \fBtabtitle\fR (::splitlayout::splitlayout)

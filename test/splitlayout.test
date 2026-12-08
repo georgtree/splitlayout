@@ -200,7 +200,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
 -lockbuttonmode -opaqueresize -padding -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
--tabaddbutton -tabaddcommand -tabclosebutton -tabrename -takefocus -tooltips -width} 800 1 1 {}}
+-tabaddbutton -tabaddcommand -tabclosebutton -taboverflow -tabrename -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
     set m [::sltest::setup]
@@ -4883,7 +4883,7 @@ test splitlayout-locknames-37.1 {configuration and constraint discovery expose o
     list [dict exists $options -lockbuttonmode] [dict exists $options -pinbuttonmode]\
             [dict exists $constraints -locked] [dict exists $constraints -lockedside]\
             [dict exists $constraints -pinned] [dict exists $constraints -pinnedside]\
-            [expr {[lsort [dict keys $images]] eq {add delete dock lock tabadd tabclose tabclosedisabled undock unlock}}]
+            [expr {[lsort [dict keys $images]] eq {add delete dock lock tabadd tabclose tabclosedisabled tabscrollleft tabscrollright undock unlock}}]
 } -cleanup {::sltest::cleanup} -result {1 0 1 1 0 0 1}
 
 test splitlayout-locknames-37.2 {former pin names are rejected without changing lock settings} -setup {
@@ -6984,6 +6984,61 @@ test splitlayout-headeraction-56.2 {invalid callback result or error aborts; vet
     }}]
     lappend result [catch {$g.delete invoke}] $::sltest::posted
 } -cleanup {::sltest::cleanup} -result {1 {-headeractioncommand must return a boolean} 0 1 rejected 0 0 0}
+
+test splitlayout-taboverflow-57.1 {scroll arrows preserve natural tab width, page geometry and selection} -setup {
+    set m [::sltest::setup -taboverflow scroll]
+    set pages {}
+    for {set i 0} {$i < 12} {incr i} {lappend pages [$m addtab "Long plot title number $i"]}
+    set first [lindex $pages 0]
+    set b [winfo parent $first]
+    set ns [info object namespace $m]
+    ::sltest::settle $first
+    set ::sltest::scrolls {}
+    bind $m <<SplitlayoutTabScrolled>> {lappend ::sltest::scrolls [list %W %d]}
+} -body {
+    set width [lindex [namespace eval $ns [list my TabBounds $first]] 2]
+    set geometry [list [winfo rootx $first] [winfo width $first]]
+    set result [list [$b.scrollleft instate disabled] [$b.scrollright instate !disabled] \
+            [expr {[winfo rootx $m.tabAdd]+[winfo width $m.tabAdd] == [winfo rootx $b.scrollleft] &&
+                   [winfo rootx $b.scrollleft]+[winfo width $b.scrollleft] == [winfo rootx $b.scrollright]}]]
+    $b.scrollright invoke
+    update
+    lassign [lindex $::sltest::scrolls 0] receiver detail
+    lappend result [expr {$receiver eq $m && [dict get $detail direction] eq {right} && [dict get $detail offset] > 0}] \
+            [expr {[$m selecttab] eq $first && $geometry eq [list [winfo rootx $first] [winfo width $first]]}]
+    $b.scrollleft invoke
+    update
+    lappend result [dict get [lindex $::sltest::scrolls end 1] direction] [dict get [lindex $::sltest::scrolls end 1] offset]
+    while {[$b.scrollright instate !disabled]} {$m tabscroll right; update idletasks}
+    set count [llength $::sltest::scrolls]
+    $m tabscroll right
+    $m selecttab $first
+    update
+    lappend result [expr {[llength $::sltest::scrolls] == $count && [$b.scrollleft instate disabled]}]
+    $m configure -taboverflow compress
+    update
+    lappend result [expr {$width > [lindex [namespace eval $ns [list my TabBounds $first]] 2]}] \
+            [winfo exists $b.scrollleft] [$m tabscroll left] [expr {[$m tabs] eq $pages}]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1 left 0 1 1 0 0 1}
+
+test splitlayout-taboverflow-57.2 {image overrides, add disabled, offscreen editing and deleting last page} -setup {
+    set m [::sltest::setup -tabaddbutton false]
+    set image [image create photo -width 20 -height 7]
+    $m configure -buttonimages [list tabscrollright $image] -taboverflow scroll
+    for {set i 0} {$i < 15} {incr i} {set last [$m addtab "A wide label for plot $i"]}
+    set b [winfo parent $last]
+    ::sltest::settle $b
+} -body {
+    set result [list [winfo exists $m.tabAdd] [lindex [$b.scrollright cget -image] 0]]
+    set entry [$m edittab $last]
+    lappend result [expr {[winfo rootx $entry] >= [winfo rootx $m] &&
+                          [winfo rootx $entry] < [winfo rootx $b.scrollleft]}]
+    event generate $entry <Return>
+    foreach page [$m tabs] {$m deletetab $page}
+    update
+    lappend result [winfo exists $b.scrollright] [expr {$image in [image names]}]
+    lreplace $result 1 1 [expr {[lindex $result 1] eq $image}]
+} -cleanup {::sltest::cleanup; image delete $image} -result {0 1 1 0 1}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
