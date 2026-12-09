@@ -383,11 +383,11 @@ A, a is the node ID held in $a and A stands for the pathname returned by $layout
 letter for the application widget you want to keep\&.  Each example starts independently; the labels stand for
 returned values rather than literal IDs\&.
 .PP
-For the two-pane examples, start each alternative with a fresh layout:
+For the two-pane examples, run this setup once per alternative\&. Destroy \&.identity before repeating it:
 .PP
 .RS 4n
 .nf
-set layout [::splitlayout::splitlayout \&.example]
+set layout [::splitlayout::splitlayout \&.identity]
 set r [$layout root]
 lassign [$layout split $r -orient horizontal] a b
 .fi
@@ -546,6 +546,8 @@ A leaf can contain another splitlayout instance as ordinary application content:
 .PP
 .RS 4n
 .nf
+set outer [splitlayout \&.outer -draghandles true]
+set hostLeaf [$outer root]
 set content [$outer frame $hostLeaf]
 set inner [splitlayout $content\&.inner -draghandles true -opaqueresize false]
 pack $inner -fill both -expand 1
@@ -647,23 +649,23 @@ proc addPlotTab {layout} {
     $layout selecttab $page
     $layout edittab $page
 }
-$layout configure -tabaddcommand addPlotTab
+$workspace configure -tabaddcommand addPlotTab
 .fi
 .RE
 .PP
-Use -buttonimages to set the notebook artwork independently of the pane header buttons:
+On the workspace created above, supply application-owned Tk images for the add button and both close states:
 .PP
 .RS 4n
 .nf
-$layout configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
-$layout configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
-$layout configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
+$workspace configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
+$workspace configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
+$workspace configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
 .fi
 .RE
 .PP
 Each empty value restores that symbol's built-in image\&. Protected tabs use the disabled symbol\&. Hover mode
-reserves the dimensions of the corresponding close image\&. Larger add or scroll images increase the common button size and the space
-reserved for the controls\&. The application owns the supplied images\&.
+reserves the dimensions of the corresponding close image\&. Larger add or scroll images increase the common
+button size and the space reserved for the controls\&. The application owns the supplied images\&.
 .SS "RENAMING A TAB"
 .PP
 Double-click the tab title to edit it in place\&. Return or a click elsewhere commits the text\&. Escape
@@ -746,10 +748,10 @@ set newLeaf [$manager dock $floating -right $target]
 .RE
 .PP
 The docking destinations are -left, -right, -top, -bottom, -before, and -after, with the same
-placement rules as move\&. Use -tab page to dock as the root of an empty page\&. Specify at most one\&. Edge destinations accept leaves or splits; sibling destinations
-require a non-root target\&. Docking reuses a matching parent orientation, converts a leaf target into a split
-when necessary, or wraps a split target in a new parent\&. Existing pane shares are divided equally at the
-insertion point\&.
+placement rules as move\&. Use -tab page to dock as the root of an empty page\&. Specify at most one\&. Edge
+destinations accept leaves or splits; sibling destinations require a non-root target\&. Docking reuses a matching
+parent orientation, converts a leaf target into a split when necessary, or wraps a split target in a new
+parent\&. Existing pane shares are divided equally at the insertion point\&.
 .PP
 Use hide leaf to release the pane's space while retaining its content frame and widgets\&. The returned frame
 pathname doubles as its hidden token\&. Use hidden to list these frames and show frame to restore one at its
@@ -911,6 +913,8 @@ expires on hide\&. After show, $layout frame $x returns $frameA\&.
 .PP
 .RS 4n
 .nf
+set manager [splitlayout \&.sizing]
+set leaf [$manager root]
 $manager minsize $leaf 200 120
 puts [$manager minsize $leaf]                ;# 200 120 (content area)
 puts [$manager requiredsize [$manager root]] ;# Recursive outer minimum
@@ -988,6 +992,7 @@ nested managers\&.
 .PP
 .RS 4n
 .nf
+set manager [splitlayout \&.constrained]
 lassign [$manager split [$manager root]] editor output
 $manager constraints $editor -locked true -nodestroy true
 $manager constraints [$manager root] -minleaves 2 -maxleaves 6 -maxdepth 3
@@ -1082,10 +1087,13 @@ commands, gestures, outer-rim drops, and remembered docking alike\&. It never ch
 .PP
 -lockedside is a list of blocked physical edges: left, right, top, and bottom\&. The default is
 {left right top bottom}\&. For example, leave the right edge available so other floating windows can return
-even when this is the only remaining docked leaf:
+even when this is the only remaining docked leaf\&. Start with a separate two-pane manager:
 .PP
 .RS 4n
 .nf
+set manager [splitlayout \&.locked]
+lassign [$manager split [$manager root]] editor incoming
+set floatingToken [$manager undock $incoming]
 $manager constraints $editor -locked true -lockedside {left top bottom}
 $manager dock $floatingToken -right $editor
 .fi
@@ -1218,9 +1226,9 @@ pack $f\&.editor -fill both -expand 1
 .RE
 .PP
 The default is false\&. When enabled, each leaf has a full-width rectangular header containing an optional
-centered title and four default buttons for adding, locking, docking or undocking, and closing panes\&. The grip uses ttk theme colors and a height
-scaled to Tk's display scaling\&. Application widgets remain entirely inside the frame returned by frame; pack
-and grid configurations there survive toggles and moves\&.
+centered title and four default buttons for adding, locking, docking or undocking, and closing panes\&. The grip
+uses ttk theme colors and a height scaled to Tk's display scaling\&. Application widgets remain entirely inside
+the frame returned by frame; pack and grid configurations there survive toggles and moves\&.
 .PP
 The header sits above the content by default\&. Set -headeropts {-position bottom} to put the entire
 drag handle, title and buttons below the content\&. A per-pane override follows the content when it moves,
@@ -1266,8 +1274,8 @@ outside the megawidget undock on release\&.
 Farther inside, sashes take precedence over leaf edge zones\&. Local edge zones default to up to 24 pixels into a
 pane, limited to one quarter of its width or height; corners choose the nearest normalized edge\&. The preview is
 blue by default, is temporary, and does not resize or rearrange content during dragging\&. Release performs one
-move, swap, undock, or dock; a completed click on the grip emits <<SplitlayoutPaneClick>>\&. The -sashpreview setting
-controls deferred sash resizing only, not this docking preview\&.
+move, swap, undock, or dock; a completed click on the grip emits <<SplitlayoutPaneClick>>\&. The
+-sashpreview setting controls deferred sash resizing only, not this docking preview\&.
 .PP
 Escape, loss of grip focus, hiding or resizing panes, moving or hiding the containing window, structural layout
 changes, or disabling -draghandles cancels the gesture\&. The grip temporarily takes keyboard focus and a local
@@ -1435,6 +1443,7 @@ header also accepts a literal -title\&. Query a single key or update several key
 .PP
 .RS 4n
 .nf
+set plot [lindex [$manager leaves] 0]
 $manager header $plot -title Transient -titlealign left -buttonside right
 $manager leaf $plot -border true -borderwidth 2 -color orange
 $manager leaf $plot -color inherit
@@ -1455,6 +1464,7 @@ both through header\&.
 .RS 4n
 .nf
 $manager configure -headeropts {-relief ridge -borderwidth 2 -buttonside left}
+set leaf [lindex [$manager leaves] 0]
 $manager header $leaf -title "Waveforms"
 set heading [$manager header $leaf -title]
 $manager header $leaf -title "" ;# Remove the heading\&.
@@ -1579,7 +1589,7 @@ preserves the selected page and its content geometry\&.
 .PP
 .RS 4n
 .nf
-$layout configure -taboverflow scroll
+$layout configure -tabposition top -taboverflow scroll
 $layout configure -buttonimages [dict create tabscrollleft $prevImage tabscrollright $nextImage]
 bind [winfo toplevel $layout] <Alt-Right> [list $layout tabscroll right]
 .fi
@@ -1715,6 +1725,8 @@ The proportions list follows child order\&. Sash motion and ordinary window resi
 .RS 4n
 .nf
 proc layoutChanged {manager change} {
+    # The caller populates restored frames from its saved application data\&.
+    if {[dict get $change operation] eq {restore}} {return}
     foreach pane [dict get $change added] {
         set frame [dict get $pane frame]
         pack [ttk::label $frame\&.label -text [dict get $pane leaf]]
@@ -1889,14 +1901,15 @@ ordinary new panes should handle restore separately if the caller populates the 
 │ -padding, -borderwidth,  │ ttk frame       │ Configure only      │ Delegate to the hull\&. Query each property for its │
 │ -relief, -cursor,        │                 │                     │ current value\&.                                    │
 │ -takefocus, -style       │                 │                     │                                                   │
-│ -class                   │ Hull class      │ Query only          │ Read the Tk widget class\&.                         │
+│ -class                   │ Empty value     │ Query only          │ Read the hull’s class override\&.                   │
 └──────────────────────────┴─────────────────┴─────────────────────┴───────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
-The defaults shown apply without option database overrides\&. Deferred mode affects sash dragging; resizing the containing
-window and programmatic sizing still update the layout normally\&. Use minsize to set content minima and requiredsize to query the resulting
-outer requirement\&. A container smaller than that requirement can compress panes below their minima\&.
+The defaults shown apply without option database overrides\&. Deferred mode affects sash dragging; resizing the
+containing window and programmatic sizing still update the layout normally\&. Use minsize to set content minima
+and requiredsize to query the resulting outer requirement\&. A container smaller than that requirement can
+compress panes below their minima\&.
 .PP
 The class uses oo::configurable properties directly, without creating option objects\&. Query a property with
 configure -name\&. With no arguments, configure returns a dictionary of property names and current values,
@@ -1933,13 +1946,13 @@ option add *splitlayoutDockEdgeWidth 32 userDefault
 option add *splitlayoutStructureColor gray55 userDefault
 option add *splitlayoutStructureActiveColor orange userDefault
 
-splitlayout::splitlayout \&.layout -draghandles true -showstructure true -dockopts {-threshold 8} -structureopts {-padding 3}
-pack \&.layout -fill both -expand 1
+set styled [::splitlayout::splitlayout \&.styled -draghandles true -showstructure true -dockopts {-threshold 8} -structureopts {-padding 3}]
+pack $styled -fill both -expand 1
 
 # Partial updates keep all unspecified settings\&.
-\&.layout configure -dockopts {-color purple -outerwidth 24}
-\&.layout configure -sashpreviewopts {-color gray40 -width 5}
-set docking [\&.layout configure -dockopts]
+$styled configure -dockopts {-color purple -outerwidth 24}
+$styled configure -sashpreviewopts {-color gray40 -width 5}
+set docking [$styled configure -dockopts]
 .fi
 .RE
 .PP
@@ -1948,48 +1961,6 @@ set docking [\&.layout configure -dockopts]
 ┌──────────────────────┬──────────────────┬───────────────────────────┬──────────────────────────┬─────────────────────┐
 │ Property             │ Key              │ Resource name             │ Resource class           │ Default             │
 ├──────────────────────┼──────────────────┼───────────────────────────┼──────────────────────────┼─────────────────────┤
-│ -dockopts            │ -color           │ splitlayoutDockColor      │ SplitlayoutDockColor     │ #448aff             │
-│ -dockopts            │ -linewidth       │ splitlayoutDockLineWidth  │ SplitlayoutDockLineWidth │ 3                   │
-│ -dockopts            │ -edgewidth       │ splitlayoutDockEdgeWidth  │ SplitlayoutDockEdgeWidth │ 24                  │
-│ -dockopts            │ -outerwidth      │ splitlayoutDockOuterWidth │ SplitlayoutDockOuterWidt │ 12                  │
-│                      │                  │                           │ h                        │                     │
-│ -dockopts            │ -threshold       │ splitlayoutDockThreshold  │ SplitlayoutDockThreshold │ 5                   │
-│ -headeropts          │ -titlealign      │ splitlayoutHeaderTitleAli │ SplitlayoutHeaderTitleAl │ center              │
-│                      │                  │ gn                        │ ign                      │                     │
-│ -headeropts          │ -position        │ splitlayoutHeaderPosition │ SplitlayoutHeaderPositio │ top                 │
-│                      │                  │                           │ n                        │                     │
-│ -headeropts          │ -buttonside      │ splitlayoutHeaderButtonSi │ SplitlayoutHeaderButtonS │ right               │
-│                      │                  │ de                        │ ide                      │                     │
-│ -headeropts          │ -relief          │ splitlayoutHeaderRelief   │ SplitlayoutHeaderRelief  │ flat                │
-│ -headeropts          │ -borderwidth     │ splitlayoutHeaderBorderWi │ SplitlayoutHeaderBorderW │ 1                   │
-│                      │                  │ dth                       │ idth                     │                     │
-│ -headeropts          │ -buttons         │ splitlayoutHeaderButtons  │ SplitlayoutHeaderButtons │ add lock dock close │
-│ -headeropts          │ -adddepth        │ splitlayoutHeaderAddDepth │ SplitlayoutHeaderAddDept │ {}                  │
-│                      │                  │                           │ h                        │                     │
-│ -headeropts          │ -closeaction     │ splitlayoutHeaderCloseAct │ SplitlayoutHeaderCloseAc │ destroy             │
-│                      │                  │ ion                       │ tion                     │                     │
-│ -leafopts            │ -border          │ splitlayoutLeafBorder     │ SplitlayoutLeafBorder    │ 0                   │
-│ -leafopts            │ -borderwidth     │ splitlayoutLeafBorderWidt │ SplitlayoutLeafBorderWid │ 1                   │
-│                      │                  │ h                         │ th                       │                     │
-│ -leafopts            │ -relief          │ splitlayoutLeafRelief     │ SplitlayoutLeafRelief    │ solid               │
-│ -opaqueresize        │                  │ splitlayoutOpaqueResize   │ SplitlayoutOpaqueResize  │ true                │
-│ -sashpreview         │                  │ splitlayoutSashPreview    │ SplitlayoutSashPreview   │ window              │
-│ -draghandles         │                  │ splitlayoutDragHandles    │ SplitlayoutDragHandles   │ false               │
-│ -showstructure       │                  │ splitlayoutShowStructure  │ SplitlayoutShowStructure │ false               │
-│ -lockbuttonmode      │                  │ splitlayoutLockButtonMode │ SplitlayoutLockButtonMod │ all                 │
-│                      │                  │                           │ e                        │                     │
-│ -tabrotate           │                  │ splitlayoutTabRotate      │ SplitlayoutTabRotate     │ false               │
-│ -tabbuttonorient     │                  │ splitlayoutTabButtonOrien │ SplitlayoutTabButtonOrie │ vertical            │
-│                      │                  │ t                         │ nt                       │                     │
-│ -tabposition         │                  │ splitlayoutTabPosition    │ SplitlayoutTabPosition   │ top                 │
-│ -taboverflow         │                  │ splitlayoutTabOverflow    │ SplitlayoutTabOverflow   │ compress            │
-│ -tabaddbutton        │                  │ splitlayoutTabAddButton   │ SplitlayoutTabAddButton  │ true                │
-│ -headeractioncommand │                  │ splitlayoutHeaderActionCo │ SplitlayoutHeaderActionC │ {}                  │
-│                      │                  │ mmand                     │ ommand                   │                     │
-│ -tabaddcommand       │                  │ splitlayoutTabAddCommand  │ SplitlayoutTabAddCommand │ {}                  │
-│ -tabrename           │                  │ splitlayoutTabRename      │ SplitlayoutTabRename     │ true                │
-│ -tabclosebutton      │                  │ splitlayoutTabCloseButton │ SplitlayoutTabCloseButto │ hover               │
-│                      │                  │                           │ n                        │                     │
 │ -buttonimages        │ add              │ splitlayoutAddImage       │ SplitlayoutAddImage      │ Empty               │
 │ -buttonimages        │ dock             │ splitlayoutDockImage      │ SplitlayoutDockImage     │ Empty               │
 │ -buttonimages        │ undock           │ splitlayoutUndockImage    │ SplitlayoutUndockImage   │ Empty               │
@@ -2008,10 +1979,44 @@ set docking [\&.layout configure -dockopts]
 │                      │                  │ mage                      │ Image                    │                     │
 │ -buttonimages        │ tabclosedisabled │ splitlayoutTabCloseDisabl │ SplitlayoutTabCloseDisab │ Empty               │
 │                      │                  │ edImage                   │ ledImage                 │                     │
-│ -tooltips            │                  │ splitlayoutTooltips       │ SplitlayoutTooltips      │ true                │
-│ -width               │                  │ splitlayoutWidth          │ SplitlayoutWidth         │ 800                 │
+│ -dockopts            │ -color           │ splitlayoutDockColor      │ SplitlayoutDockColor     │ #448aff             │
+│ -dockopts            │ -linewidth       │ splitlayoutDockLineWidth  │ SplitlayoutDockLineWidth │ 3                   │
+│ -dockopts            │ -edgewidth       │ splitlayoutDockEdgeWidth  │ SplitlayoutDockEdgeWidth │ 24                  │
+│ -dockopts            │ -outerwidth      │ splitlayoutDockOuterWidth │ SplitlayoutDockOuterWidt │ 12                  │
+│                      │                  │                           │ h                        │                     │
+│ -dockopts            │ -threshold       │ splitlayoutDockThreshold  │ SplitlayoutDockThreshold │ 5                   │
+│ -draghandles         │                  │ splitlayoutDragHandles    │ SplitlayoutDragHandles   │ false               │
+│ -headeractioncommand │                  │ splitlayoutHeaderActionCo │ SplitlayoutHeaderActionC │ {}                  │
+│                      │                  │ mmand                     │ ommand                   │                     │
+│ -headeropts          │ -titlealign      │ splitlayoutHeaderTitleAli │ SplitlayoutHeaderTitleAl │ center              │
+│                      │                  │ gn                        │ ign                      │                     │
+│ -headeropts          │ -position        │ splitlayoutHeaderPosition │ SplitlayoutHeaderPositio │ top                 │
+│                      │                  │                           │ n                        │                     │
+│ -headeropts          │ -buttonside      │ splitlayoutHeaderButtonSi │ SplitlayoutHeaderButtonS │ right               │
+│                      │                  │ de                        │ ide                      │                     │
+│ -headeropts          │ -relief          │ splitlayoutHeaderRelief   │ SplitlayoutHeaderRelief  │ flat                │
+│ -headeropts          │ -borderwidth     │ splitlayoutHeaderBorderWi │ SplitlayoutHeaderBorderW │ 1                   │
+│                      │                  │ dth                       │ idth                     │                     │
+│ -headeropts          │ -buttons         │ splitlayoutHeaderButtons  │ SplitlayoutHeaderButtons │ add lock dock close │
+│ -headeropts          │ -adddepth        │ splitlayoutHeaderAddDepth │ SplitlayoutHeaderAddDept │ {}                  │
+│                      │                  │                           │ h                        │                     │
+│ -headeropts          │ -closeaction     │ splitlayoutHeaderCloseAct │ SplitlayoutHeaderCloseAc │ destroy             │
+│                      │                  │ ion                       │ tion                     │                     │
 │ -height              │                  │ splitlayoutHeight         │ SplitlayoutHeight        │ 600                 │
+│ -leafopts            │ -border          │ splitlayoutLeafBorder     │ SplitlayoutLeafBorder    │ 0                   │
+│ -leafopts            │ -borderwidth     │ splitlayoutLeafBorderWidt │ SplitlayoutLeafBorderWid │ 1                   │
+│                      │                  │ h                         │ th                       │                     │
+│ -leafopts            │ -relief          │ splitlayoutLeafRelief     │ SplitlayoutLeafRelief    │ solid               │
 │ -leafopts            │ -color           │ splitlayoutLeafColor      │ SplitlayoutLeafColor     │ #909090             │
+│ -lockbuttonmode      │                  │ splitlayoutLockButtonMode │ SplitlayoutLockButtonMod │ all                 │
+│                      │                  │                           │ e                        │                     │
+│ -opaqueresize        │                  │ splitlayoutOpaqueResize   │ SplitlayoutOpaqueResize  │ true                │
+│ -sashpreview         │                  │ splitlayoutSashPreview    │ SplitlayoutSashPreview   │ window              │
+│ -sashpreviewopts     │ -color           │ splitlayoutSashPreviewCol │ SplitlayoutSashPreviewCo │ #606060             │
+│                      │                  │ or                        │ lor                      │                     │
+│ -sashpreviewopts     │ -width           │ splitlayoutSashPreviewWid │ SplitlayoutSashPreviewWi │ 3                   │
+│                      │                  │ th                        │ dth                      │                     │
+│ -showstructure       │                  │ splitlayoutShowStructure  │ SplitlayoutShowStructure │ false               │
 │ -structureopts       │ -color           │ splitlayoutStructureColor │ SplitlayoutStructureColo │ #909090             │
 │                      │                  │                           │ r                        │                     │
 │ -structureopts       │ -activecolor     │ splitlayoutStructureActiv │ SplitlayoutStructureActi │ #448aff             │
@@ -2020,10 +2025,18 @@ set docking [\&.layout configure -dockopts]
 │                      │                  │ rWidth                    │ erWidth                  │                     │
 │ -structureopts       │ -padding         │ splitlayoutStructurePaddi │ SplitlayoutStructurePadd │ 2                   │
 │                      │                  │ ng                        │ ing                      │                     │
-│ -sashpreviewopts     │ -color           │ splitlayoutSashPreviewCol │ SplitlayoutSashPreviewCo │ #606060             │
-│                      │                  │ or                        │ lor                      │                     │
-│ -sashpreviewopts     │ -width           │ splitlayoutSashPreviewWid │ SplitlayoutSashPreviewWi │ 3                   │
-│                      │                  │ th                        │ dth                      │                     │
+│ -tabaddbutton        │                  │ splitlayoutTabAddButton   │ SplitlayoutTabAddButton  │ true                │
+│ -tabaddcommand       │                  │ splitlayoutTabAddCommand  │ SplitlayoutTabAddCommand │ {}                  │
+│ -tabbuttonorient     │                  │ splitlayoutTabButtonOrien │ SplitlayoutTabButtonOrie │ vertical            │
+│                      │                  │ t                         │ nt                       │                     │
+│ -tabclosebutton      │                  │ splitlayoutTabCloseButton │ SplitlayoutTabCloseButto │ hover               │
+│                      │                  │                           │ n                        │                     │
+│ -taboverflow         │                  │ splitlayoutTabOverflow    │ SplitlayoutTabOverflow   │ compress            │
+│ -tabposition         │                  │ splitlayoutTabPosition    │ SplitlayoutTabPosition   │ top                 │
+│ -tabrename           │                  │ splitlayoutTabRename      │ SplitlayoutTabRename     │ true                │
+│ -tabrotate           │                  │ splitlayoutTabRotate      │ SplitlayoutTabRotate     │ false               │
+│ -tooltips            │                  │ splitlayoutTooltips       │ SplitlayoutTooltips      │ true                │
+│ -width               │                  │ splitlayoutWidth          │ SplitlayoutWidth         │ 800                 │
 └──────────────────────┴──────────────────┴───────────────────────────┴──────────────────────────┴─────────────────────┘
 .fi
 .RE
@@ -2063,9 +2076,9 @@ assignments do nothing\&. Structure changes rebuild geometry while retaining con
 dictionary update is atomic; separate property/value pairs retain the usual ordered oo::configurable
 behavior\&.
 .PP
-These settings do not alter ttk styles, grip colors, or native sash appearance and hit areas\&. The existing
-behavior properties (-draghandles, -showstructure, -opaqueresize, and -sashpreview) remain separate
-from database styling\&.
+The scalar properties in the table also read the option database at construction\&. For example,
+*splitlayoutDragHandles controls the initial visibility of the headers\&. The ttk theme controls native
+sash appearance and hit areas\&.
 .SH CLASSES
 .PP
 .RS -4n
@@ -2235,7 +2248,7 @@ Returns a recursive snapshot of the actual Tk widget hierarchy\&. A nested widge
 Readable, writable\&. Hull border width, delegated to the ttk frame\&.
 .TP
 -buttonimages
-Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Leaf header buttons share a square size that accommodates the images\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
+Readable, writable\&. Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images\&. Empty values select built-in SVG icons and are the default\&. Updates merge atomically; an empty value restores one default\&. Supplied images are application-owned\&. Leaf header buttons share one square size in each header\&. Tab add and scroll buttons share a square size on their strip\&. Changing images cancels an active drag\&. Empty dictionaries leave existing overrides unchanged\&.
 .TP
 -class
 Readable\&. Read-only hull class override; empty when the default ttk class is used\&.

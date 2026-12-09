@@ -510,10 +510,10 @@ namespace eval ::splitlayout {
         letter for the application widget you want to keep.  Each example starts independently; the labels stand for
         returned values rather than literal IDs.
 
-        For the two-pane examples, start each alternative with a fresh layout:
+        For the two-pane examples, run this setup once per alternative. Destroy `.identity` before repeating it:
 
         ```tcl
-        set layout [::splitlayout::splitlayout .example]
+        set layout [::splitlayout::splitlayout .identity]
         set r [$layout root]
         lassign [$layout split $r -orient horizontal] a b
         ```
@@ -648,6 +648,8 @@ namespace eval ::splitlayout {
         A leaf can contain another splitlayout instance as ordinary application content:
 
         ```tcl
+        set outer [splitlayout .outer -draghandles true]
+        set hostLeaf [$outer root]
         set content [$outer frame $hostLeaf]
         set inner [splitlayout $content.inner -draghandles true -opaqueresize false]
         pack $inner -fill both -expand 1
@@ -742,19 +744,19 @@ namespace eval ::splitlayout {
             $layout selecttab $page
             $layout edittab $page
         }
-        $layout configure -tabaddcommand addPlotTab
+        $workspace configure -tabaddcommand addPlotTab
         ```
 
-        Use `-buttonimages` to set the notebook artwork independently of the pane header buttons:
+        On the workspace created above, supply application-owned Tk images for the add button and both close states:
         ```tcl
-        $layout configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
-        $layout configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
-        $layout configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
+        $workspace configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
+        $workspace configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
+        $workspace configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
         ```
 
         Each empty value restores that symbol's built-in image. Protected tabs use the disabled symbol. Hover mode
-        reserves the dimensions of the corresponding close image. Larger add or scroll images increase the common button size and the space
-        reserved for the controls. The application owns the supplied images.
+        reserves the dimensions of the corresponding close image. Larger add or scroll images increase the common
+        button size and the space reserved for the controls. The application owns the supplied images.
 
         ### Renaming a tab
         Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
@@ -828,10 +830,10 @@ namespace eval ::splitlayout {
         ```
 
         The docking destinations are `-left`, `-right`, `-top`, `-bottom`, `-before`, and `-after`, with the same
-        placement rules as `move`. Use `-tab page` to dock as the root of an empty page. Specify at most one. Edge destinations accept leaves or splits; sibling destinations
-        require a non-root target. Docking reuses a matching parent orientation, converts a leaf target into a split
-        when necessary, or wraps a split target in a new parent. Existing pane shares are divided equally at the
-        insertion point.
+        placement rules as `move`. Use `-tab page` to dock as the root of an empty page. Specify at most one. Edge
+        destinations accept leaves or splits; sibling destinations require a non-root target. Docking reuses a matching
+        parent orientation, converts a leaf target into a split when necessary, or wraps a split target in a new
+        parent. Existing pane shares are divided equally at the insertion point.
 
         Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned frame
         pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore one at its
@@ -979,6 +981,8 @@ namespace eval ::splitlayout {
 
         ### Minimum content sizes
         ```tcl
+        set manager [splitlayout .sizing]
+        set leaf [$manager root]
         $manager minsize $leaf 200 120
         puts [$manager minsize $leaf]                ;# 200 120 (content area)
         puts [$manager requiredsize [$manager root]] ;# Recursive outer minimum
@@ -1045,6 +1049,7 @@ namespace eval ::splitlayout {
         nested managers.
 
         ```tcl
+        set manager [splitlayout .constrained]
         lassign [$manager split [$manager root]] editor output
         $manager constraints $editor -locked true -nodestroy true
         $manager constraints [$manager root] -minleaves 2 -maxleaves 6 -maxdepth 3
@@ -1108,9 +1113,12 @@ namespace eval ::splitlayout {
 
         `-lockedside` is a list of blocked physical edges: `left`, `right`, `top`, and `bottom`. The default is
         `{left right top bottom}`. For example, leave the right edge available so other floating windows can return
-        even when this is the only remaining docked leaf:
+        even when this is the only remaining docked leaf. Start with a separate two-pane manager:
 
         ```tcl
+        set manager [splitlayout .locked]
+        lassign [$manager split [$manager root]] editor incoming
+        set floatingToken [$manager undock $incoming]
         $manager constraints $editor -locked true -lockedside {left top bottom}
         $manager dock $floatingToken -right $editor
         ```
@@ -1236,9 +1244,9 @@ namespace eval ::splitlayout {
         ```
 
         The default is `false`. When enabled, each leaf has a full-width rectangular header containing an optional
-        centered title and four default buttons for adding, locking, docking or undocking, and closing panes. The grip uses ttk theme colors and a height
-        scaled to Tk's display scaling. Application widgets remain entirely inside the frame returned by `frame`; pack
-        and grid configurations there survive toggles and moves.
+        centered title and four default buttons for adding, locking, docking or undocking, and closing panes. The grip
+        uses ttk theme colors and a height scaled to Tk's display scaling. Application widgets remain entirely inside
+        the frame returned by `frame`; pack and grid configurations there survive toggles and moves.
 
         The header sits above the content by default. Set `-headeropts {-position bottom}` to put the entire
         drag handle, title and buttons below the content. A per-pane override follows the content when it moves,
@@ -1272,8 +1280,8 @@ namespace eval ::splitlayout {
         Farther inside, sashes take precedence over leaf edge zones. Local edge zones default to up to 24 pixels into a
         pane, limited to one quarter of its width or height; corners choose the nearest normalized edge. The preview is
         blue by default, is temporary, and does not resize or rearrange content during dragging. Release performs one
-        `move`, `swap`, `undock`, or `dock`; a completed click on the grip emits `<<SplitlayoutPaneClick>>`. The `-sashpreview` setting
-        controls deferred sash resizing only, not this docking preview.
+        `move`, `swap`, `undock`, or `dock`; a completed click on the grip emits `<<SplitlayoutPaneClick>>`. The
+        `-sashpreview` setting controls deferred sash resizing only, not this docking preview.
 
         Escape, loss of grip focus, hiding or resizing panes, moving or hiding the containing window, structural layout
         changes, or disabling `-draghandles` cancels the gesture. The grip temporarily takes keyboard focus and a local
@@ -1422,6 +1430,7 @@ namespace eval ::splitlayout {
         `header` also accepts a literal `-title`. Query a single key or update several keys together:
 
         ```tcl
+        set plot [lindex [$manager leaves] 0]
         $manager header $plot -title Transient -titlealign left -buttonside right
         $manager leaf $plot -border true -borderwidth 2 -color orange
         $manager leaf $plot -color inherit
@@ -1440,6 +1449,7 @@ namespace eval ::splitlayout {
 
         ```tcl
         $manager configure -headeropts {-relief ridge -borderwidth 2 -buttonside left}
+        set leaf [lindex [$manager leaves] 0]
         $manager header $leaf -title "Waveforms"
         set heading [$manager header $leaf -title]
         $manager header $leaf -title "" ;# Remove the heading.
@@ -1557,7 +1567,7 @@ namespace eval ::splitlayout {
         preserves the selected page and its content geometry.
 
         ```tcl
-        $layout configure -taboverflow scroll
+        $layout configure -tabposition top -taboverflow scroll
         $layout configure -buttonimages [dict create tabscrollleft $prevImage tabscrollright $nextImage]
         bind [winfo toplevel $layout] <Alt-Right> [list $layout tabscroll right]
         ```
@@ -1653,6 +1663,8 @@ namespace eval ::splitlayout {
 
         ```tcl
         proc layoutChanged {manager change} {
+            # The caller populates restored frames from its saved application data.
+            if {[dict get $change operation] eq {restore}} {return}
             foreach pane [dict get $change added] {
                 set frame [dict get $pane frame]
                 pack [ttk::label $frame.label -text [dict get $pane leaf]]
@@ -1768,38 +1780,39 @@ namespace eval ::splitlayout {
 
         ## Options
 
-        | Option | Default | Availability | Meaning |
-        | --- | --- | --- | --- |
-        | `-empty` | Absent | Creation only | Start without a root and allow the initial page to return to zero leaves. |
-        | `-width` | `800` | Creation, configure | Nonnegative requested hull width in pixels. |
-        | `-height` | `600` | Creation, configure | Nonnegative requested hull height in pixels. |
-        | `-opaqueresize` | `true` | Creation, configure | Resize pane content continuously while dragging a sash. |
-        | `-sashpreview` | `window` | Creation, configure | Deferred preview mode: `window`, `inline`, or `none`. |
-        | `-lockbuttonmode` | `all` | Creation, configure | Lock all edges (`all`) or only immediate parent split boundaries (`outer`). |
-        | `-tabrotate` | `false` | Creation, configure | Rotate titles on left and right strips. |
-        | `-tabbuttonorient` | `vertical` | Creation, configure | Side-strip + and scroll group orientation: `horizontal` or `vertical`. |
-        | `-tabposition` | `top` | Creation, configure | Tab strip edge: `top`, `bottom`, `left` or `right`. |
-        | `-taboverflow` | `compress` | Creation, configure | Tab overflow policy: compress or scroll. |
-        | `-tabaddbutton` | `true` | Creation, configure | Show the add button on the tab strip or in a rootless layout. |
-        | `-tabaddcommand` | Empty prefix | Creation, configure | Replace the built-in action when the add button is invoked. |
-        | `-tabrename` | `true` | Creation, configure | Enable interactive tab title editing. |
-        | `-tabclosebutton` | `hover` | Creation, configure | Tab close cross visibility: hover, always or none. |
-        | `-buttonimages` | Empty values | Creation, configure | Custom Tk images for pane header and notebook tab buttons. |
-        | `-headeropts` | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width. |
-        | `-leafopts` | Option database | Creation, configure | Leaf outline visibility, width, relief and base color. |
-        | `-tooltips` | `true` | Creation, configure | Use Tklib tooltips when available. |
-        | `-draghandles` | `false` | Creation, configure | Show docking grips on all current and future leaves. |
-        | `-showstructure` | `false` | Creation, configure | Outline and inset all current and future splits. |
-        | `-headeractioncommand` | Empty prefix | Creation, configure | Command prefix called with the layout and an action dictionary. Return a boolean to allow the action. |
-        | `-dockopts` | Option database | Creation, configure | Docking preview colors, dimensions, detection zones and drag threshold. |
-        | `-structureopts` | Option database | Creation, configure | Split outline colors, width and padding. |
-        | `-sashpreviewopts` | Option database | Creation, configure | Deferred sash preview color and width. |
-        | `-padding`, `-borderwidth`, `-relief`, `-cursor`, `-takefocus`, `-style` | ttk frame | Configure only | Delegate to the hull. Query each property for its current value. |
-        | `-class` | Hull class | Query only | Read the Tk widget class. |
+        | Option                                                                   | Default         | Availability        | Meaning                                                                                               |
+        |--------------------------------------------------------------------------|-----------------|---------------------|-------------------------------------------------------------------------------------------------------|
+        | `-empty`                                                                 | Absent          | Creation only       | Start without a root and allow the initial page to return to zero leaves.                             |
+        | `-width`                                                                 | `800`           | Creation, configure | Nonnegative requested hull width in pixels.                                                           |
+        | `-height`                                                                | `600`           | Creation, configure | Nonnegative requested hull height in pixels.                                                          |
+        | `-opaqueresize`                                                          | `true`          | Creation, configure | Resize pane content continuously while dragging a sash.                                               |
+        | `-sashpreview`                                                           | `window`        | Creation, configure | Deferred preview mode: `window`, `inline`, or `none`.                                                 |
+        | `-lockbuttonmode`                                                        | `all`           | Creation, configure | Lock all edges (`all`) or only immediate parent split boundaries (`outer`).                           |
+        | `-tabrotate`                                                             | `false`         | Creation, configure | Rotate titles on left and right strips.                                                               |
+        | `-tabbuttonorient`                                                       | `vertical`      | Creation, configure | Side-strip + and scroll group orientation: `horizontal` or `vertical`.                                |
+        | `-tabposition`                                                           | `top`           | Creation, configure | Tab strip edge: `top`, `bottom`, `left` or `right`.                                                   |
+        | `-taboverflow`                                                           | `compress`      | Creation, configure | Tab overflow policy: compress or scroll.                                                              |
+        | `-tabaddbutton`                                                          | `true`          | Creation, configure | Show the add button on the tab strip or in a rootless layout.                                         |
+        | `-tabaddcommand`                                                         | Empty prefix    | Creation, configure | Replace the built-in action when the add button is invoked.                                           |
+        | `-tabrename`                                                             | `true`          | Creation, configure | Enable interactive tab title editing.                                                                 |
+        | `-tabclosebutton`                                                        | `hover`         | Creation, configure | Tab close cross visibility: hover, always or none.                                                    |
+        | `-buttonimages`                                                          | Empty values    | Creation, configure | Custom Tk images for pane header and notebook tab buttons.                                            |
+        | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width.                                  |
+        | `-leafopts`                                                              | Option database | Creation, configure | Leaf outline visibility, width, relief and base color.                                                |
+        | `-tooltips`                                                              | `true`          | Creation, configure | Use Tklib tooltips when available.                                                                    |
+        | `-draghandles`                                                           | `false`         | Creation, configure | Show docking grips on all current and future leaves.                                                  |
+        | `-showstructure`                                                         | `false`         | Creation, configure | Outline and inset all current and future splits.                                                      |
+        | `-headeractioncommand`                                                   | Empty prefix    | Creation, configure | Command prefix called with the layout and an action dictionary. Return a boolean to allow the action. |
+        | `-dockopts`                                                              | Option database | Creation, configure | Docking preview colors, dimensions, detection zones and drag threshold.                               |
+        | `-structureopts`                                                         | Option database | Creation, configure | Split outline colors, width and padding.                                                              |
+        | `-sashpreviewopts`                                                       | Option database | Creation, configure | Deferred sash preview color and width.                                                                |
+        | `-padding`, `-borderwidth`, `-relief`, `-cursor`, `-takefocus`, `-style` | ttk frame       | Configure only      | Delegate to the hull. Query each property for its current value.                                      |
+        | `-class`                                                                 | Empty value     | Query only          | Read the hull’s class override.                                                                       |
 
-        The defaults shown apply without option database overrides. Deferred mode affects sash dragging; resizing the containing
-        window and programmatic sizing still update the layout normally. Use `minsize` to set content minima and `requiredsize` to query the resulting
-        outer requirement. A container smaller than that requirement can compress panes below their minima.
+        The defaults shown apply without option database overrides. Deferred mode affects sash dragging; resizing the
+        containing window and programmatic sizing still update the layout normally. Use `minsize` to set content minima
+        and `requiredsize` to query the resulting outer requirement. A container smaller than that requirement can
+        compress panes below their minima.
 
         The class uses `oo::configurable` properties directly, without creating option objects. Query a property with
         `configure -name`. With no arguments, `configure` returns a dictionary of property names and current values,
@@ -1833,48 +1846,18 @@ namespace eval ::splitlayout {
         option add *splitlayoutStructureColor gray55 userDefault
         option add *splitlayoutStructureActiveColor orange userDefault
 
-        splitlayout::splitlayout .layout -draghandles true -showstructure true -dockopts {-threshold 8}\
-                -structureopts {-padding 3}
-        pack .layout -fill both -expand 1
+        set styled [::splitlayout::splitlayout .styled -draghandles true -showstructure true -dockopts {-threshold 8}\
+                -structureopts {-padding 3}]
+        pack $styled -fill both -expand 1
 
         # Partial updates keep all unspecified settings.
-        .layout configure -dockopts {-color purple -outerwidth 24}
-        .layout configure -sashpreviewopts {-color gray40 -width 5}
-        set docking [.layout configure -dockopts]
+        $styled configure -dockopts {-color purple -outerwidth 24}
+        $styled configure -sashpreviewopts {-color gray40 -width 5}
+        set docking [$styled configure -dockopts]
         ```
 
         | Property               | Key                | Resource name                      | Resource class                     | Default               |
         |------------------------|--------------------|------------------------------------|------------------------------------|-----------------------|
-        | `-dockopts`            | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `#448aff`             |
-        | `-dockopts`            | `-linewidth`       | `splitlayoutDockLineWidth`         | `SplitlayoutDockLineWidth`         | `3`                   |
-        | `-dockopts`            | `-edgewidth`       | `splitlayoutDockEdgeWidth`         | `SplitlayoutDockEdgeWidth`         | `24`                  |
-        | `-dockopts`            | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`                  |
-        | `-dockopts`            | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`                   |
-        | `-headeropts`          | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`              |
-        | `-headeropts`          | `-position`        | `splitlayoutHeaderPosition`        | `SplitlayoutHeaderPosition`        | `top`                 |
-        | `-headeropts`          | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`               |
-        | `-headeropts`          | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`                |
-        | `-headeropts`          | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`                   |
-        | `-headeropts`          | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
-        | `-headeropts`          | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`                  |
-        | `-headeropts`          | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`             |
-        | `-leafopts`            | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`                   |
-        | `-leafopts`            | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
-        | `-leafopts`            | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`               |
-        | `-opaqueresize`        |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
-        | `-sashpreview`         |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
-        | `-draghandles`         |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`               |
-        | `-showstructure`       |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
-        | `-lockbuttonmode`      |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
-        | `-tabrotate`           |                    | `splitlayoutTabRotate`             | `SplitlayoutTabRotate`             | `false`               |
-        | `-tabbuttonorient`     |                    | `splitlayoutTabButtonOrient`       | `SplitlayoutTabButtonOrient`       | `vertical`            |
-        | `-tabposition`         |                    | `splitlayoutTabPosition`           | `SplitlayoutTabPosition`           | `top`                 |
-        | `-taboverflow`         |                    | `splitlayoutTabOverflow`           | `SplitlayoutTabOverflow`           | `compress`            |
-        | `-tabaddbutton`        |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`                |
-        | `-headeractioncommand` |                    | `splitlayoutHeaderActionCommand`   | `SplitlayoutHeaderActionCommand`   | `{}`                  |
-        | `-tabaddcommand`       |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`                  |
-        | `-tabrename`           |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`                |
-        | `-tabclosebutton`      |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`               |
         | `-buttonimages`        | `add`              | `splitlayoutAddImage`              | `SplitlayoutAddImage`              | Empty                 |
         | `-buttonimages`        | `dock`             | `splitlayoutDockImage`             | `SplitlayoutDockImage`             | Empty                 |
         | `-buttonimages`        | `undock`           | `splitlayoutUndockImage`           | `SplitlayoutUndockImage`           | Empty                 |
@@ -1888,16 +1871,46 @@ namespace eval ::splitlayout {
         | `-buttonimages`        | `tabscrollright`   | `splitlayoutTabScrollRightImage`   | `SplitlayoutTabScrollRightImage`   | Empty                 |
         | `-buttonimages`        | `tabscrolldown`    | `splitlayoutTabScrollDownImage`    | `SplitlayoutTabScrollDownImage`    | Empty                 |
         | `-buttonimages`        | `tabclosedisabled` | `splitlayoutTabCloseDisabledImage` | `SplitlayoutTabCloseDisabledImage` | Empty                 |
-        | `-tooltips`            |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`                |
-        | `-width`               |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`                 |
+        | `-dockopts`            | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `#448aff`             |
+        | `-dockopts`            | `-linewidth`       | `splitlayoutDockLineWidth`         | `SplitlayoutDockLineWidth`         | `3`                   |
+        | `-dockopts`            | `-edgewidth`       | `splitlayoutDockEdgeWidth`         | `SplitlayoutDockEdgeWidth`         | `24`                  |
+        | `-dockopts`            | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`                  |
+        | `-dockopts`            | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`                   |
+        | `-draghandles`         |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`               |
+        | `-headeractioncommand` |                    | `splitlayoutHeaderActionCommand`   | `SplitlayoutHeaderActionCommand`   | `{}`                  |
+        | `-headeropts`          | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`              |
+        | `-headeropts`          | `-position`        | `splitlayoutHeaderPosition`        | `SplitlayoutHeaderPosition`        | `top`                 |
+        | `-headeropts`          | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`               |
+        | `-headeropts`          | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`                |
+        | `-headeropts`          | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`                   |
+        | `-headeropts`          | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
+        | `-headeropts`          | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`                  |
+        | `-headeropts`          | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`             |
         | `-height`              |                    | `splitlayoutHeight`                | `SplitlayoutHeight`                | `600`                 |
+        | `-leafopts`            | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`                   |
+        | `-leafopts`            | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
+        | `-leafopts`            | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`               |
         | `-leafopts`            | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `#909090`             |
+        | `-lockbuttonmode`      |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
+        | `-opaqueresize`        |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
+        | `-sashpreview`         |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
+        | `-sashpreviewopts`     | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
+        | `-sashpreviewopts`     | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
+        | `-showstructure`       |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
         | `-structureopts`       | `-color`           | `splitlayoutStructureColor`        | `SplitlayoutStructureColor`        | `#909090`             |
         | `-structureopts`       | `-activecolor`     | `splitlayoutStructureActiveColor`  | `SplitlayoutStructureActiveColor`  | `#448aff`             |
         | `-structureopts`       | `-borderwidth`     | `splitlayoutStructureBorderWidth`  | `SplitlayoutStructureBorderWidth`  | `1`                   |
         | `-structureopts`       | `-padding`         | `splitlayoutStructurePadding`      | `SplitlayoutStructurePadding`      | `2`                   |
-        | `-sashpreviewopts`     | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
-        | `-sashpreviewopts`     | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
+        | `-tabaddbutton`        |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`                |
+        | `-tabaddcommand`       |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`                  |
+        | `-tabbuttonorient`     |                    | `splitlayoutTabButtonOrient`       | `SplitlayoutTabButtonOrient`       | `vertical`            |
+        | `-tabclosebutton`      |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`               |
+        | `-taboverflow`         |                    | `splitlayoutTabOverflow`           | `SplitlayoutTabOverflow`           | `compress`            |
+        | `-tabposition`         |                    | `splitlayoutTabPosition`           | `SplitlayoutTabPosition`           | `top`                 |
+        | `-tabrename`           |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`                |
+        | `-tabrotate`           |                    | `splitlayoutTabRotate`             | `SplitlayoutTabRotate`             | `false`               |
+        | `-tooltips`            |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`                |
+        | `-width`               |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`                 |
 
         The database is queried against the layout hull once during construction. Standard Tk name/class patterns and
         priorities apply; for example, `*editor.layout.splitlayoutDockColor` scopes a resource to a layout below
@@ -1919,7 +1932,8 @@ namespace eval ::splitlayout {
         disables local edge moves, allowing center swaps there instead. Native sash and outer-zone precedence remain
         unchanged.
         - `-threshold` specifies the minimum movement along either screen axis before a grip drag activates. Zero
-        activates on the first motion event. A press and release on the grip without motion emits `<<SplitlayoutPaneClick>>`.
+        activates on the first motion event. A press and release on the grip without motion emits
+        `<<SplitlayoutPaneClick>>`.
         - `-structureopts` controls the normal and receiving-group outline colors, border thickness, and inner spacing.
         The inset per side is `-borderwidth + -padding`. A zero border width hides the outline; padding can also be
         zero.
@@ -1932,9 +1946,9 @@ namespace eval ::splitlayout {
         dictionary update is atomic; separate property/value pairs retain the usual ordered `oo::configurable`
         behavior.
 
-        These settings do not alter ttk styles, grip colors, or native sash appearance and hit areas. The existing
-        behavior properties (`-draghandles`, `-showstructure`, `-opaqueresize`, and `-sashpreview`) remain separate
-        from database styling.
+        The scalar properties in the table also read the option database at construction. For example,
+        `*splitlayoutDragHandles` controls the initial visibility of the headers. The ttk theme controls native
+        sash appearance and hit areas.
     }
 
     # Names are package-specific; native ttk resources and styles are untouched.
@@ -2087,39 +2101,39 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             propertydescriptions {
                 -opaqueresize {
-                    Boolean enabling live sash resizing; default true. Values are normalized to 0 or 1.
+                    Boolean enabling live sash resizing; default `true`. Values are normalized to `0` or `1`.
                     Changing the value cancels an active deferred drag without committing its target.
                 }
                 -sashpreview {
-                    Deferred sash preview: window, inline, or none; default window.
+                    Deferred sash preview: `window`, `inline`, or `none`; default `window`.
                     Changing the value cancels an active deferred drag. Invalid values preserve the old value.
                 }
                 -draghandles {
-                    Boolean enabling manager-owned rectangular headers for every leaf; default false. Drag a grip to
+                    Boolean enabling manager-owned rectangular headers for every leaf; default `false`. Drag a grip to
                     swap at a leaf center, move at an edge, or insert at a sash. Escape cancels; an outside drop
                     undocks. Floating grips move and dock owned content. Disabling removes docked and floating grips
-                    without destroying content. This setting is independent of -opaqueresize and applies to future
+                    without destroying content. This setting is independent of `-opaqueresize` and applies to future
                     leaves as well.
                 }
                 -lockbuttonmode {
-                    Lock-button policy: all or outer; default all. All blocks all four edges. Outer computes edges
+                    Lock-button policy: `all` or `outer`; default `all`. All blocks all four edges. Outer computes edges
                     on the immediate parent split boundary when clicked. Root leaves and floating content use all
                     four edges. Changing the mode does not rewrite existing constraints or affect direct commands.
                 }
                 -tabrotate {
-                    Rotate left titles 90 degrees and right titles 270 degrees. Default false.
+                    Rotate left titles 90 degrees and right titles 270 degrees. Default `false`.
                 }
                 -tabbuttonorient {
-                    Layout of the + and scroll buttons on side strips, vertical (default) or horizontal.
+                    Layout of the + and scroll buttons on side strips, `vertical` (default) or `horizontal`.
                 }
                 -tabposition {
-                    Notebook edge for tabs and controls. Accepts top (default), bottom, left or right.
+                    Notebook edge for tabs and controls. Accepts `top` (default), `bottom`, `left` or `right`.
                 }
                 -taboverflow {
-                    Tab strip overflow policy: compress (default) or scroll.
+                    Tab strip overflow policy: `compress` (default) or `scroll`.
                 }
                 -tabaddbutton {
-                    Show the notebook add button; default true.
+                    Show the notebook add button; default `true`.
                 }
                 -headeractioncommand {
                     Command prefix called before an enabled header button acts. See [Bindings].
@@ -2128,57 +2142,59 @@ oo::configurable create ::splitlayout::splitlayout {
                     Override the built-in add action with a command prefix receiving the layout pathname.
                 }
                 -tabrename {
-                    Enable interactive tab title editing; default true.
+                    Enable interactive tab title editing; default `true`.
                 }
                 -tabclosebutton {
-                    Notebook tab close cross visibility: hover (default), always, or none.
+                    Notebook tab close cross visibility: `hover` (default), `always`, or `none`.
                 }
                 -buttonimages {
-                    Dictionary mapping add, dock, undock, delete, lock, unlock, tabadd, tabclose, tabclosedisabled,
-                    tabscrollleft, tabscrollright, tabscrollup and tabscrolldown to Tk images. Empty values select
-                    built-in SVG icons and are the default. Updates merge atomically; an empty value restores one
-                    default. Supplied images are application-owned. Leaf header buttons share a square size that
-                    accommodates the images. Changing images cancels an active drag. Empty dictionaries leave existing
-                    overrides unchanged.
+                    Dictionary mapping `add`, `dock`, `undock`, `delete`, `lock`, `unlock`, `tabadd`, `tabclose`,
+                    `tabclosedisabled`, `tabscrollleft`, `tabscrollright`, `tabscrollup` and `tabscrolldown` to Tk
+                    images. Empty values select built-in SVG icons and are the default. Updates merge atomically; an
+                    empty value restores one default. Supplied images are application-owned. Leaf header buttons share
+                    one square size in each header. Tab add and scroll buttons share a square size on their
+                    strip. Changing images cancels an active drag. Empty dictionaries leave existing overrides
+                    unchanged.
                 }
                 -headeropts {
-                    Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief,
-                    -borderwidth, -buttons, -adddepth and -closeaction. Partial updates retain other keys.
+                    Manager header defaults: `-position` (`top` or `bottom`), `-titlealign`, `-buttonside`, `-relief`,
+                    `-borderwidth`, `-buttons`, `-adddepth` and `-closeaction`. Partial updates retain other keys.
                 }
                 -leafopts {
-                    Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090.
-                    Reads splitlayoutLeafColor / SplitlayoutLeafColor from the option database. Changes cancel
-                    gestures, preserve content, and update docked and floating leaves.
+                    Leaf outline `-border`, `-borderwidth`, `-relief` and `-color`; defaults are `false`, `1`, `solid`
+                    and `#909090`.  Reads `splitlayoutLeafColor` / `SplitlayoutLeafColor` from the option
+                    database. Changes cancel gestures, preserve content, and update docked and floating leaves.
                 }
                 -tooltips {
                     Boolean enabling drag-area and header-button tooltips when the optional Tklib tooltip package
-                    loads; default true. Missing packages are silently tolerated. This property expresses the
+                    loads; default `true`. Missing packages are silently tolerated. This property expresses the
                     preference, not package availability. Only this manager's registrations are changed; Tklib's
                     global settings remain application-controlled.
                 }
                 -showstructure {
-                    Boolean showing an outline and inset around every split; default false. Appearance is set by
-                    -structureopts. Applies to existing and future splits. Changing it cancels active gestures,
+                    Boolean showing an outline and inset around every split; default `false`. Appearance is set by
+                    `-structureopts`. Applies to existing and future splits. Changing it cancels active gestures,
                     preserves content, and rebuilds geometry. During docking the receiving split outline is
                     highlighted.
                 }
                 -dockopts {
-                    Dictionary of docking preview and detection settings: -color, -linewidth, -edgewidth, -outerwidth,
-                    and -threshold. Defaults come from the Tk option database. Partial updates retain other keys.
+                    Dictionary of docking preview and detection settings: `-color`, `-linewidth`, `-edgewidth`,
+                    `-outerwidth`, and `-threshold`. Defaults come from the Tk option database. Partial updates retain
+                    other keys.
                 }
                 -structureopts {
-                    Dictionary of split outline settings: -color, -activecolor, -borderwidth, and -padding. Defaults
-                    come from the Tk option database. Partial updates retain other keys.
+                    Dictionary of split outline settings: `-color`, `-activecolor`, `-borderwidth`, and
+                    `-padding`. Defaults come from the Tk option database. Partial updates retain other keys.
                 }
                 -sashpreviewopts {
-                    Dictionary of deferred sash preview settings: -color and -width. Applies to window and inline
+                    Dictionary of deferred sash preview settings: `-color` and `-width`. Applies to window and inline
                     preview modes. Defaults come from the Tk option database. Partial updates retain other keys.
                 }
                 -width {
-                    Requested hull width, delegated to the ttk frame; constructor default 800.
+                    Requested hull width, delegated to the ttk frame; constructor default `800`.
                 }
                 -height {
-                    Requested hull height, delegated to the ttk frame; constructor default 600.
+                    Requested hull height, delegated to the ttk frame; constructor default `600`.
                 }
                 -padding {
                     Internal hull padding, delegated to the ttk frame.
