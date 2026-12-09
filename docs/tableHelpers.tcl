@@ -106,7 +106,11 @@ proc ::splitlayoutDoc::TableWidths {rows maxWidth} {
 proc ::splitlayoutDoc::RenderTable {rows maxWidth} {
     set plain {}
     foreach row $rows {
-        lappend plain [lmap cell $row {string map [list {\|} | ` {}] $cell}]
+        lappend plain [lmap cell $row {
+            # Literal nroff tables display a Ruff method link by its label.
+            regsub -all {\[([^]\n]+)\]\[splitlayout\.\w+\]} $cell {\1} cell
+            string map [list {\|} | ` {}] $cell
+        }]
     }
     set widths [TableWidths $plain $maxWidth]
     set result [list [TableBorder $widths ┌ ┬ ┐]]
