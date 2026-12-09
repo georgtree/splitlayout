@@ -5915,6 +5915,28 @@ test splitlayout-tabrename-46.2 {a double-click on the title respects the intera
     lappend result [bind .sltest <ButtonPress-1>]
 } -cleanup {::sltest::cleanup} -result {0 {} 1 {} {}}
 
+test splitlayout-tabrename-46.3 {reopened editor ignores stale focus loss and commits on actual focus loss} -setup {
+    set m [::sltest::setup]
+    set a [$m addtab Alpha]
+    set book [winfo parent $a]
+    ::sltest::settle $m
+} -body {
+    set e [$m edittab $a]
+    ::sltest::await {[focus] eq $e} {initial editor focus}
+    event generate $e <Return>
+    set e [$m edittab $a]
+    $e delete 0 end
+    $e insert 0 Revised
+    # Queue both transitions before dispatching the first FocusOut.
+    focus $book
+    focus $e
+    ::sltest::await {[focus] eq $e} {reopened editor focus}
+    set result [list [$m tabtitle $a]]
+    focus $book
+    ::sltest::await {![winfo exists $e]} {editor closing on focus loss}
+    lappend result [$m tabtitle $a]
+} -cleanup {::sltest::cleanup} -result {Alpha Revised}
+
 test splitlayout-tabadd-47.1 {default action fills gaps, selects empty pages and survives final deletion} -setup {
     set m [::sltest::setup -empty]
     set plus $m.tabAdd

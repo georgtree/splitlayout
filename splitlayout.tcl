@@ -322,11 +322,11 @@ namespace eval ::splitlayout {
         Pane settings belong to the retained content frame. The identifier passed to a command depends on the
         pane's current state.
 
-| Pane state | Identifier for [frame][splitlayout.frame], [header][splitlayout.header], [leaf][splitlayout.leaf], [constraints][splitlayout.constraints], [minsize][splitlayout.minsize], and [requiredsize][splitlayout.requiredsize] |
-|------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Docked     | Leaf ID. Use [node $frame][splitlayout.node] to find it from the content frame pathname.                                                                                                                                |
-| Floating   | Token returned by [undock][splitlayout.undock] or listed by [floating][splitlayout.floating].                                                                                                                           |
-| Hidden     | Content frame pathname returned by [hide][splitlayout.hide] or listed by [hidden][splitlayout.hidden].                                                                                                                  |
+        | Pane state | Identifier for [frame][splitlayout.frame], [header][splitlayout.header], [leaf][splitlayout.leaf], [constraints][splitlayout.constraints], [minsize][splitlayout.minsize], and [requiredsize][splitlayout.requiredsize] |
+        |------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+        | Docked     | Leaf ID. Use `node $frame` to find it from the content frame pathname (see [node][splitlayout.node]). |
+        | Floating   | Token returned by [undock][splitlayout.undock] or listed by [floating][splitlayout.floating].                                                                                                                           |
+        | Hidden     | Content frame pathname returned by [hide][splitlayout.hide] or listed by [hidden][splitlayout.hidden].                                                                                                                  |
 
         A split ID also works with [constraints][splitlayout.constraints] and
         [requiredsize][splitlayout.requiredsize]. Use the page pathname returned by [addtab][splitlayout.addtab] for
@@ -452,8 +452,8 @@ namespace eval ::splitlayout {
         new target-content leaf identifier. If the target is already a split, a new parent split is created around the
         source and target subtree; the target keeps its identifier unless source removal leaves it with a sole child
         and normal collapse promotes that child. A split target may contain the source, including the root. For
-        example, using [move][splitlayout.move] with [root][splitlayout.root] as the target in `.layout move $source
-        -right [.layout root]` places the source beside the remaining layout in a new horizontal root. The source
+        example, `.layout move $source -right [.layout root]` places the source beside the remaining layout in a new
+        horizontal root (see [move][splitlayout.move], [root][splitlayout.root]). The source
         identifier remains unchanged and is also the command's return value.
 
         For example, a perpendicular move in a two-pane horizontal layout changes it to a vertical layout:
@@ -513,9 +513,9 @@ namespace eval ::splitlayout {
 
         ### How layout operations change IDs
         Each box represents a logical node. A split encloses its children in pane order. In a leaf label such as `a /
-        A`, `a` is the node ID held in `$a` and `A` stands for the pathname returned by [$layout frame\
-        $a][splitlayout.frame]. Follow the letter for the application widget you want to keep.  Each example starts
-        independently; the labels stand for returned values rather than literal IDs.
+        A`, `a` is the node ID held in `$a` and `A` stands for the pathname returned by `$layout frame $a` (see
+        [frame][splitlayout.frame]). Follow the letter for the application widget you want to keep.  Each example
+        starts independently; the labels stand for returned values rather than literal IDs.
 
         For the two-pane examples, run this setup once per alternative. Destroy `.identity` before repeating it:
 
@@ -598,7 +598,7 @@ namespace eval ::splitlayout {
         ```
 
         The frames appear in the same order after either operation. Only the move changes the order returned by
-        [$layout children $r][splitlayout.children].
+        `$layout children $r` (see [children][splitlayout.children]).
 
         #### Move between two splits
 
@@ -682,11 +682,10 @@ namespace eval ::splitlayout {
         when the inner requirements change.
 
         ## Notebook workspaces
-        The first [addtab title][splitlayout.addtab] puts the existing tree in a notebook page. By default each further
-        call creates a root leaf. [tabs][splitlayout.tabs] lists stable page pathnames, [selecttab\
-        ?page?][splitlayout.selecttab] queries or selects a page, and [root ?page?][splitlayout.root] returns the
-        selected or specified root. For example:
-
+        The first `addtab title` puts the existing tree in a notebook page (see [addtab][splitlayout.addtab]). By
+        default each further call creates a root leaf. [tabs][splitlayout.tabs] lists stable page pathnames, `selecttab
+        ?page?` queries or selects a page, and `root ?page?` returns the selected or specified root (see
+        [selecttab][splitlayout.selecttab], [root][splitlayout.root]). For example:
         ```tcl
         set transient [.layout addtab Transient]
         set ac [.layout addtab AC]
@@ -720,21 +719,21 @@ namespace eval ::splitlayout {
 
         **The first tab inherits the layout.** It adopts the current tree, including pane IDs and content frames, and
         inherits the constructor's permission to have zero leaves. You may also opt in when creating the first tab with
-        [addtab Main -empty][splitlayout.addtab] on an ordinary manager. A populated tree is adopted intact. An unused
-        default root leaf is discarded so a fresh manager can still create its first tab empty.
+        `addtab Main -empty` on an ordinary manager (see [addtab][splitlayout.addtab]). A populated tree is adopted
+        intact. An unused default root leaf is discarded so a fresh manager can still create its first tab empty.
 
-        **Later tabs choose independently.** [addtab title][splitlayout.addtab] creates one root leaf and replaces the
-        last departing pane with a placeholder. [addtab title -empty][splitlayout.addtab] starts with zero
-        leaves. Moving, hiding, undocking or removing its last pane leaves the page empty and selectable. An empty page
-        is a single drop target.  [move $leaf -tab $page][splitlayout.move] and [dock $floating -tab
-        $page][splitlayout.dock] place the incoming pane at its root.  [addleaf $page][splitlayout.addleaf] creates a
-        fresh leaf there without changing the selected tab.
+        **Later tabs choose independently.** `addtab title` creates one root leaf and replaces the last departing pane
+        with a placeholder (see [addtab][splitlayout.addtab]). `addtab title -empty` starts with zero leaves (see
+        [addtab][splitlayout.addtab]). Moving, hiding, undocking or removing its last pane leaves the page empty and
+        selectable. An empty page is a single drop target.  `move $leaf -tab $page` and `dock $floating -tab $page`
+        place the incoming pane at its root (see [move][splitlayout.move], [dock][splitlayout.dock]).  `addleaf $page`
+        creates a fresh leaf there without changing the selected tab (see [addleaf][splitlayout.addleaf]).
 
         ### Reordering tabs
-        Use [movetab $page -before $other][splitlayout.movetab] or [movetab $page -after $other][splitlayout.movetab]
-        to reorder the tab strip. The selected page, pane IDs, and split proportions survive the move. To reorder with
-        the mouse, press a tab label and drag to either half of another label. The insertion line shows where release
-        will place the tab.  Escape or release outside a label cancels. A click selects the tab.
+        Use `movetab $page -before $other` or `movetab $page -after $other` to reorder the tab strip (see
+        [movetab][splitlayout.movetab]). The selected page, pane IDs, and split proportions survive the move. To
+        reorder with the mouse, press a tab label and drag to either half of another label. The insertion line shows
+        where release will place the tab.  Escape or release outside a label cancels. A click selects the tab.
 
         Hold a dragged header over a tab label briefly to open that page. Drop inside it using the ordinary centre,
         edge, outer rim and sash destinations. Hovering alone never commits a change. Releasing over a label leaves
@@ -772,17 +771,17 @@ namespace eval ::splitlayout {
 
         ### Renaming a tab
         Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
-        cancels. Use [edittab $page][splitlayout.edittab] to open the same editor from application code. Set
-        `-tabrename false` to disable interactive editing and discard an open edit. Use [tabtitle\
-        $page][splitlayout.tabtitle] to read the committed label or [tabtitle $page $text][splitlayout.tabtitle] to set
-        it, even when interactive editing is disabled. An empty string clears the label.  Changing the title preserves
-        the page pathname and its content.
+        cancels. Use `edittab $page` to open the same editor from application code (see
+        [edittab][splitlayout.edittab]). Set `-tabrename false` to disable interactive editing and discard an open
+        edit. Use `tabtitle $page` to read the committed label or `tabtitle $page $text` to set it, even when
+        interactive editing is disabled (see [tabtitle][splitlayout.tabtitle]). An empty string clears the label.
+        Changing the title preserves the page pathname and its content.
 
         ### Deleting a tab
-        [deletetab $page][splitlayout.deletetab] destroys its docked tree and every hidden or individually floating
-        pane whose remembered home is that page. A pane already moved or redocked into another page belongs to that
-        page. All affected content frames and split nodes are checked for `-nodestroy` before deletion. If any are
-        protected, the command raises a constraint error and the entire tab survives.
+        `deletetab $page` destroys its docked tree and every hidden or individually floating pane whose remembered home
+        is that page (see [deletetab][splitlayout.deletetab]). A pane already moved or redocked into another page
+        belongs to that page. All affected content frames and split nodes are checked for `-nodestroy` before
+        deletion. If any are protected, the command raises a constraint error and the entire tab survives.
 
         By default, hovering over a tab reveals a close cross at the trailing edge of its label. Press and release on
         the same cross to delete that page, including when another page is selected. Releasing elsewhere or pressing
@@ -793,8 +792,8 @@ namespace eval ::splitlayout {
 
         Set `-tabclosebutton` to `hover` (default), `always`, or `none` at construction or with `configure`. Hover
         reserves the same space as always so labels stay still. None removes that space.  Deleting the last tab leaves
-        a plain, rootless manager. Use [addleaf][splitlayout.addleaf] to populate it directly, or [addtab\
-        title][splitlayout.addtab] to start a new notebook.
+        a plain, rootless manager. Use [addleaf][splitlayout.addleaf] to populate it directly, or `addtab title` to
+        start a new notebook (see [addtab][splitlayout.addtab]).
 
         ### Move to an empty tab
         For this example, start with a fresh manager and its unused initial leaf:
@@ -818,8 +817,8 @@ namespace eval ::splitlayout {
         +-----------+                          +-----------+
         ```
 
-        The outer boxes here are pages. The root of Home becomes empty, and [$layout root $dest][splitlayout.root]
-        returns `$a`. Frame A can still be addressed through the same leaf ID.
+        The outer boxes here are pages. The root of Home becomes empty, and `$layout root $dest`
+        returns `$a` (see [root][splitlayout.root]). Frame A can still be addressed through the same leaf ID.
 
         ### Floating managed content
         [undock][splitlayout.undock] promotes an existing leaf's content frame to a native window, removes its leaf
@@ -849,16 +848,18 @@ namespace eval ::splitlayout {
         reuses a matching parent orientation, converts a leaf target into a split when necessary, or wraps a split
         target in a new parent. Existing pane shares are divided equally at the insertion point.
 
-        Use [hide leaf][splitlayout.hide] to release the pane's space while retaining its content frame and
-        widgets. The returned frame pathname doubles as its hidden token. Use [hidden][splitlayout.hidden] to list
-        these frames and [show frame][splitlayout.show] to restore one at its remembered position. Hidden content is
-        outside the logical tree. Hiding and showing respect subtree limits. A refused show can be retried. Use [remove\
-        frame][splitlayout.remove] to discard hidden content.
+        Use `hide leaf` to release the pane's space while retaining its content frame and widgets (see
+        [hide][splitlayout.hide]). The returned frame pathname doubles as its hidden token. Use
+        [hidden][splitlayout.hidden] to list these frames and `show frame` to restore one at its remembered position
+        (see [show][splitlayout.show]). Hidden content is outside the logical tree. Hiding and showing respect subtree
+        limits. A refused show can be retried. Use `remove frame` to discard hidden content (see
+        [remove][splitlayout.remove]).
 
-        Use [header leaf -closeaction hide][splitlayout.header] to make its header cross hide the content, `destroy`
-        (the default) to delete it, or `none` to disable the button. The setting follows the content. The separate
-        `-nohide` flag blocks hiding from either the header or the command. A pane protected only by `-nodestroy` can
-        be hidden. Floating headers follow the same rules; the native window close button follows `-onclose`.
+        Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
+        delete it, or `none` to disable the button (see [header][splitlayout.header]). The setting follows the
+        content. The separate `-nohide` flag blocks hiding from either the header or the command. A pane protected only
+        by `-nodestroy` can be hidden. Floating headers follow the same rules; the native window close button follows
+        `-onclose`.
 
         With no destination, [dock][splitlayout.dock] tries the sibling positions saved by
         [undock][splitlayout.undock], nearest first, with the original orientation and relative order (following
@@ -878,25 +879,26 @@ namespace eval ::splitlayout {
         [undock][splitlayout.undock] accepts `-title` (default `splitlayout`), `-geometry` (default current content
         size and position), and `-onclose dock|destroy` (default `dock`). The native close button therefore returns
         content to the current layout by default, trying its remembered position before using the fallback
-        destination. Use `-onclose destroy` to discard the content on close, or [$manager remove\
-        $floating][splitlayout.remove] to destroy it explicitly. [$manager clear][splitlayout.clear] and removing the
-        docked root clear only the docked tree; floating windows remain owned by the manager. Destroying the manager or
-        an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a floating frame
-        removes its record.
+        destination. Use `-onclose destroy` to discard the content on close, or `$manager remove $floating` to destroy
+        it explicitly (see [remove][splitlayout.remove]). `$manager clear` and removing the docked root clear only the
+        docked tree; floating windows remain owned by the manager (see [clear][splitlayout.clear]). Destroying the
+        manager or an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a floating
+        frame removes its record.
 
         Floating tokens are opaque, manager-specific handles. They expire on docking or removal, and must not be
-        reused. [floating][splitlayout.floating] lists these tokens; [floating $token][splitlayout.floating] returns a
-        dictionary with `id`, `frame`, `title`, `geometry`, `state`, and `onclose`. [frame $token][splitlayout.frame]
-        returns the retained frame. Docked-tree commands ([tree][splitlayout.tree], [leaves][splitlayout.leaves],
+        reused. [floating][splitlayout.floating] lists these tokens; `floating $token` returns a
+        dictionary with `id`, `frame`, `title`, `geometry`, `state`, and `onclose` (see
+        [floating][splitlayout.floating]). `frame $token` returns the retained frame (see
+        [frame][splitlayout.frame]). Docked-tree commands ([tree][splitlayout.tree], [leaves][splitlayout.leaves],
         [node][splitlayout.node], and [locate][splitlayout.locate]) exclude floating content;
         [widgets][splitlayout.widgets] still exposes its actual Tk ancestry and `wm` geometry manager.
 
         Content frames are **classic `labelframe` widgets with class `Frame`**, borderless while docked, because Tk's
         `wm manage` cannot promote `ttk::frame`. The hull, panedwindows, and header buttons retain their ttk behavior;
-        leaf wrappers use classic frames for configurable borders. Code using [frame $leaf][splitlayout.frame] for
+        leaf wrappers use classic frames for configurable borders. Code using `frame $leaf` for
         `pack`, `grid`, or child creation continues to work; ttk-only frame options such as `-style` are no longer
-        available on that content frame. Place themed widgets inside it when needed. Actual parentage remains the
-        layout hull throughout the round trip.
+        available on that content frame (see [frame][splitlayout.frame]). Place themed widgets inside it when
+        needed. Actual parentage remains the layout hull throughout the round trip.
 
         Tk default bindtags follow the changed toplevel. The manager also retargets explicit bindtag entries naming the
         old toplevel, restoring unchanged custom lists on docking and preserving other edits made while
@@ -951,9 +953,9 @@ namespace eval ::splitlayout {
         +---------------------------------+
         ```
 
-        While floating, [$layout frame $f][splitlayout.frame] returns `$frameA` and `a` has expired. On docking, `f`
-        expires and [$layout frame $x][splitlayout.frame] returns the same pathname. The example uses the remembered
-        position with its original siblings still present.
+        While floating, `$layout frame $f` returns `$frameA` and `a` has expired (see [frame][splitlayout.frame]). On
+        docking, `f` expires and `$layout frame $x` returns the same pathname (see [frame][splitlayout.frame]). The
+        example uses the remembered position with its original siblings still present.
 
         #### Hide and show
 
@@ -993,7 +995,8 @@ namespace eval ::splitlayout {
         ```
 
         While hidden, frame A is unmapped and its pathname is the handle accepted by [show][splitlayout.show]. The
-        original leaf ID `a` expires on hide. After show, [$layout frame $x][splitlayout.frame] returns `$frameA`.
+        original leaf ID `a` expires on hide. After show, `$layout frame $x` returns `$frameA` (see
+        [frame][splitlayout.frame]).
 
         ## Sizing and constraints
 
@@ -1007,19 +1010,20 @@ namespace eval ::splitlayout {
         $manager minsize $leaf 0 0                   ;# Clear the content-area minimum
         ```
 
-        [minsize id ?width height?][splitlayout.minsize] accepts a docked leaf ID, floating token, or hidden
-        frame. Both dimensions must be supplied together as nonnegative integer pixels; the default is `{0 0}`. Splits
-        have calculated requirements, not independently assignable minima. Values belong to content: they follow swaps,
-        moves, the child selected by [split -keep][splitlayout.split], and undocking/redocking. A newly created leaf
-        starts at `{0 0}`. Removing content removes its stored minimum.
+        `minsize id ?width height?` accepts a docked leaf ID, floating token, or hidden frame (see
+        [minsize][splitlayout.minsize]). Both dimensions must be supplied together as nonnegative integer pixels; the
+        default is `{0 0}`. Splits have calculated requirements, not independently assignable minima. Values belong to
+        content: they follow swaps, moves, the child selected by `split -keep`, and undocking/redocking (see
+        [split][splitlayout.split]). A newly created leaf starts at `{0 0}`. Removing content removes its stored
+        minimum.
 
-        [requiredsize id][splitlayout.requiredsize] accepts a leaf, split, floating token, or hidden frame and returns
-        `{width height}`. It adds header/button space and leaf borders to the content minimum. For a horizontal split,
-        child widths and themed sash widths are summed and the largest child height is used. Vertical splits use the
-        opposite axes. Each split's structure border and padding are added when enabled. Removing, inserting, or moving
-        children updates the calculated requirement. The query excludes the manager hull's padding/border, native
-        window decorations, and application widget requests. It works before mapping; sash dimensions come from the
-        active ttk theme without modifying its styles.
+        `requiredsize id` accepts a leaf, split, floating token, or hidden frame and returns `{width height}` (see
+        [requiredsize][splitlayout.requiredsize]). It adds header/button space and leaf borders to the content
+        minimum. For a horizontal split, child widths and themed sash widths are summed and the largest child height is
+        used. Vertical splits use the opposite axes. Each split's structure border and padding are added when
+        enabled. Removing, inserting, or moving children updates the calculated requirement. The query excludes the
+        manager hull's padding/border, native window decorations, and application widget requests. It works before
+        mapping; sash dimensions come from the active ttk theme without modifying its styles.
 
         With explicit minima configured, requested proportions are fitted to available space while respecting child
         requirements. Both live and deferred sash gestures stop at the adjacent panes' feasible limits. When the parent
@@ -1061,11 +1065,10 @@ namespace eval ::splitlayout {
         widgets.
 
         ### Per-node constraints
-        Use [constraints id][splitlayout.constraints] to query settings including defaults, [constraints id
-        option][splitlayout.constraints] to query one value, and [constraints id option value
-        ...][splitlayout.constraints] to change several settings atomically. Floating tokens and hidden frame pathnames
-        are accepted for content flags. Constraints are independent between manager instances, including nested
-        managers.
+        Use `constraints id` to query settings including defaults, `constraints id option` to query one value, and
+        `constraints id option value ...` to change several settings atomically (see
+        [constraints][splitlayout.constraints]). Floating tokens and hidden frame pathnames are accepted for content
+        flags. Constraints are independent between manager instances, including nested managers.
 
         ```tcl
         set manager [splitlayout .constrained]
@@ -1090,9 +1093,9 @@ namespace eval ::splitlayout {
         | `-maxdepth`   | -1                        | Docked node                 | Maximum depth below the node; -1 means unlimited.                                      |
 
         #### What follows a pane during swap and move
-        [swap a b][splitlayout.swap] exchanges the two content frames. The leaf IDs stay in their original positions.
-        [move leaf ...][splitlayout.move] relocates the source leaf with its ID and frame. Both commands preserve the
-        application widgets inside each surviving frame.
+        `swap a b` exchanges the two content frames (see [swap][splitlayout.swap]). The leaf IDs stay in their original
+        positions.  `move leaf ...` relocates the source leaf with its ID and frame (see
+        [move][splitlayout.move]). Both commands preserve the application widgets inside each surviving frame.
 
         | Setting                                                                                                              | During a swap                                                             | During a move                                                                |
         |----------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|------------------------------------------------------------------------------|
@@ -1155,9 +1158,9 @@ namespace eval ::splitlayout {
         Invalid lists reject the whole update without changing settings or cancelling active gestures.
 
         Default docking still tries its remembered destination (or the existing fallback); it does not search for an
-        unblocked edge. If that destination is blocked, use an explicit open edge such as [dock\
-        -right][splitlayout.dock], or drag to that edge. Buttons and native close requests use the same
-        default-destination validation as before.
+        unblocked edge. If that destination is blocked, use an explicit open edge such as `dock -right`, or drag to
+        that edge (see [dock][splitlayout.dock]). Buttons and native close requests use the same default-destination
+        validation as before.
 
         Locked is stored explicitly. Setting `-nomove true -noundock true` separately does not lock destinations.
         `-locked false` clears locking and both movement flags without changing other restrictions. Clearing either
@@ -1316,10 +1319,10 @@ namespace eval ::splitlayout {
         into separate splitlayout instances or other applications is not supported; an outside drop creates an owned
         floating window instead.
 
-        With handles enabled, [widget leaf][splitlayout.widget] returns the **pane wrapper**, whereas [frame\
-        leaf][splitlayout.frame] always returns the application content frame. [container leaf][splitlayout.container]
-        resolves the wrapper's outer geometry container; [container $contentFrame][splitlayout.container] resolves the
-        wrapper that packs the content. [node][splitlayout.node] recognizes either
+        With handles enabled, `widget leaf` returns the **pane wrapper**, whereas `frame leaf` always returns the
+        application content frame (see [widget][splitlayout.widget], [frame][splitlayout.frame]). `container leaf`
+        resolves the wrapper's outer geometry container; `container $contentFrame` resolves the wrapper that packs the
+        content (see [container][splitlayout.container]). [node][splitlayout.node] recognizes either
         pathname. [locate][splitlayout.locate] resolves application widgets and manager-owned grips to their current
         leaf. Logical [tree][splitlayout.tree] snapshots expose both `widget` and `frame`; actual
         [widgets][splitlayout.widgets] snapshots also include the wrappers, grip canvases, and any temporary preview
@@ -1455,9 +1458,9 @@ namespace eval ::splitlayout {
         the window is docked.
 
         ### Per-content appearance
-        [header id][splitlayout.header] and [leaf id][splitlayout.leaf] return effective dictionaries. Their keys match
-        `-headeropts` and `-leafopts`; [header][splitlayout.header] also accepts a literal `-title`. Query a single key
-        or update several keys together:
+        `header id` and `leaf id` return effective dictionaries (see [header][splitlayout.header],
+        [leaf][splitlayout.leaf]). Their keys match `-headeropts` and `-leafopts`; [header][splitlayout.header] also
+        accepts a literal `-title`. Query a single key or update several keys together:
 
         ```tcl
         set plot [lindex [$manager leaves] 0]
@@ -1489,13 +1492,13 @@ namespace eval ::splitlayout {
         `-headeropts -borderwidth` is a nonnegative integer pixel count (default `1`). A zero-width border is invisible.
         Changing either property cancels an active drag and applies to existing docked and floating headers.
 
-        [header id -title ?text?][splitlayout.header] accepts a docked leaf ID, floating token, or hidden frame. Titles
-        default to empty and follow their content through swaps, moves, retained-content splits, docking, and
-        undocking. They are independent of the native floating title set by [undock\
-        -title][splitlayout.undock]. Display uses one line, replacing line breaks with spaces and shortening long
-        headings with an ellipsis. The getter returns the original text, including a literal `inherit`. A setter
-        returns the full header settings dictionary.  Centering reserves equal space at both ends for either button
-        alignment, keeping the title clear of buttons.
+        `header id -title ?text?` accepts a docked leaf ID, floating token, or hidden frame (see
+        [header][splitlayout.header]). Titles default to empty and follow their content through swaps, moves,
+        retained-content splits, docking, and undocking. They are independent of the native floating title set by
+        `undock -title` (see [undock][splitlayout.undock]). Display uses one line, replacing line breaks with spaces
+        and shortening long headings with an ellipsis. The getter returns the original text, including a literal
+        `inherit`. A setter returns the full header settings dictionary.  Centering reserves equal space at both ends
+        for either button alignment, keeping the title clear of buttons.
 
         ### Title alignment and custom button images
         The `-titlealign` header key accepts `left`, `center` (default), or `right`, independently of
@@ -1518,10 +1521,10 @@ namespace eval ::splitlayout {
         The add button offers each legal edge of the current pane. Set `$manager configure -headeropts {-adddepth 0}`
         to add beside the current pane only. A depth of 1 also offers its parent group, and 2 includes its
         grandparent. The default `{}` includes all enclosing groups up to the page root. Override this for a single
-        pane with [$manager header $leaf -adddepth 1][splitlayout.header], or use `inherit` to follow the manager
-        setting again.  Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an empty
-        leaf. Bind to `<<SplitlayoutChanged>>` to populate its new content frame (see [Bindings]). Floating headers and
-        layouts without a permitted placement disable the button.
+        pane with `$manager header $leaf -adddepth 1`, or use `inherit` to follow the manager
+        setting again (see [header][splitlayout.header]).  Highlighting an entry outlines the proposed half of the
+        region.  Selecting it inserts an empty leaf. Bind to `<<SplitlayoutChanged>>` to populate its new content frame
+        (see [Bindings]). Floating headers and layouts without a permitted placement disable the button.
 
         An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
         drag-to-undock or an explicit [undock][splitlayout.undock] command when constraints allow it. A visible button
@@ -1623,9 +1626,9 @@ namespace eval ::splitlayout {
         panedwindows, and split proportions (subject to available pixel space). Disabling it removes the outlines and
         their spacing. Very small panes can still collapse under Tk's normal geometry constraints.
 
-        With this option enabled, [widget split][splitlayout.widget] returns the enclosing outline frame. Use
-        [panedwindow split][splitlayout.panedwindow] to obtain the native ttk panedwindow regardless of the option
-        value, for example:
+        With this option enabled, `widget split` returns the enclosing outline frame (see
+        [widget][splitlayout.widget]). Use `panedwindow split` to obtain the native ttk panedwindow regardless of the
+        option value, for example (see [panedwindow][splitlayout.panedwindow]):
 
         ```tcl
         set split [.outlined root]
@@ -1634,11 +1637,11 @@ namespace eval ::splitlayout {
         set position [$pw sashpos 0]
         ```
 
-        [node][splitlayout.node] recognizes both paths. [container split][splitlayout.container] returns the outer
-        geometry container, while [container $pw][splitlayout.container] returns the outline frame that packs the
-        native panedwindow. [tree][splitlayout.tree] includes both `widget` and `panedwindow` for splits;
-        [widgets][splitlayout.widgets] exposes the actual geometry containers. Outline frames remain immediate Tk
-        children of the hull.
+        [node][splitlayout.node] recognizes both paths. `container split` returns the outer geometry container, while
+        `container $pw` returns the outline frame that packs the native panedwindow (see
+        [container][splitlayout.container]). [tree][splitlayout.tree] includes both `widget` and `panedwindow` for
+        splits; [widgets][splitlayout.widgets] exposes the actual geometry containers. Outline frames remain immediate
+        Tk children of the hull.
 
         ## Application integration
 
@@ -1661,28 +1664,28 @@ namespace eval ::splitlayout {
         for removing entries from application state. Both lists can be empty. Temporary return slots created when a
         root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.
 
-         | Command or gesture                                                                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
-         |---------------------------------------------------------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-         | [Add a tab][splitlayout.addtab] (including the default + button)                                  | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
-         | [Delete a tab][splitlayout.deletetab] or click its close button                                   | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
-         | [Reorder tabs][splitlayout.movetab] by command or drag                                            | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
-         | [Set a tab title][splitlayout.tabtitle] or commit an inline edit                                  | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
-         | [Populate an empty page][splitlayout.addleaf]                                                     | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
-         | [Split a leaf][splitlayout.split]                                                                 | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
-         | [Insert beside a node][splitlayout.insert]                                                        | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
-         | Choose a header Add menu placement                                                                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
-         | [Move a leaf][splitlayout.move] by command or drop                                                | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
-         | [Swap panes][splitlayout.swap] by command or drop                                                 | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
-         | [Undock a leaf][splitlayout.undock]                                                               | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
-         | [Dock floating content][splitlayout.dock]                                                         | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-         | [Hide a leaf or floating pane][splitlayout.hide]                                                  | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
-         | [Show hidden content][splitlayout.show]                                                           | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-         | [Remove a subtree or detached pane][splitlayout.remove]                                           | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
-         | [Retain a node and remove its siblings][splitlayout.retain]                                       | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
-         | [Clear the active tree][splitlayout.clear]                                                        | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
-         | Set [ratio][splitlayout.ratio] or [proportions][splitlayout.proportions], or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
-         | [Restore a saved layout][splitlayout.restore]                                                     | Changed     | restore              | frames, pages                            | Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any.                                           |
-         | [Select a different tab][splitlayout.selecttab]                                                   | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
+        | Command or gesture                                                                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
+        |---------------------------------------------------------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+        | [Add a tab][splitlayout.addtab] (including the default + button)                                  | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
+        | [Delete a tab][splitlayout.deletetab] or click its close button                                   | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
+        | [Reorder tabs][splitlayout.movetab] by command or drag                                            | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
+        | [Set a tab title][splitlayout.tabtitle] or commit an inline edit                                  | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+        | [Populate an empty page][splitlayout.addleaf]                                                     | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
+        | [Split a leaf][splitlayout.split]                                                                 | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
+        | [Insert beside a node][splitlayout.insert]                                                        | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | Choose a header Add menu placement                                                                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | [Move a leaf][splitlayout.move] by command or drop                                                | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
+        | [Swap panes][splitlayout.swap] by command or drop                                                 | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
+        | [Undock a leaf][splitlayout.undock]                                                               | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
+        | [Dock floating content][splitlayout.dock]                                                         | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | [Hide a leaf or floating pane][splitlayout.hide]                                                  | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
+        | [Show hidden content][splitlayout.show]                                                           | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | [Remove a subtree or detached pane][splitlayout.remove]                                           | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
+        | [Retain a node and remove its siblings][splitlayout.retain]                                       | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
+        | [Clear the active tree][splitlayout.clear]                                                        | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
+        | Set [ratio][splitlayout.ratio] or [proportions][splitlayout.proportions], or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
+        | [Restore a saved layout][splitlayout.restore]                                                     | Changed     | restore              | frames, pages                            | Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any.                                           |
+        | [Select a different tab][splitlayout.selecttab]                                                   | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
 
         In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`.
         `page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
@@ -2881,7 +2884,12 @@ oo::configurable create ::splitlayout::splitlayout {
             my FinishTabEdit 0
             break
         }]
-        bind $entry <FocusOut> [namespace code {my FinishTabEdit 1}]
+        bind $entry <FocusOut> [namespace code {
+            # A queued FocusOut may arrive after the editor has regained focus.
+            if {[focus -displayof $Book] ne "$Book.tabEditor"} {
+                my FinishTabEdit 1
+            }
+        }]
         # A click on a frame need not change keyboard focus.
         bind $EditOwner <ButtonPress-1> +[namespace code {my TabEditClick %W}]
         focus $entry

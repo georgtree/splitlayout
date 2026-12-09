@@ -280,7 +280,7 @@ pane’s current state.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Docked</p></td>
-<td><p>Leaf ID. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node $frame</span></a> to find it from the content frame pathname.</p></td>
+<td><p>Leaf ID. Use <code class="docutils literal notranslate"><span class="pre">node</span> <span class="pre">$frame</span></code> to find it from the content frame pathname (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p>Floating</p></td>
 <td><p>Token returned by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a> or listed by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a>.</p></td>
@@ -431,8 +431,8 @@ leaf becomes a new split containing the source and a new leaf for the target’s
 new target-content leaf identifier. If the target is already a split, a new parent split is created around the
 source and target subtree; the target keeps its identifier unless source removal leaves it with a sole child
 and normal collapse promotes that child. A split target may contain the source, including the root. For
-example, using <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move</span></a> with <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root</span></a> as the target in <code class="docutils literal notranslate"><span class="pre">.layout</span> <span class="pre">move</span> <span class="pre">$source</span>
-<span class="pre">-right</span> <span class="pre">[.layout</span> <span class="pre">root]</span></code> places the source beside the remaining layout in a new horizontal root. The source
+example, <code class="docutils literal notranslate"><span class="pre">.layout</span> <span class="pre">move</span> <span class="pre">$source</span> <span class="pre">-right</span> <span class="pre">[.layout</span> <span class="pre">root]</span></code> places the source beside the remaining layout in a new
+horizontal root (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root</span></a>). The source
 identifier remains unchanged and is also the command’s return value.</p>
 <p>For example, a perpendicular move in a two-pane horizontal layout changes it to a vertical layout:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">splitlayout</span><span class="w"> </span>.example
@@ -485,8 +485,9 @@ structural changes. To destroy the entire layout, use <code class="docutils lite
 <section id="how-layout-operations-change-ids">
 <span id="r-splitlayout-how-layout-operations-change-ids"></span><span id="r-3a3asplitlayoutqzhow20layout20operations20change20ids"></span><h3>How layout operations change IDs<a class="headerlink" href="#how-layout-operations-change-ids" title="Link to this heading"></a></h3>
 <p>Each box represents a logical node. A split encloses its children in pane order. In a leaf label such as <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">/</span>
-<span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code> is the node ID held in <code class="docutils literal notranslate"><span class="pre">$a</span></code> and <code class="docutils literal notranslate"><span class="pre">A</span></code> stands for the pathname returned by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">$layout frame $a</span></a>. Follow the letter for the application widget you want to keep.  Each example starts
-independently; the labels stand for returned values rather than literal IDs.</p>
+<span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code> is the node ID held in <code class="docutils literal notranslate"><span class="pre">$a</span></code> and <code class="docutils literal notranslate"><span class="pre">A</span></code> stands for the pathname returned by <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$a</span></code> (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). Follow the letter for the application widget you want to keep.  Each example
+starts independently; the labels stand for returned values rather than literal IDs.</p>
 <p>For the two-pane examples, run this setup once per alternative. Destroy <code class="docutils literal notranslate"><span class="pre">.identity</span></code> before repeating it:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>layout<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">splitlayout</span><span class="o">::</span>splitlayout<span class="w"> </span>.identity<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>r<span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">root</span><span class="k">]</span>
@@ -528,7 +529,7 @@ operations create frame C.</p>
 </figcaption>
 </figure>
 <p>The frames appear in the same order after either operation. Only the move changes the order returned by
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3achildren"><span class="std std-ref">$layout children $r</span></a>.</p>
+<code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">children</span> <span class="pre">$r</span></code> (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3achildren"><span class="std std-ref">children</span></a>).</p>
 </section>
 <section id="move-between-two-splits">
 <span id="r-splitlayout-move-between-two-splits"></span><span id="r-3a3asplitlayoutqzmove20between20two20splits"></span><h4>Move between two splits<a class="headerlink" href="#move-between-two-splits" title="Link to this heading"></a></h4>
@@ -577,9 +578,10 @@ when the inner requirements change.</p>
 </section>
 <section id="notebook-workspaces">
 <span id="r-splitlayout-notebook-workspaces"></span><span id="r-3a3asplitlayoutqznotebook20workspaces"></span><h2>Notebook workspaces<a class="headerlink" href="#notebook-workspaces" title="Link to this heading"></a></h2>
-<p>The first <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab title</span></a> puts the existing tree in a notebook page. By default each further
-call creates a root leaf. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"><span class="std std-ref">tabs</span></a> lists stable page pathnames, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"><span class="std std-ref">selecttab ?page?</span></a> queries or selects a page, and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root ?page?</span></a> returns the
-selected or specified root. For example:</p>
+<p>The first <code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">title</span></code> puts the existing tree in a notebook page (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>). By
+default each further call creates a root leaf. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"><span class="std std-ref">tabs</span></a> lists stable page pathnames, <code class="docutils literal notranslate"><span class="pre">selecttab</span>
+<span class="pre">?page?</span></code> queries or selects a page, and <code class="docutils literal notranslate"><span class="pre">root</span> <span class="pre">?page?</span></code> returns the selected or specified root (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"><span class="std std-ref">selecttab</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root</span></a>). For example:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>transient<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>addtab<span class="w"> </span>Transient<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>ac<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>addtab<span class="w"> </span>AC<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>plot<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>leaves<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>root<span class="w"> </span><span class="nv">$transient</span><span class="k">]]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
@@ -610,21 +612,21 @@ immediately. Before the first leaf is added, <a class="reference internal" href=
 </div>
 <p><strong>The first tab inherits the layout.</strong> It adopts the current tree, including pane IDs and content frames, and
 inherits the constructor’s permission to have zero leaves. You may also opt in when creating the first tab with
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab Main -empty</span></a> on an ordinary manager. A populated tree is adopted intact. An unused
-default root leaf is discarded so a fresh manager can still create its first tab empty.</p>
-<p><strong>Later tabs choose independently.</strong> <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab title</span></a> creates one root leaf and replaces the
-last departing pane with a placeholder. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab title -empty</span></a> starts with zero
-leaves. Moving, hiding, undocking or removing its last pane leaves the page empty and selectable. An empty page
-is a single drop target.  <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move $leaf -tab $page</span></a> and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adock"><span class="std std-ref">dock $floating -tab
-$page</span></a> place the incoming pane at its root.  <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddleaf"><span class="std std-ref">addleaf $page</span></a> creates a
-fresh leaf there without changing the selected tab.</p>
+<code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">Main</span> <span class="pre">-empty</span></code> on an ordinary manager (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>). A populated tree is adopted
+intact. An unused default root leaf is discarded so a fresh manager can still create its first tab empty.</p>
+<p><strong>Later tabs choose independently.</strong> <code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">title</span></code> creates one root leaf and replaces the last departing pane
+with a placeholder (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>). <code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">title</span> <span class="pre">-empty</span></code> starts with zero leaves (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>). Moving, hiding, undocking or removing its last pane leaves the page empty and
+selectable. An empty page is a single drop target.  <code class="docutils literal notranslate"><span class="pre">move</span> <span class="pre">$leaf</span> <span class="pre">-tab</span> <span class="pre">$page</span></code> and <code class="docutils literal notranslate"><span class="pre">dock</span> <span class="pre">$floating</span> <span class="pre">-tab</span> <span class="pre">$page</span></code>
+place the incoming pane at its root (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adock"><span class="std std-ref">dock</span></a>).  <code class="docutils literal notranslate"><span class="pre">addleaf</span> <span class="pre">$page</span></code>
+creates a fresh leaf there without changing the selected tab (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddleaf"><span class="std std-ref">addleaf</span></a>).</p>
 </section>
 <section id="reordering-tabs">
 <span id="r-splitlayout-reordering-tabs"></span><span id="r-3a3asplitlayoutqzreordering20tabs"></span><h3>Reordering tabs<a class="headerlink" href="#reordering-tabs" title="Link to this heading"></a></h3>
-<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amovetab"><span class="std std-ref">movetab $page -before $other</span></a> or <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amovetab"><span class="std std-ref">movetab $page -after $other</span></a>
-to reorder the tab strip. The selected page, pane IDs, and split proportions survive the move. To reorder with
-the mouse, press a tab label and drag to either half of another label. The insertion line shows where release
-will place the tab.  Escape or release outside a label cancels. A click selects the tab.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">movetab</span> <span class="pre">$page</span> <span class="pre">-before</span> <span class="pre">$other</span></code> or <code class="docutils literal notranslate"><span class="pre">movetab</span> <span class="pre">$page</span> <span class="pre">-after</span> <span class="pre">$other</span></code> to reorder the tab strip (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amovetab"><span class="std std-ref">movetab</span></a>). The selected page, pane IDs, and split proportions survive the move. To
+reorder with the mouse, press a tab label and drag to either half of another label. The insertion line shows
+where release will place the tab.  Escape or release outside a label cancels. A click selects the tab.</p>
 <p>Hold a dragged header over a tab label briefly to open that page. Drop inside it using the ordinary centre,
 edge, outer rim and sash destinations. Hovering alone never commits a change. Releasing over a label leaves
 both trees intact; Escape restores the starting page. The usual movement, boundary and subtree constraints
@@ -660,17 +662,18 @@ button size and the space reserved for the controls. The application owns the su
 <section id="renaming-a-tab">
 <span id="r-splitlayout-renaming-a-tab"></span><span id="r-3a3asplitlayoutqzrenaming20a20tab"></span><h3>Renaming a tab<a class="headerlink" href="#renaming-a-tab" title="Link to this heading"></a></h3>
 <p>Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
-cancels. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aedittab"><span class="std std-ref">edittab $page</span></a> to open the same editor from application code. Set
-<code class="docutils literal notranslate"><span class="pre">-tabrename</span> <span class="pre">false</span></code> to disable interactive editing and discard an open edit. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"><span class="std std-ref">tabtitle $page</span></a> to read the committed label or <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"><span class="std std-ref">tabtitle $page $text</span></a> to set
-it, even when interactive editing is disabled. An empty string clears the label.  Changing the title preserves
-the page pathname and its content.</p>
+cancels. Use <code class="docutils literal notranslate"><span class="pre">edittab</span> <span class="pre">$page</span></code> to open the same editor from application code (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aedittab"><span class="std std-ref">edittab</span></a>). Set <code class="docutils literal notranslate"><span class="pre">-tabrename</span> <span class="pre">false</span></code> to disable interactive editing and discard an open
+edit. Use <code class="docutils literal notranslate"><span class="pre">tabtitle</span> <span class="pre">$page</span></code> to read the committed label or <code class="docutils literal notranslate"><span class="pre">tabtitle</span> <span class="pre">$page</span> <span class="pre">$text</span></code> to set it, even when
+interactive editing is disabled (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"><span class="std std-ref">tabtitle</span></a>). An empty string clears the label.
+Changing the title preserves the page pathname and its content.</p>
 </section>
 <section id="deleting-a-tab">
 <span id="r-splitlayout-deleting-a-tab"></span><span id="r-3a3asplitlayoutqzdeleting20a20tab"></span><h3>Deleting a tab<a class="headerlink" href="#deleting-a-tab" title="Link to this heading"></a></h3>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adeletetab"><span class="std std-ref">deletetab $page</span></a> destroys its docked tree and every hidden or individually floating
-pane whose remembered home is that page. A pane already moved or redocked into another page belongs to that
-page. All affected content frames and split nodes are checked for <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> before deletion. If any are
-protected, the command raises a constraint error and the entire tab survives.</p>
+<p><code class="docutils literal notranslate"><span class="pre">deletetab</span> <span class="pre">$page</span></code> destroys its docked tree and every hidden or individually floating pane whose remembered home
+is that page (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adeletetab"><span class="std std-ref">deletetab</span></a>). A pane already moved or redocked into another page
+belongs to that page. All affected content frames and split nodes are checked for <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> before
+deletion. If any are protected, the command raises a constraint error and the entire tab survives.</p>
 <p>By default, hovering over a tab reveals a close cross at the trailing edge of its label. Press and release on
 the same cross to delete that page, including when another page is selected. Releasing elsewhere or pressing
 Escape cancels. Drag the label text to reorder. Once the drag crosses the threshold, the cursor changes to the
@@ -679,7 +682,8 @@ cross. The cross uses <a class="reference internal" href="#r-symbolqz3a3asplitla
 <code class="docutils literal notranslate"><span class="pre">-closeaction</span></code> applies only to individual panes.</p>
 <p>Set <code class="docutils literal notranslate"><span class="pre">-tabclosebutton</span></code> to <code class="docutils literal notranslate"><span class="pre">hover</span></code> (default), <code class="docutils literal notranslate"><span class="pre">always</span></code>, or <code class="docutils literal notranslate"><span class="pre">none</span></code> at construction or with <code class="docutils literal notranslate"><span class="pre">configure</span></code>. Hover
 reserves the same space as always so labels stay still. None removes that space.  Deleting the last tab leaves
-a plain, rootless manager. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddleaf"><span class="std std-ref">addleaf</span></a> to populate it directly, or <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab title</span></a> to start a new notebook.</p>
+a plain, rootless manager. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddleaf"><span class="std std-ref">addleaf</span></a> to populate it directly, or <code class="docutils literal notranslate"><span class="pre">addtab</span> <span class="pre">title</span></code> to
+start a new notebook (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>).</p>
 </section>
 <section id="move-to-an-empty-tab">
 <span id="r-splitlayout-move-to-an-empty-tab"></span><span id="r-3a3asplitlayoutqzmove20to20an20empty20tab"></span><h3>Move to an empty tab<a class="headerlink" href="#move-to-an-empty-tab" title="Link to this heading"></a></h3>
@@ -697,8 +701,8 @@ a plain, rootless manager. Use <a class="reference internal" href="#r-symbolqz3a
 <p><span class="caption-text">Figure 4. Transferring the root leaf between tabs</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>The outer boxes here are pages. The root of Home becomes empty, and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">$layout root $dest</span></a>
-returns <code class="docutils literal notranslate"><span class="pre">$a</span></code>. Frame A can still be addressed through the same leaf ID.</p>
+<p>The outer boxes here are pages. The root of Home becomes empty, and <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">root</span> <span class="pre">$dest</span></code>
+returns <code class="docutils literal notranslate"><span class="pre">$a</span></code> (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"><span class="std std-ref">root</span></a>). Frame A can still be addressed through the same leaf ID.</p>
 </section>
 <section id="floating-managed-content">
 <span id="r-splitlayout-floating-managed-content"></span><span id="r-3a3asplitlayoutqzfloating20managed20content"></span><h3>Floating managed content<a class="headerlink" href="#floating-managed-content" title="Link to this heading"></a></h3>
@@ -726,14 +730,17 @@ placement rules as <a class="reference internal" href="#r-symbolqz3a3asplitlayou
 most one. Edge destinations accept leaves or splits; sibling destinations require a non-root target. Docking
 reuses a matching parent orientation, converts a leaf target into a split when necessary, or wraps a split
 target in a new parent. Existing pane shares are divided equally at the insertion point.</p>
-<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahide"><span class="std std-ref">hide leaf</span></a> to release the pane’s space while retaining its content frame and
-widgets. The returned frame pathname doubles as its hidden token. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahidden"><span class="std std-ref">hidden</span></a> to list
-these frames and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show frame</span></a> to restore one at its remembered position. Hidden content is
-outside the logical tree. Hiding and showing respect subtree limits. A refused show can be retried. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">remove frame</span></a> to discard hidden content.</p>
-<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header leaf -closeaction hide</span></a> to make its header cross hide the content, <code class="docutils literal notranslate"><span class="pre">destroy</span></code>
-(the default) to delete it, or <code class="docutils literal notranslate"><span class="pre">none</span></code> to disable the button. The setting follows the content. The separate
-<code class="docutils literal notranslate"><span class="pre">-nohide</span></code> flag blocks hiding from either the header or the command. A pane protected only by <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> can
-be hidden. Floating headers follow the same rules; the native window close button follows <code class="docutils literal notranslate"><span class="pre">-onclose</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">hide</span> <span class="pre">leaf</span></code> to release the pane’s space while retaining its content frame and widgets (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahide"><span class="std std-ref">hide</span></a>). The returned frame pathname doubles as its hidden token. Use
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahidden"><span class="std std-ref">hidden</span></a> to list these frames and <code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">frame</span></code> to restore one at its remembered position
+(see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a>). Hidden content is outside the logical tree. Hiding and showing respect subtree
+limits. A refused show can be retried. Use <code class="docutils literal notranslate"><span class="pre">remove</span> <span class="pre">frame</span></code> to discard hidden content (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">remove</span></a>).</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">leaf</span> <span class="pre">-closeaction</span> <span class="pre">hide</span></code> to make its header cross hide the content, <code class="docutils literal notranslate"><span class="pre">destroy</span></code> (the default) to
+delete it, or <code class="docutils literal notranslate"><span class="pre">none</span></code> to disable the button (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>). The setting follows the
+content. The separate <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> flag blocks hiding from either the header or the command. A pane protected only
+by <code class="docutils literal notranslate"><span class="pre">-nodestroy</span></code> can be hidden. Floating headers follow the same rules; the native window close button follows
+<code class="docutils literal notranslate"><span class="pre">-onclose</span></code>.</p>
 <p>With no destination, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adock"><span class="std std-ref">dock</span></a> tries the sibling positions saved by
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a>, nearest first, with the original orientation and relative order (following
 siblings take precedence at equal distance). The first surviving sibling node is used, including if it has
@@ -751,22 +758,24 @@ are retained. Explicit destinations always follow the requested placement instea
 <p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a> accepts <code class="docutils literal notranslate"><span class="pre">-title</span></code> (default <code class="docutils literal notranslate"><span class="pre">splitlayout</span></code>), <code class="docutils literal notranslate"><span class="pre">-geometry</span></code> (default current content
 size and position), and <code class="docutils literal notranslate"><span class="pre">-onclose</span> <span class="pre">dock|destroy</span></code> (default <code class="docutils literal notranslate"><span class="pre">dock</span></code>). The native close button therefore returns
 content to the current layout by default, trying its remembered position before using the fallback
-destination. Use <code class="docutils literal notranslate"><span class="pre">-onclose</span> <span class="pre">destroy</span></code> to discard the content on close, or <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">$manager remove $floating</span></a> to destroy it explicitly. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aclear"><span class="std std-ref">$manager clear</span></a> and removing the
-docked root clear only the docked tree; floating windows remain owned by the manager. Destroying the manager or
-an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a floating frame
-removes its record.</p>
+destination. Use <code class="docutils literal notranslate"><span class="pre">-onclose</span> <span class="pre">destroy</span></code> to discard the content on close, or <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">remove</span> <span class="pre">$floating</span></code> to destroy
+it explicitly (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">remove</span></a>). <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">clear</span></code> and removing the docked root clear only the
+docked tree; floating windows remain owned by the manager (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aclear"><span class="std std-ref">clear</span></a>). Destroying the
+manager or an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a floating
+frame removes its record.</p>
 <p>Floating tokens are opaque, manager-specific handles. They expire on docking or removal, and must not be
-reused. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a> lists these tokens; <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating $token</span></a> returns a
-dictionary with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">frame</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">geometry</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code>, and <code class="docutils literal notranslate"><span class="pre">onclose</span></code>. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame $token</span></a>
-returns the retained frame. Docked-tree commands (<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a>,
+reused. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a> lists these tokens; <code class="docutils literal notranslate"><span class="pre">floating</span> <span class="pre">$token</span></code> returns a
+dictionary with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">frame</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">geometry</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code>, and <code class="docutils literal notranslate"><span class="pre">onclose</span></code> (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a>). <code class="docutils literal notranslate"><span class="pre">frame</span> <span class="pre">$token</span></code> returns the retained frame (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). Docked-tree commands (<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a>,
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a>, and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a>) exclude floating content;
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a> still exposes its actual Tk ancestry and <code class="docutils literal notranslate"><span class="pre">wm</span></code> geometry manager.</p>
 <p>Content frames are <strong>classic ``labelframe`` widgets with class ``Frame``</strong>, borderless while docked, because Tk’s
 <code class="docutils literal notranslate"><span class="pre">wm</span> <span class="pre">manage</span></code> cannot promote <code class="docutils literal notranslate"><span class="pre">ttk::frame</span></code>. The hull, panedwindows, and header buttons retain their ttk behavior;
-leaf wrappers use classic frames for configurable borders. Code using <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame $leaf</span></a> for
+leaf wrappers use classic frames for configurable borders. Code using <code class="docutils literal notranslate"><span class="pre">frame</span> <span class="pre">$leaf</span></code> for
 <code class="docutils literal notranslate"><span class="pre">pack</span></code>, <code class="docutils literal notranslate"><span class="pre">grid</span></code>, or child creation continues to work; ttk-only frame options such as <code class="docutils literal notranslate"><span class="pre">-style</span></code> are no longer
-available on that content frame. Place themed widgets inside it when needed. Actual parentage remains the
-layout hull throughout the round trip.</p>
+available on that content frame (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). Place themed widgets inside it when
+needed. Actual parentage remains the layout hull throughout the round trip.</p>
 <p>Tk default bindtags follow the changed toplevel. The manager also retargets explicit bindtag entries naming the
 old toplevel, restoring unchanged custom lists on docking and preserving other edits made while
 floating. Binding scripts containing literal window paths are not rewritten. Applications that cache <code class="docutils literal notranslate"><span class="pre">winfo</span>
@@ -794,9 +803,9 @@ compatibility.</p>
 <p><span class="caption-text">Figure 5. Public handles during undock and dock</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>While floating, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">$layout frame $f</span></a> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span></code> has expired. On docking, <code class="docutils literal notranslate"><span class="pre">f</span></code>
-expires and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">$layout frame $x</span></a> returns the same pathname. The example uses the remembered
-position with its original siblings still present.</p>
+<p>While floating, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$f</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span></code> has expired (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). On
+docking, <code class="docutils literal notranslate"><span class="pre">f</span></code> expires and <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$x</span></code> returns the same pathname (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). The
+example uses the remembered position with its original siblings still present.</p>
 </section>
 <section id="hide-and-show">
 <span id="r-splitlayout-hide-and-show"></span><span id="r-3a3asplitlayoutqzhide20and20show"></span><h4>Hide and show<a class="headerlink" href="#hide-and-show" title="Link to this heading"></a></h4>
@@ -812,7 +821,8 @@ position with its original siblings still present.</p>
 </figcaption>
 </figure>
 <p>While hidden, frame A is unmapped and its pathname is the handle accepted by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a>. The
-original leaf ID <code class="docutils literal notranslate"><span class="pre">a</span></code> expires on hide. After show, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">$layout frame $x</span></a> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code>.</p>
+original leaf ID <code class="docutils literal notranslate"><span class="pre">a</span></code> expires on hide. After show, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$x</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code> (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>).</p>
 </section>
 </section>
 </section>
@@ -828,18 +838,19 @@ original leaf ID <code class="docutils literal notranslate"><span class="pre">a<
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">minsize</span><span class="w"> </span><span class="nv">$leaf</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w">                   </span><span class="k">;</span><span class="c"># Clear the content-area minimum</span>
 </pre></div>
 </div>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aminsize"><span class="std std-ref">minsize id ?width height?</span></a> accepts a docked leaf ID, floating token, or hidden
-frame. Both dimensions must be supplied together as nonnegative integer pixels; the default is <code class="docutils literal notranslate"><span class="pre">{0</span> <span class="pre">0}</span></code>. Splits
-have calculated requirements, not independently assignable minima. Values belong to content: they follow swaps,
-moves, the child selected by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"><span class="std std-ref">split -keep</span></a>, and undocking/redocking. A newly created leaf
-starts at <code class="docutils literal notranslate"><span class="pre">{0</span> <span class="pre">0}</span></code>. Removing content removes its stored minimum.</p>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3arequiredsize"><span class="std std-ref">requiredsize id</span></a> accepts a leaf, split, floating token, or hidden frame and returns
-<code class="docutils literal notranslate"><span class="pre">{width</span> <span class="pre">height}</span></code>. It adds header/button space and leaf borders to the content minimum. For a horizontal split,
-child widths and themed sash widths are summed and the largest child height is used. Vertical splits use the
-opposite axes. Each split’s structure border and padding are added when enabled. Removing, inserting, or moving
-children updates the calculated requirement. The query excludes the manager hull’s padding/border, native
-window decorations, and application widget requests. It works before mapping; sash dimensions come from the
-active ttk theme without modifying its styles.</p>
+<p><code class="docutils literal notranslate"><span class="pre">minsize</span> <span class="pre">id</span> <span class="pre">?width</span> <span class="pre">height?</span></code> accepts a docked leaf ID, floating token, or hidden frame (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aminsize"><span class="std std-ref">minsize</span></a>). Both dimensions must be supplied together as nonnegative integer pixels; the
+default is <code class="docutils literal notranslate"><span class="pre">{0</span> <span class="pre">0}</span></code>. Splits have calculated requirements, not independently assignable minima. Values belong to
+content: they follow swaps, moves, the child selected by <code class="docutils literal notranslate"><span class="pre">split</span> <span class="pre">-keep</span></code>, and undocking/redocking (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"><span class="std std-ref">split</span></a>). A newly created leaf starts at <code class="docutils literal notranslate"><span class="pre">{0</span> <span class="pre">0}</span></code>. Removing content removes its stored
+minimum.</p>
+<p><code class="docutils literal notranslate"><span class="pre">requiredsize</span> <span class="pre">id</span></code> accepts a leaf, split, floating token, or hidden frame and returns <code class="docutils literal notranslate"><span class="pre">{width</span> <span class="pre">height}</span></code> (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3arequiredsize"><span class="std std-ref">requiredsize</span></a>). It adds header/button space and leaf borders to the content
+minimum. For a horizontal split, child widths and themed sash widths are summed and the largest child height is
+used. Vertical splits use the opposite axes. Each split’s structure border and padding are added when
+enabled. Removing, inserting, or moving children updates the calculated requirement. The query excludes the
+manager hull’s padding/border, native window decorations, and application widget requests. It works before
+mapping; sash dimensions come from the active ttk theme without modifying its styles.</p>
 <p>With explicit minima configured, requested proportions are fitted to available space while respecting child
 requirements. Both live and deferred sash gestures stop at the adjacent panes’ feasible limits. When the parent
 is too small, child requirements along each split axis are compressed proportionally; requested minima are
@@ -895,11 +906,10 @@ widgets.</p>
 </section>
 <section id="per-node-constraints">
 <span id="r-splitlayout-per-node-constraints"></span><span id="r-3a3asplitlayoutqzper2dnode20constraints"></span><h3>Per-node constraints<a class="headerlink" href="#per-node-constraints" title="Link to this heading"></a></h3>
-<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aconstraints"><span class="std std-ref">constraints id</span></a> to query settings including defaults, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aconstraints"><span class="std std-ref">constraints id
-option</span></a> to query one value, and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aconstraints"><span class="std std-ref">constraints id option value
-…</span></a> to change several settings atomically. Floating tokens and hidden frame pathnames
-are accepted for content flags. Constraints are independent between manager instances, including nested
-managers.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">constraints</span> <span class="pre">id</span></code> to query settings including defaults, <code class="docutils literal notranslate"><span class="pre">constraints</span> <span class="pre">id</span> <span class="pre">option</span></code> to query one value, and
+<code class="docutils literal notranslate"><span class="pre">constraints</span> <span class="pre">id</span> <span class="pre">option</span> <span class="pre">value</span> <span class="pre">...</span></code> to change several settings atomically (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aconstraints"><span class="std std-ref">constraints</span></a>). Floating tokens and hidden frame pathnames are accepted for content
+flags. Constraints are independent between manager instances, including nested managers.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>manager<span class="w"> </span><span class="k">[</span><span class="nv">splitlayout</span><span class="w"> </span>.constrained<span class="k">]</span>
 <span class="nb">lassign</span><span class="w"> </span><span class="k">[</span><span class="nv">$manager</span><span class="w"> </span><span class="nb">split</span><span class="w"> </span><span class="k">[</span><span class="nv">$manager</span><span class="w"> </span><span class="nv">root</span><span class="k">]]</span><span class="w"> </span>editor<span class="w"> </span>output
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">constraints</span><span class="w"> </span><span class="nv">$editor</span><span class="w"> </span><span class="o">-</span>locked<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>nodestroy<span class="w"> </span>true
@@ -977,9 +987,9 @@ managers.</p>
 </table>
 <section id="what-follows-a-pane-during-swap-and-move">
 <span id="r-splitlayout-what-follows-a-pane-during-swap-and-move"></span><span id="r-3a3asplitlayoutqzwhat20follows20a20pane20during20swap20and20move"></span><h4>What follows a pane during swap and move<a class="headerlink" href="#what-follows-a-pane-during-swap-and-move" title="Link to this heading"></a></h4>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"><span class="std std-ref">swap a b</span></a> exchanges the two content frames. The leaf IDs stay in their original positions.
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move leaf …</span></a> relocates the source leaf with its ID and frame. Both commands preserve the
-application widgets inside each surviving frame.</p>
+<p><code class="docutils literal notranslate"><span class="pre">swap</span> <span class="pre">a</span> <span class="pre">b</span></code> exchanges the two content frames (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"><span class="std std-ref">swap</span></a>). The leaf IDs stay in their original
+positions.  <code class="docutils literal notranslate"><span class="pre">move</span> <span class="pre">leaf</span> <span class="pre">...</span></code> relocates the source leaf with its ID and frame (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3amove"><span class="std std-ref">move</span></a>). Both commands preserve the application widgets inside each surviving frame.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />
@@ -1065,8 +1075,9 @@ preserved when locking is switched off and on. Queries return a unique list in l
 The setting belongs to leaf/floating content, follows retained splits and docking, and cannot be set on a split.
 Invalid lists reject the whole update without changing settings or cancelling active gestures.</p>
 <p>Default docking still tries its remembered destination (or the existing fallback); it does not search for an
-unblocked edge. If that destination is blocked, use an explicit open edge such as <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adock"><span class="std std-ref">dock -right</span></a>, or drag to that edge. Buttons and native close requests use the same
-default-destination validation as before.</p>
+unblocked edge. If that destination is blocked, use an explicit open edge such as <code class="docutils literal notranslate"><span class="pre">dock</span> <span class="pre">-right</span></code>, or drag to
+that edge (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3adock"><span class="std std-ref">dock</span></a>). Buttons and native close requests use the same default-destination
+validation as before.</p>
 <p>Locked is stored explicitly. Setting <code class="docutils literal notranslate"><span class="pre">-nomove</span> <span class="pre">true</span> <span class="pre">-noundock</span> <span class="pre">true</span></code> separately does not lock destinations.
 <code class="docutils literal notranslate"><span class="pre">-locked</span> <span class="pre">false</span></code> clears locking and both movement flags without changing other restrictions. Clearing either
 movement flag individually also clears locking, leaving the other flag unchanged. Set <code class="docutils literal notranslate"><span class="pre">-locked</span></code> in a separate
@@ -1244,9 +1255,10 @@ mouse grab so that release outside the grip and Escape are handled. Cleanup rest
 owned by the grip and releases only its own grab. A new gesture does not replace an existing grab. Dragging
 into separate splitlayout instances or other applications is not supported; an outside drop creates an owned
 floating window instead.</p>
-<p>With handles enabled, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"><span class="std std-ref">widget leaf</span></a> returns the <strong>pane wrapper</strong>, whereas <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame leaf</span></a> always returns the application content frame. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container leaf</span></a>
-resolves the wrapper’s outer geometry container; <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container $contentFrame</span></a> resolves the
-wrapper that packs the content. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a> recognizes either
+<p>With handles enabled, <code class="docutils literal notranslate"><span class="pre">widget</span> <span class="pre">leaf</span></code> returns the <strong>pane wrapper</strong>, whereas <code class="docutils literal notranslate"><span class="pre">frame</span> <span class="pre">leaf</span></code> always returns the
+application content frame (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"><span class="std std-ref">widget</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). <code class="docutils literal notranslate"><span class="pre">container</span> <span class="pre">leaf</span></code>
+resolves the wrapper’s outer geometry container; <code class="docutils literal notranslate"><span class="pre">container</span> <span class="pre">$contentFrame</span></code> resolves the wrapper that packs the
+content (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container</span></a>). <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a> recognizes either
 pathname. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a> resolves application widgets and manager-owned grips to their current
 leaf. Logical <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a> snapshots expose both <code class="docutils literal notranslate"><span class="pre">widget</span></code> and <code class="docutils literal notranslate"><span class="pre">frame</span></code>; actual
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a> snapshots also include the wrappers, grip canvases, and any temporary preview
@@ -1406,9 +1418,9 @@ the window is docked.</p>
 </section>
 <section id="per-content-appearance">
 <span id="r-splitlayout-per-content-appearance"></span><span id="r-3a3asplitlayoutqzper2dcontent20appearance"></span><h3>Per-content appearance<a class="headerlink" href="#per-content-appearance" title="Link to this heading"></a></h3>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header id</span></a> and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf id</span></a> return effective dictionaries. Their keys match
-<code class="docutils literal notranslate"><span class="pre">-headeropts</span></code> and <code class="docutils literal notranslate"><span class="pre">-leafopts</span></code>; <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> also accepts a literal <code class="docutils literal notranslate"><span class="pre">-title</span></code>. Query a single key
-or update several keys together:</p>
+<p><code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">leaf</span> <span class="pre">id</span></code> return effective dictionaries (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>,
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf</span></a>). Their keys match <code class="docutils literal notranslate"><span class="pre">-headeropts</span></code> and <code class="docutils literal notranslate"><span class="pre">-leafopts</span></code>; <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> also
+accepts a literal <code class="docutils literal notranslate"><span class="pre">-title</span></code>. Query a single key or update several keys together:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>plot<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">$manager</span><span class="w"> </span><span class="nv">leaves</span><span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">header</span><span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="o">-</span>title<span class="w"> </span>Transient<span class="w"> </span><span class="o">-</span>titlealign<span class="w"> </span>left<span class="w"> </span><span class="o">-</span>buttonside<span class="w"> </span>right
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">leaf</span><span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="o">-</span>border<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>borderwidth<span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span>color<span class="w"> </span>orange
@@ -1436,12 +1448,13 @@ both through <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3as
 <p><code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-relief</span></code> accepts <code class="docutils literal notranslate"><span class="pre">flat</span></code> (default), <code class="docutils literal notranslate"><span class="pre">raised</span></code>, <code class="docutils literal notranslate"><span class="pre">sunken</span></code>, <code class="docutils literal notranslate"><span class="pre">ridge</span></code>, <code class="docutils literal notranslate"><span class="pre">groove</span></code>, and <code class="docutils literal notranslate"><span class="pre">solid</span></code>.
 <code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-borderwidth</span></code> is a nonnegative integer pixel count (default <code class="docutils literal notranslate"><span class="pre">1</span></code>). A zero-width border is invisible.
 Changing either property cancels an active drag and applies to existing docked and floating headers.</p>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header id -title ?text?</span></a> accepts a docked leaf ID, floating token, or hidden frame. Titles
-default to empty and follow their content through swaps, moves, retained-content splits, docking, and
-undocking. They are independent of the native floating title set by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock -title</span></a>. Display uses one line, replacing line breaks with spaces and shortening long
-headings with an ellipsis. The getter returns the original text, including a literal <code class="docutils literal notranslate"><span class="pre">inherit</span></code>. A setter
-returns the full header settings dictionary.  Centering reserves equal space at both ends for either button
-alignment, keeping the title clear of buttons.</p>
+<p><code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">id</span> <span class="pre">-title</span> <span class="pre">?text?</span></code> accepts a docked leaf ID, floating token, or hidden frame (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>). Titles default to empty and follow their content through swaps, moves,
+retained-content splits, docking, and undocking. They are independent of the native floating title set by
+<code class="docutils literal notranslate"><span class="pre">undock</span> <span class="pre">-title</span></code> (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a>). Display uses one line, replacing line breaks with spaces
+and shortening long headings with an ellipsis. The getter returns the original text, including a literal
+<code class="docutils literal notranslate"><span class="pre">inherit</span></code>. A setter returns the full header settings dictionary.  Centering reserves equal space at both ends
+for either button alignment, keeping the title clear of buttons.</p>
 </section>
 <section id="title-alignment-and-custom-button-images">
 <span id="r-splitlayout-title-alignment-and-custom-button-images"></span><span id="r-3a3asplitlayoutqztitle20alignment20and20custom20button20images"></span><h3>Title alignment and custom button images<a class="headerlink" href="#title-alignment-and-custom-button-images" title="Link to this heading"></a></h3>
@@ -1464,10 +1477,10 @@ The dock button toggles docking and undocking. The close button uses <code class
 <p>The add button offers each legal edge of the current pane. Set <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">configure</span> <span class="pre">-headeropts</span> <span class="pre">{-adddepth</span> <span class="pre">0}</span></code>
 to add beside the current pane only. A depth of 1 also offers its parent group, and 2 includes its
 grandparent. The default <code class="docutils literal notranslate"><span class="pre">{}</span></code> includes all enclosing groups up to the page root. Override this for a single
-pane with <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">$manager header $leaf -adddepth 1</span></a>, or use <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to follow the manager
-setting again.  Highlighting an entry outlines the proposed half of the region.  Selecting it inserts an empty
-leaf. Bind to <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> to populate its new content frame (see <a class="reference internal" href="#r-3a3asplitlayoutqzbindings"><span class="std std-ref">Bindings</span></a>). Floating headers and
-layouts without a permitted placement disable the button.</p>
+pane with <code class="docutils literal notranslate"><span class="pre">$manager</span> <span class="pre">header</span> <span class="pre">$leaf</span> <span class="pre">-adddepth</span> <span class="pre">1</span></code>, or use <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to follow the manager
+setting again (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>).  Highlighting an entry outlines the proposed half of the
+region.  Selecting it inserts an empty leaf. Bind to <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> to populate its new content frame
+(see <a class="reference internal" href="#r-3a3asplitlayoutqzbindings"><span class="std std-ref">Bindings</span></a>). Floating headers and layouts without a permitted placement disable the button.</p>
 <p>An omitted button occupies no space and has no tooltip or keyboard focus. Hiding the dock button still permits
 drag-to-undock or an explicit <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a> command when constraints allow it. A visible button
 is disabled whenever its operation is prohibited. For example, <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> disables a cross configured to hide,
@@ -1561,20 +1574,20 @@ enclosing group. Escape, an invalid destination, and release restore the normal 
 <p>Changing <code class="docutils literal notranslate"><span class="pre">-showstructure</span></code> cancels active gestures and rebuilds geometry while retaining content, native
 panedwindows, and split proportions (subject to available pixel space). Disabling it removes the outlines and
 their spacing. Very small panes can still collapse under Tk’s normal geometry constraints.</p>
-<p>With this option enabled, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"><span class="std std-ref">widget split</span></a> returns the enclosing outline frame. Use
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanedwindow"><span class="std std-ref">panedwindow split</span></a> to obtain the native ttk panedwindow regardless of the option
-value, for example:</p>
+<p>With this option enabled, <code class="docutils literal notranslate"><span class="pre">widget</span> <span class="pre">split</span></code> returns the enclosing outline frame (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"><span class="std std-ref">widget</span></a>). Use <code class="docutils literal notranslate"><span class="pre">panedwindow</span> <span class="pre">split</span></code> to obtain the native ttk panedwindow regardless of the
+option value, for example (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanedwindow"><span class="std std-ref">panedwindow</span></a>):</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>split<span class="w"> </span><span class="k">[</span><span class="nv">.outlined</span><span class="w"> </span>root<span class="k">]</span>
 <span class="nv">.outlined</span><span class="w"> </span>split<span class="w"> </span><span class="nv">$split</span>
 <span class="k">set</span><span class="w"> </span>pw<span class="w"> </span><span class="k">[</span><span class="nv">.outlined</span><span class="w"> </span>panedwindow<span class="w"> </span><span class="nv">$split</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>position<span class="w"> </span><span class="k">[</span><span class="nv">$pw</span><span class="w"> </span><span class="nv">sashpos</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
 </pre></div>
 </div>
-<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a> recognizes both paths. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container split</span></a> returns the outer
-geometry container, while <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container $pw</span></a> returns the outline frame that packs the
-native panedwindow. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a> includes both <code class="docutils literal notranslate"><span class="pre">widget</span></code> and <code class="docutils literal notranslate"><span class="pre">panedwindow</span></code> for splits;
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a> exposes the actual geometry containers. Outline frames remain immediate Tk
-children of the hull.</p>
+<p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a> recognizes both paths. <code class="docutils literal notranslate"><span class="pre">container</span> <span class="pre">split</span></code> returns the outer geometry container, while
+<code class="docutils literal notranslate"><span class="pre">container</span> <span class="pre">$pw</span></code> returns the outline frame that packs the native panedwindow (see
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontainer"><span class="std std-ref">container</span></a>). <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a> includes both <code class="docutils literal notranslate"><span class="pre">widget</span></code> and <code class="docutils literal notranslate"><span class="pre">panedwindow</span></code> for
+splits; <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a> exposes the actual geometry containers. Outline frames remain immediate
+Tk children of the hull.</p>
 </section>
 </section>
 <section id="application-integration">
@@ -1596,7 +1609,6 @@ clamping during layout updates is silent.</p>
 but only the child with a newly allocated frame appears here. <code class="docutils literal notranslate"><span class="pre">removed</span></code> lists destroyed content frame paths
 for removing entries from application state. Both lists can be empty. Temporary return slots created when a
 root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.</p>
-<p>#ruffopt excludedformats nroff</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 20.0%" />
@@ -1736,82 +1748,23 @@ root is moved, hidden or undocked are excluded. The initial root at construction
 </tr>
 </tbody>
 </table>
-<p>#ruffopt includedformats nroff</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
-│ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
-│                          │             │                    │ keys                     │                             │
-├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
-│ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
-│ default + button)        │             │                    │                          │ when allocated. Adopting    │
-│                          │             │                    │                          │ the plain tree preserves    │
-│                          │             │                    │                          │ its frames. An empty first  │
-│                          │             │                    │                          │ tab can discard the unused  │
-│                          │             │                    │                          │ initial frame.              │
-│ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
-│ its close button         │             │                    │                          │ the page, including hidden  │
-│                          │             │                    │                          │ and floating content.       │
-│ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None.                       │
-│ or drag                  │             │                    │                          │                             │
-│ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None.                       │
-│ commit an inline edit    │             │                    │                          │                             │
-│ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane.         │
-│ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane.              │
-│ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane.              │
-│ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane.              │
-│ placement                │             │                    │                          │                             │
-│ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None.                       │
-│ or drop                  │             │                    │ frame, target, side      │                             │
-│ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None.                       │
-│ drop                     │             │                    │                          │                             │
-│ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None.                       │
-│ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None.                       │
-│ pane                     │             │                    │                          │                             │
-│ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
-│ detached pane            │             │                    │                          │ detached frame. Adds a      │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required.                   │
-│ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
-│ its siblings             │             │                    │                          │ sibling subtrees.           │
-│ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree. Adds a    │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required.                   │
-│ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None.                       │
-│ proportions, or release  │             │                    │                          │                             │
-│ a moved sash             │             │                    │                          │                             │
-│ Restore a saved layout   │ Changed     │ restore            │ frames, pages            │ Adds docked panes,          │
-│                          │             │                    │                          │ excluding reserved return   │
-│                          │             │                    │                          │ slots. Reports the          │
-│                          │             │                    │                          │ discarded constructor       │
-│                          │             │                    │                          │ frame, if any.              │
-│ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None.                       │
-└──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
-```
-#ruffopt excludedformats {}
-
-In the table, Changed means `&lt;&lt;SplitlayoutChanged&gt;&gt;` and TabSelected means `&lt;&lt;SplitlayoutTabSelected&gt;&gt;`.
-`page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
+<p>In the table, Changed means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> and TabSelected means <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutTabSelected&gt;&gt;</span></code>.
+<code class="docutils literal notranslate"><span class="pre">page</span></code> is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
 denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
-both events. A custom tab-add command produces the events for the operations it performs.
-
-Indices are zero-based. For a move, `side` names the destination option without its leading dash and
-`target` identifies its node or page. For a swap, `frames` gives the frames of `leaves` in their original
-order. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID.
-The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.
-
-```tcl
-proc layoutChanged {manager change} {
-   # The caller populates restored frames from its saved application data.
-   if {[dict get $change operation] eq {restore}} {return}
-   foreach pane [dict get $change added] {
-       set frame [dict get $pane frame]
-       pack [ttk::label $frame.label -text [dict get $pane leaf]]
-   }
-}
-bind $manager &lt;&lt;SplitlayoutChanged&gt;&gt; {layoutChanged %W %d}
+both events. A custom tab-add command produces the events for the operations it performs.</p>
+<p>Indices are zero-based. For a move, <code class="docutils literal notranslate"><span class="pre">side</span></code> names the destination option without its leading dash and
+<code class="docutils literal notranslate"><span class="pre">target</span></code> identifies its node or page. For a swap, <code class="docutils literal notranslate"><span class="pre">frames</span></code> gives the frames of <code class="docutils literal notranslate"><span class="pre">leaves</span></code> in their original
+order. For dock and show, <code class="docutils literal notranslate"><span class="pre">token</span></code> is the old floating token or hidden frame and <code class="docutils literal notranslate"><span class="pre">leaf</span></code> is the new ID.
+The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>layoutChanged<span class="w"> </span><span class="k">{</span><span class="nv">manager</span><span class="w"> </span>change<span class="k">}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="c"># The caller populates restored frames from its saved application data.</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="k">{[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$change</span><span class="w"> </span>operation<span class="k">]</span><span class="w"> </span><span class="nv">eq</span><span class="w"> </span><span class="k">{</span><span class="nv">restore</span><span class="k">}}</span><span class="w"> </span><span class="k">{return}</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span>pane<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$change</span><span class="w"> </span>added<span class="k">]</span><span class="w"> </span><span class="k">{</span>
+<span class="w">        </span><span class="k">set</span><span class="w"> </span>frame<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$pane</span><span class="w"> </span>frame<span class="k">]</span>
+<span class="w">        </span><span class="nv">pack</span><span class="w"> </span><span class="k">[</span><span class="nv">ttk</span><span class="o">::</span>label<span class="w"> </span><span class="nv">$frame.label</span><span class="w"> </span><span class="o">-</span>text<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$pane</span><span class="w"> </span>leaf<span class="k">]]</span>
+<span class="w">    </span><span class="k">}</span>
+<span class="k">}</span>
+<span class="nv">bind</span><span class="w"> </span><span class="nv">$manager</span><span class="w"> </span><span class="o">&lt;&lt;</span>SplitlayoutChanged<span class="o">&gt;&gt;</span><span class="w"> </span><span class="k">{</span><span class="nv">layoutChanged</span><span class="w"> </span><span class="o">%</span>W<span class="w"> </span><span class="o">%</span>d<span class="k">}</span>
 </pre></div>
 </div>
 <section id="pane-clicks-and-header-actions">

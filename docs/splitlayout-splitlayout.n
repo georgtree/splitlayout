@@ -159,13 +159,13 @@ pane's current state\&.
 .PP
 .RS 4n
 .nf
-┌────────────┬────────────────────────────────────────────────────────────────────────────┐
-│ Pane state │ Identifier for frame, header, leaf, constraints, minsize, and requiredsize │
-├────────────┼────────────────────────────────────────────────────────────────────────────┤
-│ Docked     │ Leaf ID\&. Use node $frame to find it from the content frame pathname\&.       │
-│ Floating   │ Token returned by undock or listed by floating\&.                            │
-│ Hidden     │ Content frame pathname returned by hide or listed by hidden\&.               │
-└────────────┴────────────────────────────────────────────────────────────────────────────┘
+┌────────────┬─────────────────────────────────────────────────────────────────────────────────┐
+│ Pane state │ Identifier for frame, header, leaf, constraints, minsize, and requiredsize      │
+├────────────┼─────────────────────────────────────────────────────────────────────────────────┤
+│ Docked     │ Leaf ID\&. Use node $frame to find it from the content frame pathname (see node)\&. │
+│ Floating   │ Token returned by undock or listed by floating\&.                                 │
+│ Hidden     │ Content frame pathname returned by hide or listed by hidden\&.                    │
+└────────────┴─────────────────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -316,8 +316,8 @@ leaf becomes a new split containing the source and a new leaf for the target's e
 new target-content leaf identifier\&. If the target is already a split, a new parent split is created around the
 source and target subtree; the target keeps its identifier unless source removal leaves it with a sole child
 and normal collapse promotes that child\&. A split target may contain the source, including the root\&. For
-example, using \fImove\fP with \fIroot\fP as the target in \&.layout move $source
--right [\&.layout root] places the source beside the remaining layout in a new horizontal root\&. The source
+example, \&.layout move $source -right [\&.layout root] places the source beside the remaining layout in a new
+horizontal root (see \fImove\fP, \fIroot\fP)\&. The source
 identifier remains unchanged and is also the command's return value\&.
 .PP
 For example, a perpendicular move in a two-pane horizontal layout changes it to a vertical layout:
@@ -386,8 +386,9 @@ structural changes\&. To destroy the entire layout, use \&.layout destroy or des
 .SS "HOW LAYOUT OPERATIONS CHANGE IDS"
 .PP
 Each box represents a logical node\&. A split encloses its children in pane order\&. In a leaf label such as a /
-A, a is the node ID held in $a and A stands for the pathname returned by \fI\fI$layout\fP frame \fI$a\fP\fP\&. Follow the letter for the application widget you want to keep\&.  Each example starts
-independently; the labels stand for returned values rather than literal IDs\&.
+A, a is the node ID held in $a and A stands for the pathname returned by $layout frame $a (see
+\fIframe\fP)\&. Follow the letter for the application widget you want to keep\&.  Each example
+starts independently; the labels stand for returned values rather than literal IDs\&.
 .PP
 For the two-pane examples, run this setup once per alternative\&. Destroy \&.identity before repeating it:
 .PP
@@ -487,7 +488,7 @@ After swap                After move
 .RE
 .PP
 The frames appear in the same order after either operation\&. Only the move changes the order returned by
-\fI\fI$layout\fP children \fI$r\fP\fP\&.
+$layout children $r (see \fIchildren\fP)\&.
 .PP
 \fBMove between two splits\fR
 .PP
@@ -580,9 +581,10 @@ application widgets\&. To constrain the host leaf, set its content minimum from 
 when the inner requirements change\&.
 .SH "NOTEBOOK WORKSPACES"
 .PP
-The first \fIaddtab title\fP puts the existing tree in a notebook page\&. By default each further
-call creates a root leaf\&. \fItabs\fP lists stable page pathnames, \fIselecttab ?page?\fP queries or selects a page, and \fIroot ?page?\fP returns the
-selected or specified root\&. For example:
+The first addtab title puts the existing tree in a notebook page (see \fIaddtab\fP)\&. By
+default each further call creates a root leaf\&. \fItabs\fP lists stable page pathnames, selecttab
+?page? queries or selects a page, and root ?page? returns the selected or specified root (see
+\fIselecttab\fP, \fIroot\fP)\&. For example:
 .PP
 .RS 4n
 .nf
@@ -621,21 +623,21 @@ $workspace move $plot -tab $comparison
 .PP
 \fBThe first tab inherits the layout\&.\fP It adopts the current tree, including pane IDs and content frames, and
 inherits the constructor's permission to have zero leaves\&. You may also opt in when creating the first tab with
-\fIaddtab Main -empty\fP on an ordinary manager\&. A populated tree is adopted intact\&. An unused
-default root leaf is discarded so a fresh manager can still create its first tab empty\&.
+addtab Main -empty on an ordinary manager (see \fIaddtab\fP)\&. A populated tree is adopted
+intact\&. An unused default root leaf is discarded so a fresh manager can still create its first tab empty\&.
 .PP
-\fBLater tabs choose independently\&.\fP \fIaddtab title\fP creates one root leaf and replaces the
-last departing pane with a placeholder\&. \fIaddtab title -empty\fP starts with zero
-leaves\&. Moving, hiding, undocking or removing its last pane leaves the page empty and selectable\&. An empty page
-is a single drop target\&.  \fImove \fI$leaf\fP -tab \fI$page\fP\fP and \fIdock \fI$floating\fP -tab
-\fI$page\fP\fP place the incoming pane at its root\&.  \fIaddleaf \fI$page\fP\fP creates a
-fresh leaf there without changing the selected tab\&.
+\fBLater tabs choose independently\&.\fP addtab title creates one root leaf and replaces the last departing pane
+with a placeholder (see \fIaddtab\fP)\&. addtab title -empty starts with zero leaves (see
+\fIaddtab\fP)\&. Moving, hiding, undocking or removing its last pane leaves the page empty and
+selectable\&. An empty page is a single drop target\&.  move $leaf -tab $page and dock $floating -tab $page
+place the incoming pane at its root (see \fImove\fP, \fIdock\fP)\&.  addleaf $page
+creates a fresh leaf there without changing the selected tab (see \fIaddleaf\fP)\&.
 .SS "REORDERING TABS"
 .PP
-Use \fImovetab \fI$page\fP -before \fI$other\fP\fP or \fImovetab \fI$page\fP -after \fI$other\fP\fP
-to reorder the tab strip\&. The selected page, pane IDs, and split proportions survive the move\&. To reorder with
-the mouse, press a tab label and drag to either half of another label\&. The insertion line shows where release
-will place the tab\&.  Escape or release outside a label cancels\&. A click selects the tab\&.
+Use movetab $page -before $other or movetab $page -after $other to reorder the tab strip (see
+\fImovetab\fP)\&. The selected page, pane IDs, and split proportions survive the move\&. To
+reorder with the mouse, press a tab label and drag to either half of another label\&. The insertion line shows
+where release will place the tab\&.  Escape or release outside a label cancels\&. A click selects the tab\&.
 .PP
 Hold a dragged header over a tab label briefly to open that page\&. Drop inside it using the ordinary centre,
 edge, outer rim and sash destinations\&. Hovering alone never commits a change\&. Releasing over a label leaves
@@ -679,16 +681,17 @@ button size and the space reserved for the controls\&. The application owns the 
 .SS "RENAMING A TAB"
 .PP
 Double-click the tab title to edit it in place\&. Return or a click elsewhere commits the text\&. Escape
-cancels\&. Use \fIedittab \fI$page\fP\fP to open the same editor from application code\&. Set
--tabrename false to disable interactive editing and discard an open edit\&. Use \fItabtitle \fI$page\fP\fP to read the committed label or \fItabtitle \fI$page\fP \fI$text\fP\fP to set
-it, even when interactive editing is disabled\&. An empty string clears the label\&.  Changing the title preserves
-the page pathname and its content\&.
+cancels\&. Use edittab $page to open the same editor from application code (see
+\fIedittab\fP)\&. Set -tabrename false to disable interactive editing and discard an open
+edit\&. Use tabtitle $page to read the committed label or tabtitle $page $text to set it, even when
+interactive editing is disabled (see \fItabtitle\fP)\&. An empty string clears the label\&.
+Changing the title preserves the page pathname and its content\&.
 .SS "DELETING A TAB"
 .PP
-\fIdeletetab \fI$page\fP\fP destroys its docked tree and every hidden or individually floating
-pane whose remembered home is that page\&. A pane already moved or redocked into another page belongs to that
-page\&. All affected content frames and split nodes are checked for -nodestroy before deletion\&. If any are
-protected, the command raises a constraint error and the entire tab survives\&.
+deletetab $page destroys its docked tree and every hidden or individually floating pane whose remembered home
+is that page (see \fIdeletetab\fP)\&. A pane already moved or redocked into another page
+belongs to that page\&. All affected content frames and split nodes are checked for -nodestroy before
+deletion\&. If any are protected, the command raises a constraint error and the entire tab survives\&.
 .PP
 By default, hovering over a tab reveals a close cross at the trailing edge of its label\&. Press and release on
 the same cross to delete that page, including when another page is selected\&. Releasing elsewhere or pressing
@@ -699,7 +702,8 @@ cross\&. The cross uses \fIdeletetab\fP and its destruction constraints; the pan
 .PP
 Set -tabclosebutton to hover (default), always, or none at construction or with configure\&. Hover
 reserves the same space as always so labels stay still\&. None removes that space\&.  Deleting the last tab leaves
-a plain, rootless manager\&. Use \fIaddleaf\fP to populate it directly, or \fIaddtab title\fP to start a new notebook\&.
+a plain, rootless manager\&. Use \fIaddleaf\fP to populate it directly, or addtab title to
+start a new notebook (see \fIaddtab\fP)\&.
 .SS "MOVE TO AN EMPTY TAB"
 .PP
 For this example, start with a fresh manager and its unused initial leaf:
@@ -730,8 +734,8 @@ Before                      After move
 .fi
 .RE
 .PP
-The outer boxes here are pages\&. The root of Home becomes empty, and \fI\fI$layout\fP root \fI$dest\fP\fP
-returns $a\&. Frame A can still be addressed through the same leaf ID\&.
+The outer boxes here are pages\&. The root of Home becomes empty, and $layout root $dest
+returns $a (see \fIroot\fP)\&. Frame A can still be addressed through the same leaf ID\&.
 .SS "FLOATING MANAGED CONTENT"
 .PP
 \fIundock\fP promotes an existing leaf's content frame to a native window, removes its leaf
@@ -763,15 +767,18 @@ most one\&. Edge destinations accept leaves or splits; sibling destinations requ
 reuses a matching parent orientation, converts a leaf target into a split when necessary, or wraps a split
 target in a new parent\&. Existing pane shares are divided equally at the insertion point\&.
 .PP
-Use \fIhide leaf\fP to release the pane's space while retaining its content frame and
-widgets\&. The returned frame pathname doubles as its hidden token\&. Use \fIhidden\fP to list
-these frames and \fIshow frame\fP to restore one at its remembered position\&. Hidden content is
-outside the logical tree\&. Hiding and showing respect subtree limits\&. A refused show can be retried\&. Use \fIremove frame\fP to discard hidden content\&.
+Use hide leaf to release the pane's space while retaining its content frame and widgets (see
+\fIhide\fP)\&. The returned frame pathname doubles as its hidden token\&. Use
+\fIhidden\fP to list these frames and show frame to restore one at its remembered position
+(see \fIshow\fP)\&. Hidden content is outside the logical tree\&. Hiding and showing respect subtree
+limits\&. A refused show can be retried\&. Use remove frame to discard hidden content (see
+\fIremove\fP)\&.
 .PP
-Use \fIheader leaf -closeaction hide\fP to make its header cross hide the content, destroy
-(the default) to delete it, or none to disable the button\&. The setting follows the content\&. The separate
--nohide flag blocks hiding from either the header or the command\&. A pane protected only by -nodestroy can
-be hidden\&. Floating headers follow the same rules; the native window close button follows -onclose\&.
+Use header leaf -closeaction hide to make its header cross hide the content, destroy (the default) to
+delete it, or none to disable the button (see \fIheader\fP)\&. The setting follows the
+content\&. The separate -nohide flag blocks hiding from either the header or the command\&. A pane protected only
+by -nodestroy can be hidden\&. Floating headers follow the same rules; the native window close button follows
+-onclose\&.
 .PP
 With no destination, \fIdock\fP tries the sibling positions saved by
 \fIundock\fP, nearest first, with the original orientation and relative order (following
@@ -791,24 +798,26 @@ are retained\&. Explicit destinations always follow the requested placement inst
 \fIundock\fP accepts -title (default splitlayout), -geometry (default current content
 size and position), and -onclose dock|destroy (default dock)\&. The native close button therefore returns
 content to the current layout by default, trying its remembered position before using the fallback
-destination\&. Use -onclose destroy to discard the content on close, or \fI\fI$manager\fP remove \fI$floating\fP\fP to destroy it explicitly\&. \fI\fI$manager\fP clear\fP and removing the
-docked root clear only the docked tree; floating windows remain owned by the manager\&. Destroying the manager or
-an actual Tk ancestor destroys all owned floating windows as well\&. Direct destruction of a floating frame
-removes its record\&.
+destination\&. Use -onclose destroy to discard the content on close, or $manager remove $floating to destroy
+it explicitly (see \fIremove\fP)\&. $manager clear and removing the docked root clear only the
+docked tree; floating windows remain owned by the manager (see \fIclear\fP)\&. Destroying the
+manager or an actual Tk ancestor destroys all owned floating windows as well\&. Direct destruction of a floating
+frame removes its record\&.
 .PP
 Floating tokens are opaque, manager-specific handles\&. They expire on docking or removal, and must not be
-reused\&. \fIfloating\fP lists these tokens; \fIfloating \fI$token\fP\fP returns a
-dictionary with id, frame, title, geometry, state, and onclose\&. \fIframe \fI$token\fP\fP
-returns the retained frame\&. Docked-tree commands (\fItree\fP, \fIleaves\fP,
+reused\&. \fIfloating\fP lists these tokens; floating $token returns a
+dictionary with id, frame, title, geometry, state, and onclose (see
+\fIfloating\fP)\&. frame $token returns the retained frame (see
+\fIframe\fP)\&. Docked-tree commands (\fItree\fP, \fIleaves\fP,
 \fInode\fP, and \fIlocate\fP) exclude floating content;
 \fIwidgets\fP still exposes its actual Tk ancestry and wm geometry manager\&.
 .PP
 Content frames are \fBclassic labelframe widgets with class Frame\fP, borderless while docked, because Tk's
 wm manage cannot promote ttk::frame\&. The hull, panedwindows, and header buttons retain their ttk behavior;
-leaf wrappers use classic frames for configurable borders\&. Code using \fIframe \fI$leaf\fP\fP for
+leaf wrappers use classic frames for configurable borders\&. Code using frame $leaf for
 pack, grid, or child creation continues to work; ttk-only frame options such as -style are no longer
-available on that content frame\&. Place themed widgets inside it when needed\&. Actual parentage remains the
-layout hull throughout the round trip\&.
+available on that content frame (see \fIframe\fP)\&. Place themed widgets inside it when
+needed\&. Actual parentage remains the layout hull throughout the round trip\&.
 .PP
 Tk default bindtags follow the changed toplevel\&. The manager also retargets explicit bindtag entries naming the
 old toplevel, restoring unchanged custom lists on docking and preserving other edits made while
@@ -871,9 +880,9 @@ After dock
 .fi
 .RE
 .PP
-While floating, \fI\fI$layout\fP frame \fI$f\fP\fP returns $frameA and a has expired\&. On docking, f
-expires and \fI\fI$layout\fP frame \fI$x\fP\fP returns the same pathname\&. The example uses the remembered
-position with its original siblings still present\&.
+While floating, $layout frame $f returns $frameA and a has expired (see \fIframe\fP)\&. On
+docking, f expires and $layout frame $x returns the same pathname (see \fIframe\fP)\&. The
+example uses the remembered position with its original siblings still present\&.
 .PP
 \fBHide and show\fR
 .PP
@@ -920,7 +929,8 @@ After show
 .RE
 .PP
 While hidden, frame A is unmapped and its pathname is the handle accepted by \fIshow\fP\&. The
-original leaf ID a expires on hide\&. After show, \fI\fI$layout\fP frame \fI$x\fP\fP returns $frameA\&.
+original leaf ID a expires on hide\&. After show, $layout frame $x returns $frameA (see
+\fIframe\fP)\&.
 .SH "SIZING AND CONSTRAINTS"
 .SS "MINIMUM CONTENT SIZES"
 .PP
@@ -935,19 +945,20 @@ $manager minsize $leaf 0 0                   ;# Clear the content-area minimum
 .fi
 .RE
 .PP
-\fIminsize id ?width height?\fP accepts a docked leaf ID, floating token, or hidden
-frame\&. Both dimensions must be supplied together as nonnegative integer pixels; the default is {0 0}\&. Splits
-have calculated requirements, not independently assignable minima\&. Values belong to content: they follow swaps,
-moves, the child selected by \fIsplit -keep\fP, and undocking/redocking\&. A newly created leaf
-starts at {0 0}\&. Removing content removes its stored minimum\&.
+minsize id ?width height? accepts a docked leaf ID, floating token, or hidden frame (see
+\fIminsize\fP)\&. Both dimensions must be supplied together as nonnegative integer pixels; the
+default is {0 0}\&. Splits have calculated requirements, not independently assignable minima\&. Values belong to
+content: they follow swaps, moves, the child selected by split -keep, and undocking/redocking (see
+\fIsplit\fP)\&. A newly created leaf starts at {0 0}\&. Removing content removes its stored
+minimum\&.
 .PP
-\fIrequiredsize id\fP accepts a leaf, split, floating token, or hidden frame and returns
-{width height}\&. It adds header/button space and leaf borders to the content minimum\&. For a horizontal split,
-child widths and themed sash widths are summed and the largest child height is used\&. Vertical splits use the
-opposite axes\&. Each split's structure border and padding are added when enabled\&. Removing, inserting, or moving
-children updates the calculated requirement\&. The query excludes the manager hull's padding/border, native
-window decorations, and application widget requests\&. It works before mapping; sash dimensions come from the
-active ttk theme without modifying its styles\&.
+requiredsize id accepts a leaf, split, floating token, or hidden frame and returns {width height} (see
+\fIrequiredsize\fP)\&. It adds header/button space and leaf borders to the content
+minimum\&. For a horizontal split, child widths and themed sash widths are summed and the largest child height is
+used\&. Vertical splits use the opposite axes\&. Each split's structure border and padding are added when
+enabled\&. Removing, inserting, or moving children updates the calculated requirement\&. The query excludes the
+manager hull's padding/border, native window decorations, and application widget requests\&. It works before
+mapping; sash dimensions come from the active ttk theme without modifying its styles\&.
 .PP
 With explicit minima configured, requested proportions are fitted to available space while respecting child
 requirements\&. Both live and deferred sash gestures stop at the adjacent panes' feasible limits\&. When the parent
@@ -998,11 +1009,10 @@ appearance depends on Tk and the window manager; it does not guarantee atomic re
 widgets\&.
 .SS "PER-NODE CONSTRAINTS"
 .PP
-Use \fIconstraints id\fP to query settings including defaults, \fIconstraints id
-option\fP to query one value, and \fIconstraints id option value
-\&.\&.\&.\fP to change several settings atomically\&. Floating tokens and hidden frame pathnames
-are accepted for content flags\&. Constraints are independent between manager instances, including nested
-managers\&.
+Use constraints id to query settings including defaults, constraints id option to query one value, and
+constraints id option value \&.\&.\&. to change several settings atomically (see
+\fIconstraints\fP)\&. Floating tokens and hidden frame pathnames are accepted for content
+flags\&. Constraints are independent between manager instances, including nested managers\&.
 .PP
 .RS 4n
 .nf
@@ -1042,9 +1052,9 @@ $manager constraints $output -noresize true
 .PP
 \fBWhat follows a pane during swap and move\fR
 .PP
-\fIswap a b\fP exchanges the two content frames\&. The leaf IDs stay in their original positions\&.
-\fImove leaf \&.\&.\&.\fP relocates the source leaf with its ID and frame\&. Both commands preserve the
-application widgets inside each surviving frame\&.
+swap a b exchanges the two content frames (see \fIswap\fP)\&. The leaf IDs stay in their original
+positions\&.  move leaf \&.\&.\&. relocates the source leaf with its ID and frame (see
+\fImove\fP)\&. Both commands preserve the application widgets inside each surviving frame\&.
 .PP
 .RS 4n
 .nf
@@ -1126,8 +1136,9 @@ The setting belongs to leaf/floating content, follows retained splits and dockin
 Invalid lists reject the whole update without changing settings or cancelling active gestures\&.
 .PP
 Default docking still tries its remembered destination (or the existing fallback); it does not search for an
-unblocked edge\&. If that destination is blocked, use an explicit open edge such as \fIdock -right\fP, or drag to that edge\&. Buttons and native close requests use the same
-default-destination validation as before\&.
+unblocked edge\&. If that destination is blocked, use an explicit open edge such as dock -right, or drag to
+that edge (see \fIdock\fP)\&. Buttons and native close requests use the same default-destination
+validation as before\&.
 .PP
 Locked is stored explicitly\&. Setting -nomove true -noundock true separately does not lock destinations\&.
 -locked false clears locking and both movement flags without changing other restrictions\&. Clearing either
@@ -1304,9 +1315,10 @@ owned by the grip and releases only its own grab\&. A new gesture does not repla
 into separate splitlayout instances or other applications is not supported; an outside drop creates an owned
 floating window instead\&.
 .PP
-With handles enabled, \fIwidget leaf\fP returns the \fBpane wrapper\fP, whereas \fIframe leaf\fP always returns the application content frame\&. \fIcontainer leaf\fP
-resolves the wrapper's outer geometry container; \fIcontainer \fI$contentFrame\fP\fP resolves the
-wrapper that packs the content\&. \fInode\fP recognizes either
+With handles enabled, widget leaf returns the \fBpane wrapper\fP, whereas frame leaf always returns the
+application content frame (see \fIwidget\fP, \fIframe\fP)\&. container leaf
+resolves the wrapper's outer geometry container; container $contentFrame resolves the wrapper that packs the
+content (see \fIcontainer\fP)\&. \fInode\fP recognizes either
 pathname\&. \fIlocate\fP resolves application widgets and manager-owned grips to their current
 leaf\&. Logical \fItree\fP snapshots expose both widget and frame; actual
 \fIwidgets\fP snapshots also include the wrappers, grip canvases, and any temporary preview
@@ -1460,9 +1472,9 @@ content frame's background as their base color; the prior background is restored
 the window is docked\&.
 .SS "PER-CONTENT APPEARANCE"
 .PP
-\fIheader id\fP and \fIleaf id\fP return effective dictionaries\&. Their keys match
--headeropts and -leafopts; \fIheader\fP also accepts a literal -title\&. Query a single key
-or update several keys together:
+header id and leaf id return effective dictionaries (see \fIheader\fP,
+\fIleaf\fP)\&. Their keys match -headeropts and -leafopts; \fIheader\fP also
+accepts a literal -title\&. Query a single key or update several keys together:
 .PP
 .RS 4n
 .nf
@@ -1498,12 +1510,13 @@ $manager header $leaf -title "" ;# Remove the heading\&.
 -headeropts -borderwidth is a nonnegative integer pixel count (default 1)\&. A zero-width border is invisible\&.
 Changing either property cancels an active drag and applies to existing docked and floating headers\&.
 .PP
-\fIheader id -title ?text?\fP accepts a docked leaf ID, floating token, or hidden frame\&. Titles
-default to empty and follow their content through swaps, moves, retained-content splits, docking, and
-undocking\&. They are independent of the native floating title set by \fIundock -title\fP\&. Display uses one line, replacing line breaks with spaces and shortening long
-headings with an ellipsis\&. The getter returns the original text, including a literal inherit\&. A setter
-returns the full header settings dictionary\&.  Centering reserves equal space at both ends for either button
-alignment, keeping the title clear of buttons\&.
+header id -title ?text? accepts a docked leaf ID, floating token, or hidden frame (see
+\fIheader\fP)\&. Titles default to empty and follow their content through swaps, moves,
+retained-content splits, docking, and undocking\&. They are independent of the native floating title set by
+undock -title (see \fIundock\fP)\&. Display uses one line, replacing line breaks with spaces
+and shortening long headings with an ellipsis\&. The getter returns the original text, including a literal
+inherit\&. A setter returns the full header settings dictionary\&.  Centering reserves equal space at both ends
+for either button alignment, keeping the title clear of buttons\&.
 .SS "TITLE ALIGNMENT AND CUSTOM BUTTON IMAGES"
 .PP
 The -titlealign header key accepts left, center (default), or right, independently of
@@ -1528,10 +1541,10 @@ $manager header $leaf -buttons inherit      ;# Use the manager's button selectio
 The add button offers each legal edge of the current pane\&. Set $manager configure -headeropts {-adddepth 0}
 to add beside the current pane only\&. A depth of 1 also offers its parent group, and 2 includes its
 grandparent\&. The default {} includes all enclosing groups up to the page root\&. Override this for a single
-pane with \fI\fI$manager\fP header \fI$leaf\fP -adddepth 1\fP, or use inherit to follow the manager
-setting again\&.  Highlighting an entry outlines the proposed half of the region\&.  Selecting it inserts an empty
-leaf\&. Bind to <<SplitlayoutChanged>> to populate its new content frame (see \fIBindings\fP)\&. Floating headers and
-layouts without a permitted placement disable the button\&.
+pane with $manager header $leaf -adddepth 1, or use inherit to follow the manager
+setting again (see \fIheader\fP)\&.  Highlighting an entry outlines the proposed half of the
+region\&.  Selecting it inserts an empty leaf\&. Bind to <<SplitlayoutChanged>> to populate its new content frame
+(see \fIBindings\fP)\&. Floating headers and layouts without a permitted placement disable the button\&.
 .PP
 An omitted button occupies no space and has no tooltip or keyboard focus\&. Hiding the dock button still permits
 drag-to-undock or an explicit \fIundock\fP command when constraints allow it\&. A visible button
@@ -1641,9 +1654,9 @@ Changing -showstructure cancels active gestures and rebuilds geometry while reta
 panedwindows, and split proportions (subject to available pixel space)\&. Disabling it removes the outlines and
 their spacing\&. Very small panes can still collapse under Tk's normal geometry constraints\&.
 .PP
-With this option enabled, \fIwidget split\fP returns the enclosing outline frame\&. Use
-\fIpanedwindow split\fP to obtain the native ttk panedwindow regardless of the option
-value, for example:
+With this option enabled, widget split returns the enclosing outline frame (see
+\fIwidget\fP)\&. Use panedwindow split to obtain the native ttk panedwindow regardless of the
+option value, for example (see \fIpanedwindow\fP):
 .PP
 .RS 4n
 .nf
@@ -1654,11 +1667,11 @@ set position [$pw sashpos 0]
 .fi
 .RE
 .PP
-\fInode\fP recognizes both paths\&. \fIcontainer split\fP returns the outer
-geometry container, while \fIcontainer \fI$pw\fP\fP returns the outline frame that packs the
-native panedwindow\&. \fItree\fP includes both widget and panedwindow for splits;
-\fIwidgets\fP exposes the actual geometry containers\&. Outline frames remain immediate Tk
-children of the hull\&.
+\fInode\fP recognizes both paths\&. container split returns the outer geometry container, while
+container $pw returns the outline frame that packs the native panedwindow (see
+\fIcontainer\fP)\&. \fItree\fP includes both widget and panedwindow for
+splits; \fIwidgets\fP exposes the actual geometry containers\&. Outline frames remain immediate
+Tk children of the hull\&.
 .SH "APPLICATION INTEGRATION"
 .SS BINDINGS
 .PP
@@ -1680,66 +1693,6 @@ but only the child with a newly allocated frame appears here\&. removed lists de
 for removing entries from application state\&. Both lists can be empty\&. Temporary return slots created when a
 root is moved, hidden or undocked are excluded\&. The initial root at construction predates the binding\&.
 .PP
-#ruffopt excludedformats nroff
-.PP
-.nf
-┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
-│ Command or gesture       │ Event       │ Value of operation │ Additional dictionary    │ Content frame changes       │
-│                          │             │                    │ keys                     │                             │
-├──────────────────────────┼─────────────┼────────────────────┼──────────────────────────┼─────────────────────────────┤
-│ Add a tab (including the │ Changed     │ addtab             │ page, index, title       │ Adds a new initial pane     │
-│ default + button)        │             │                    │                          │ when allocated\&. Adopting    │
-│                          │             │                    │                          │ the plain tree preserves    │
-│                          │             │                    │                          │ its frames\&. An empty first  │
-│                          │             │                    │                          │ tab can discard the unused  │
-│                          │             │                    │                          │ initial frame\&.              │
-│ Delete a tab or click    │ Changed     │ deletetab          │ page, index, title       │ Removes all owned frames on │
-│ its close button         │             │                    │                          │ the page, including hidden  │
-│                          │             │                    │                          │ and floating content\&.       │
-│ Reorder tabs by command  │ Changed     │ movetab            │ page, oldindex, index    │ None\&.                       │
-│ or drag                  │             │                    │                          │                             │
-│ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None\&.                       │
-│ commit an inline edit    │             │                    │                          │                             │
-│ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane\&.         │
-│ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane\&.              │
-│ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane\&.              │
-│ Choose a header Add menu │ Changed     │ add                │ page, target, side       │ Adds one pane\&.              │
-│ placement                │             │                    │                          │                             │
-│ Move a leaf by command   │ Changed     │ move               │ oldpage, page, leaf,     │ None\&.                       │
-│ or drop                  │             │                    │ frame, target, side      │                             │
-│ Swap panes by command or │ Changed     │ swap               │ pages, leaves, frames    │ None\&.                       │
-│ drop                     │             │                    │                          │                             │
-│ Undock a leaf            │ Changed     │ undock             │ page, leaf, frame, token │ None\&.                       │
-│ Dock floating content    │ Changed     │ dock               │ oldpage, page, leaf,     │ None\&.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Hide a leaf or floating  │ Changed     │ hide               │ page, node, frame        │ None\&.                       │
-│ pane                     │             │                    │                          │                             │
-│ Show hidden content      │ Changed     │ show               │ oldpage, page, leaf,     │ None\&.                       │
-│                          │             │                    │ frame, token             │                             │
-│ Remove a subtree or      │ Changed     │ remove             │ page, node               │ Removes the subtree or      │
-│ detached pane            │             │                    │                          │ detached frame\&. Adds a      │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required\&.                   │
-│ Retain a node and remove │ Changed     │ retain             │ page, node               │ Removes the discarded       │
-│ its siblings             │             │                    │                          │ sibling subtrees\&.           │
-│ Clear the active tree    │ Changed     │ clear              │ page                     │ Removes the tree\&. Adds a    │
-│                          │             │                    │                          │ replacement root when       │
-│                          │             │                    │                          │ required\&.                   │
-│ Set ratio or             │ Changed     │ proportions        │ page, node, proportions  │ None\&.                       │
-│ proportions, or release  │             │                    │                          │                             │
-│ a moved sash             │             │                    │                          │                             │
-│ Restore a saved layout   │ Changed     │ restore            │ frames, pages            │ Adds docked panes,          │
-│                          │             │                    │                          │ excluding reserved return   │
-│                          │             │                    │                          │ slots\&. Reports the          │
-│                          │             │                    │                          │ discarded constructor       │
-│                          │             │                    │                          │ frame, if any\&.              │
-│ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None\&.                       │
-└──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
-
-.fi
-.PP
-#ruffopt includedformats nroff
-.PP
 .RS 4n
 .nf
 ┌──────────────────────────┬─────────────┬────────────────────┬──────────────────────────┬─────────────────────────────┐
@@ -1794,27 +1747,28 @@ root is moved, hidden or undocked are excluded\&. The initial root at constructi
 │                          │             │                    │                          │ frame, if any\&.              │
 │ Select a different tab   │ TabSelected │ No operation key   │ oldpage, page            │ None\&.                       │
 └──────────────────────────┴─────────────┴────────────────────┴──────────────────────────┴─────────────────────────────┘
-```
-#ruffopt excludedformats {}
-
-In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`\&.
-`page` is a notebook page path or the plain manager path for tree edits\&. For selection, an empty page path
+.fi
+.RE
+.PP
+In the table, Changed means <<SplitlayoutChanged>> and TabSelected means <<SplitlayoutTabSelected>>\&.
+page is a notebook page path or the plain manager path for tree edits\&. For selection, an empty page path
 denotes the absence of a notebook selection\&. Adding the first tab or deleting the selected tab can produce
 both events\&. A custom tab-add command produces the events for the operations it performs\&.
-
-Indices are zero-based\&. For a move, `side` names the destination option without its leading dash and
-`target` identifies its node or page\&. For a swap, `frames` gives the frames of `leaves` in their original
-order\&. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID\&.
+.PP
+Indices are zero-based\&. For a move, side names the destination option without its leading dash and
+target identifies its node or page\&. For a swap, frames gives the frames of leaves in their original
+order\&. For dock and show, token is the old floating token or hidden frame and leaf is the new ID\&.
 The proportions list follows child order\&. Sash motion and ordinary window resizes produce no change event\&.
-
-```tcl
+.PP
+.RS 4n
+.nf
 proc layoutChanged {manager change} {
-   # The caller populates restored frames from its saved application data\&.
-   if {[dict get $change operation] eq {restore}} {return}
-   foreach pane [dict get $change added] {
-       set frame [dict get $pane frame]
-       pack [ttk::label $frame\&.label -text [dict get $pane leaf]]
-   }
+    # The caller populates restored frames from its saved application data\&.
+    if {[dict get $change operation] eq {restore}} {return}
+    foreach pane [dict get $change added] {
+        set frame [dict get $pane frame]
+        pack [ttk::label $frame\&.label -text [dict get $pane leaf]]
+    }
 }
 bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
 .fi
