@@ -328,11 +328,14 @@ namespace eval ::splitlayout {
         | Floating   | Token returned by `undock` or listed by `floating`.                                    |
         | Hidden     | Content frame pathname returned by `hide` or listed by `hidden`.                       |
 
-        A split ID also works with `constraints` and `requiredsize`. Use the page pathname returned by `addtab`
-        for tab commands such as `tabtitle`.
+        A split ID also works with [constraints][splitlayout.constraints] and
+        [requiredsize][splitlayout.requiredsize]. Use the page pathname returned by [addtab][splitlayout.addtab] for
+        tab commands such as [tabtitle][splitlayout.tabtitle].
 
         ### Inspecting the layout
-        Use logical node identifiers when working with the layout structure, and widget pathnames when working with Tk:
+        Use [type][splitlayout.type] to distinguish a leaf from a split, [parent][splitlayout.parent] and
+        [children][splitlayout.children] to walk the tree, and [leaves][splitlayout.leaves] to list its leaves.
+        Use [frame][splitlayout.frame] to get a leaf's application content frame:
         ```tcl
         set leaf [lindex [.layout leaves] 0]
         set contentFrame [.layout frame $leaf]
@@ -345,12 +348,13 @@ namespace eval ::splitlayout {
         set widgetTree [.layout widgets]
         ```
 
-        For a non-root node identifier, `container` returns its parent panedwindow. Its actual Tk parent remains
-        `.layout`. With handles enabled, passing the content frame pathname instead returns its pane wrapper. `winfo
-        manager` reports the manager name, not the pathname of that geometry container.
+        For a non-root node identifier, [container][splitlayout.container] returns its parent panedwindow. Its actual
+        Tk parent remains `.layout`. With handles enabled, passing the content frame pathname instead returns its pane
+        wrapper. `winfo manager` reports the manager name, not the pathname of that geometry container.
 
-        `node` maps an exact managed frame or panedwindow pathname to its node identifier. `locate` accepts a descendant
-        application widget and walks its Tk parents to find the containing leaf:
+        [node][splitlayout.node] maps an exact managed frame or panedwindow pathname to its node
+        identifier. [locate][splitlayout.locate] accepts a descendant application widget and walks its Tk parents to
+        find the containing leaf:
         ```tcl
         set leaf [.layout node $contentFrame]
         # For any existing application widget inside a content frame:
@@ -360,22 +364,22 @@ namespace eval ::splitlayout {
         }
         ```
 
-        `tree` returns nested dictionaries containing `id`, `type`, `parent`, `widget`, and `children`. Leaves also
-        contain `frame`. Splits contain `panedwindow`, `orient`, and `proportions`, plus `ratio` when they have two
-        children. Split `children` are nested node dictionaries in pane order.
+        [tree][splitlayout.tree] returns nested dictionaries containing `id`, `type`, `parent`, `widget`, and
+        `children`. Leaves also contain `frame`. Splits contain `panedwindow`, `orient`, and `proportions`, plus
+        `ratio` when they have two children. Split `children` are nested node dictionaries in pane order.
 
-        `widgets` returns nested dictionaries containing `path`, `parent`, `class`, `manager`, `container`, and
-        `children`. It includes application widgets. The container is resolved for layout nodes and for widgets
-        managed by pack, grid, or place; it is empty for other managers without a supported reverse lookup.
+        [widgets][splitlayout.widgets] returns nested dictionaries containing `path`, `parent`, `class`, `manager`,
+        `container`, and `children`. It includes application widgets. The container is resolved for layout nodes and
+        for widgets managed by pack, grid, or place; it is empty for other managers without a supported reverse lookup.
 
-        Floating content is described separately by floating; widgets still includes its actual Tk subtree.
+        Use [floating][splitlayout.floating] to inspect detached panes. The widget tree includes their Tk subtrees.
 
         Use `tree` and `widgets` for inspection. To save a layout for `restore`, use `snapshot`.
 
         ## Creating and rearranging panes
 
         ### Splitting existing content
-        Continue from the quick-start example:
+        Use [split][splitlayout.split] to subdivide the right pane from the quick-start example:
         ```tcl
         lassign [.layout split $right -orient vertical -ratio 0.65 -keep first] top bottom
 
@@ -389,7 +393,7 @@ namespace eval ::splitlayout {
         editor in the second child instead. Both children are returned in pane order.
 
         ### Adding panes at the same level
-        Insert beside a leaf or a split, provided that it has a parent:
+        Use [insert][splitlayout.insert] to add a sibling beside a leaf or split that has a parent:
         ```tcl
         set middle [.layout insert $left -side after -ratio 0.25]
         set middleFrame [.layout frame $middle]
@@ -405,9 +409,9 @@ namespace eval ::splitlayout {
         the target with 30%. Other siblings keep their shares. The calculation is the same for `-side before`
         and `-side after` (the default). Split the root first to insert beside one of its children.
 
-        `proportions` accepts one finite positive weight per immediate child and normalizes the weights. The example
-        assigns shares of 2/6, 1/6, and 3/6. For a split with exactly two children, `ratio` queries or sets the first
-        child's fraction:
+        [proportions][splitlayout.proportions] accepts one finite positive weight per immediate child and normalizes
+        the weights. The example assigns shares of 2/6, 1/6, and 3/6. For a split with exactly two children,
+        [ratio][splitlayout.ratio] queries or sets the first child's fraction:
         ```tcl
         .layout ratio $right 0.7
         set fraction [.layout ratio $right]
@@ -418,8 +422,8 @@ namespace eval ::splitlayout {
         stored values before the sashes have moved.
 
         ### Moving panes
-        `move` relocates an existing leaf while retaining its identifier, content frame, widget pathnames, and
-        application state. Supply exactly one destination option:
+        [move][splitlayout.move] relocates an existing leaf while retaining its identifier, content frame, widget
+        pathnames, and application state. Supply exactly one destination option:
 
         | Destination      | Effect                                                         |
         |------------------|----------------------------------------------------------------|
@@ -489,14 +493,14 @@ namespace eval ::splitlayout {
         .layout retain $top
         ```
 
-        `swap` exchanges content frames; node identifiers continue to identify the same logical positions. Cached frame
-        and application-widget pathnames remain valid, but may now belong to a different leaf.
+        [swap][splitlayout.swap] exchanges content frames; node identifiers continue to identify the same logical
+        positions. Cached frame and application-widget pathnames remain valid, but may now belong to a different leaf.
 
-        `remove` destroys the requested subtree. If its parent has only one child left, that child replaces the parent.
-        `retain` destroys all siblings of the retained node and collapses its immediate parent; it does not collapse all
-        ancestors. Retaining the root does nothing.
+        [remove][splitlayout.remove] destroys the requested subtree. If its parent has only one child left, that child
+        replaces the parent. [retain][splitlayout.retain] destroys all siblings of the retained node and collapses its
+        immediate parent; it does not collapse all ancestors. Retaining the root does nothing.
 
-        To discard all content and start again:
+        Use [clear][splitlayout.clear] to clear the selected page:
         ```tcl
         set root [.layout clear]
         ```
@@ -674,9 +678,10 @@ namespace eval ::splitlayout {
         adding any hull padding or other surrounding widgets, and refresh it when the inner requirements change.
 
         ## Notebook workspaces
-        The first `addtab title` puts the existing tree in a notebook page. By default each further call creates a
-        root leaf. `tabs` lists stable page pathnames, `selecttab ?page?` queries or selects a page, and `root ?page?`
-        returns the selected or specified root. For example:
+        The first [addtab title][splitlayout.addtab] puts the existing tree in a notebook page. By default each further
+        call creates a root leaf. [tabs][splitlayout.tabs] lists stable page pathnames, [selecttab\
+        ?page?][splitlayout.selecttab] queries or selects a page, and [root ?page?][splitlayout.root] returns the
+        selected or specified root. For example:
 
         ```tcl
         set transient [.layout addtab Transient]
@@ -716,12 +721,12 @@ namespace eval ::splitlayout {
         pane with a placeholder. `addtab title -empty` starts with zero leaves. Moving, hiding, undocking or
         removing its last pane leaves the page empty and selectable. An empty page is a single drop target.
         `move $leaf -tab $page` and `dock $floating -tab $page` place the incoming pane at its root.
-        `addleaf $page` creates a fresh leaf there without changing the selected tab.
+        [addleaf $page][splitlayout.addleaf] creates a fresh leaf there without changing the selected tab.
 
         ### Reordering tabs
-        Use `movetab $page -before $other` or `movetab $page -after $other` to reorder the tab strip. The
-        selected page, pane IDs, and split proportions survive the move. To reorder with the mouse, press a tab
-        label and drag to either half of another label. The insertion line shows where release will place the tab.
+        Use [movetab $page -before $other][splitlayout.movetab] or `movetab $page -after $other` to reorder the tab
+        strip. The selected page, pane IDs, and split proportions survive the move. To reorder with the mouse, press a
+        tab label and drag to either half of another label. The insertion line shows where release will place the tab.
         Escape or release outside a label cancels. A click selects the tab.
 
         Hold a dragged header over a tab label briefly to open that page. Drop inside it using the ordinary centre,
@@ -760,16 +765,17 @@ namespace eval ::splitlayout {
 
         ### Renaming a tab
         Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
-        cancels. Use `edittab $page` to open the same editor from application code. Set `-tabrename false` to disable
-        interactive editing and discard an open edit. Use `tabtitle $page` to read the committed label or
-        `tabtitle $page $text` to set it, even when interactive editing is disabled. An empty string clears the label.
-        Changing the title preserves the page pathname and its content.
+        cancels. Use [edittab $page][splitlayout.edittab] to open the same editor from application code. Set
+        `-tabrename false` to disable interactive editing and discard an open edit. Use [tabtitle\
+        $page][splitlayout.tabtitle] to read the committed label or `tabtitle $page $text` to set it, even when
+        interactive editing is disabled. An empty string clears the label.  Changing the title preserves the page
+        pathname and its content.
 
         ### Deleting a tab
-        `deletetab $page` destroys its docked tree and every hidden or individually floating pane whose remembered home
-        is that page. A pane already moved or redocked into another page belongs to that page. All affected content
-        frames and split nodes are checked for `-nodestroy` before deletion. If any are protected, the command raises
-        a constraint error and the entire tab survives.
+        [deletetab $page][splitlayout.deletetab] destroys its docked tree and every hidden or individually floating
+        pane whose remembered home is that page. A pane already moved or redocked into another page belongs to that
+        page. All affected content frames and split nodes are checked for `-nodestroy` before deletion. If any are
+        protected, the command raises a constraint error and the entire tab survives.
 
         By default, hovering over a tab reveals a close cross at the trailing edge of its label. Press and release on
         the same cross to delete that page, including when another page is selected. Releasing elsewhere or pressing
@@ -809,10 +815,11 @@ namespace eval ::splitlayout {
         can still be addressed through the same leaf ID.
 
         ### Floating managed content
-        `undock` promotes an existing leaf's content frame to a native window, removes its leaf from the docked tree,
-        and collapses a parent with only one remaining child. The application widgets, paths, bindings, and content
-        state are retained. `dock` returns that owned content to a new leaf. Arbitrary windows and other managers'
-        floating content are not accepted. For mouse-driven docking and undocking, see Dragging panes.
+        [undock][splitlayout.undock] promotes an existing leaf's content frame to a native window, removes its leaf
+        from the docked tree, and collapses a parent with only one remaining child. The application widgets, paths,
+        bindings, and content state are retained. [dock][splitlayout.dock] returns that owned content to a new
+        leaf. Arbitrary windows and other managers' floating content are not accepted. For mouse-driven docking and
+        undocking, see Dragging panes.
 
         ```tcl
         set manager [splitlayout .waveforms]
@@ -835,10 +842,11 @@ namespace eval ::splitlayout {
         parent orientation, converts a leaf target into a split when necessary, or wraps a split target in a new
         parent. Existing pane shares are divided equally at the insertion point.
 
-        Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned frame
-        pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore one at its
-        remembered position. Hidden content is outside the logical tree. Hiding and showing respect subtree limits. A
-        refused show can be retried. Use `remove frame` to discard hidden content.
+        Use [hide leaf][splitlayout.hide] to release the pane's space while retaining its content frame and
+        widgets. The returned frame pathname doubles as its hidden token. Use [hidden][splitlayout.hidden] to list
+        these frames and [show frame][splitlayout.show] to restore one at its remembered position. Hidden content is
+        outside the logical tree. Hiding and showing respect subtree limits. A refused show can be retried. Use `remove
+        frame` to discard hidden content.
 
         Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
         delete it, or `none` to disable the button. The setting follows the content. The separate `-nohide` flag blocks
@@ -847,7 +855,7 @@ namespace eval ::splitlayout {
 
         With no destination, `dock` tries the sibling positions saved by `undock`, nearest first, with the original
         orientation and relative order (following siblings take precedence at equal distance). The first surviving
-        sibling node is used, including if it has become a split. Node identity represents a position: swapping its\
+        sibling node is used, including if it has become a split. Node identity represents a position: swapping its
         content does not invalidate it. If it has moved, docking follows that node at its current location. Deleted
         anchors are skipped. Returning to the original split restores the floating pane's share at undock time. The
         remaining panes divide the rest according to their current proportions. If the split collapsed, docking
@@ -989,19 +997,19 @@ namespace eval ::splitlayout {
         $manager minsize $leaf 0 0                   ;# Clear the content-area minimum
         ```
 
-        `minsize id ?width height?` accepts a docked leaf ID, floating token, or hidden frame. Both dimensions must be
-        supplied together as nonnegative integer pixels; the default is `{0 0}`. Splits have calculated requirements,
-        not independently assignable minima. Values belong to content: they follow swaps, moves, the child selected by
-        `split -keep`, and undocking/redocking. A newly created leaf starts at `{0 0}`. Removing content removes its
-        stored minimum.
+        [minsize id ?width height?][splitlayout.minsize] accepts a docked leaf ID, floating token, or hidden
+        frame. Both dimensions must be supplied together as nonnegative integer pixels; the default is `{0 0}`. Splits
+        have calculated requirements, not independently assignable minima. Values belong to content: they follow swaps,
+        moves, the child selected by `split -keep`, and undocking/redocking. A newly created leaf starts at `{0
+        0}`. Removing content removes its stored minimum.
 
-        `requiredsize id` accepts a leaf, split, floating token, or hidden frame and returns `{width height}`. It adds
-        header/button space and leaf borders to the content minimum. For a horizontal split, child widths and themed
-        sash widths are summed and the largest child height is used. Vertical splits use the opposite axes. Each
-        split's structure border and padding are added when enabled. Removing, inserting, or moving children updates
-        the calculated requirement. The query excludes the manager hull's padding/border, native window decorations,
-        and application widget requests. It works before mapping; sash dimensions come from the active ttk theme
-        without modifying its styles.
+        [requiredsize id][splitlayout.requiredsize] accepts a leaf, split, floating token, or hidden frame and returns
+        `{width height}`. It adds header/button space and leaf borders to the content minimum. For a horizontal split,
+        child widths and themed sash widths are summed and the largest child height is used. Vertical splits use the
+        opposite axes. Each split's structure border and padding are added when enabled. Removing, inserting, or moving
+        children updates the calculated requirement. The query excludes the manager hull's padding/border, native
+        window decorations, and application widget requests. It works before mapping; sash dimensions come from the
+        active ttk theme without modifying its styles.
 
         With explicit minima configured, requested proportions are fitted to available space while respecting child
         requirements. Both live and deferred sash gestures stop at the adjacent panes' feasible limits. When the parent
@@ -1426,8 +1434,9 @@ namespace eval ::splitlayout {
         the window is docked.
 
         ### Per-content appearance
-        `header id` and `leaf id` return effective dictionaries. Their keys match `-headeropts` and `-leafopts`;
-        `header` also accepts a literal `-title`. Query a single key or update several keys together:
+        [header id][splitlayout.header] and [leaf id][splitlayout.leaf] return effective dictionaries. Their keys match
+        `-headeropts` and `-leafopts`; `header` also accepts a literal `-title`. Query a single key or update several
+        keys together:
 
         ```tcl
         set plot [lindex [$manager leaves] 0]
@@ -1592,8 +1601,9 @@ namespace eval ::splitlayout {
         panedwindows, and split proportions (subject to available pixel space). Disabling it removes the outlines and
         their spacing. Very small panes can still collapse under Tk's normal geometry constraints.
 
-        With this option enabled, `widget split` returns the enclosing outline frame. Use `panedwindow split` to obtain
-        the native ttk panedwindow regardless of the option value, for example:
+        With this option enabled, [widget split][splitlayout.widget] returns the enclosing outline frame. Use
+        [panedwindow split][splitlayout.panedwindow] to obtain the native ttk panedwindow regardless of the option
+        value, for example:
 
         ```tcl
         set split [.outlined root]
@@ -1615,12 +1625,12 @@ namespace eval ::splitlayout {
         the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
         previews and unchanged selections or placements are silent.
 
-        Bind to `<<SplitlayoutTabScrolled>>` to observe scrolling from either arrow or the `tabscroll` command.
-        Its `%d` dictionary contains `direction` and `offset` (pixels from the start of the strip). Buttons report
-        `left` or `right` on horizontal strips and `up` or `down` on vertical strips. The command reports the
-        supplied direction. Both `left` and `up` scroll backward on any edge, `right` and `down` scroll forward.
-        It fires once when the requested scroll moves the viewport. Automatic reveal or clamping during layout
-        updates is silent.
+        Bind to `<<SplitlayoutTabScrolled>>` to observe scrolling from either arrow or the
+        [tabscroll][splitlayout.tabscroll] command. Its `%d` dictionary contains `direction` and `offset` (pixels from
+        the start of the strip). Buttons report `left` or `right` on horizontal strips and `up` or `down` on vertical
+        strips. The command reports the supplied direction. Both `left` and `up` scroll backward on any edge, `right`
+        and `down` scroll forward.  It fires once when the requested scroll moves the viewport. Automatic reveal or
+        clamping during layout updates is silent.
 
         Every change contains `operation`, `added` and `removed`. Each entry in `added` is a dictionary with
         `leaf` and `frame` keys. The frame is ready to populate in the binding. A split can produce two new leaf IDs,
@@ -1735,17 +1745,18 @@ namespace eval ::splitlayout {
         ```
 
         ### Saving and restoring a layout
-        `snapshot` returns a versioned Tcl dictionary for the entire manager. It stores page order and selection,
-        node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
-        explicit per-frame header and leaf settings. Each hidden or floating pane retains its return page, sibling
-        anchors and share. Floating windows also retain their title, geometry, native state and close policy.
+        [snapshot][splitlayout.snapshot] returns a versioned Tcl dictionary for the entire manager. It stores page
+        order and selection, node IDs, child order, orientations, normalized sash proportions, frame minimum sizes,
+        constraints and explicit per-frame header and leaf settings. Each hidden or floating pane retains its return
+        page, sibling anchors and share. Floating windows also retain their title, geometry, native state and close
+        policy.
 
-        `restore` accepts a manager created with `-empty` or one that still has its unused constructor leaf. It
-        creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame pathnames**,
-        including hidden and floating content. The caller can restore its own widgets and data using this mapping.
-        Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide style,
-        callbacks and application images come from the destination manager. The window manager applies saved native
-        geometry and state according to the destination desktop's capabilities.
+        [restore][splitlayout.restore] accepts a manager created with `-empty` or one that still has its unused
+        constructor leaf. It creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame
+        pathnames**, including hidden and floating content. The caller can restore its own widgets and data using this
+        mapping. Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide
+        style, callbacks and application images come from the destination manager. The window manager applies saved
+        native geometry and state according to the destination desktop's capabilities.
 
         ```tcl
         set channel [open layout.dict w]
