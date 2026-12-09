@@ -269,26 +269,10 @@ namespace eval ::splitlayout {
     }
 
     variable _ruff_preamble {
-        ## Command-line help
-        Argparse-based public commands accept `-help`, print their descriptions and argument details to stdout,
-        and return without changing the layout. Required arguments and other supplied values are ignored for help.
-        Creation help allocates neither a TclOO object nor a Tk window.
-
-        ```tcl
-        splitlayout .layout -help
-        $manager split -help
-        $manager move -help
-        $manager constraints -help
-        $manager constraints $leaf -help
-        ```
-
-        Help is available for creation and all package-defined public instance commands. Inherited TclOO and
-        oo::configurable commands retain their standard interfaces. Standard TclOO `new` and `create` also recognize
-        constructor help. Formatting uses argparse's `textutil::adjust` dependency from Tcllib.
-
         ## Quick start
         ```tcl
         package require splitlayout
+        namespace import ::splitlayout::splitlayout
 
         wm title . {Split layout example}
         wm geometry . 900x600
@@ -315,7 +299,82 @@ namespace eval ::splitlayout {
         and with Tk geometry managers. See **Options** for the constructor settings and **Appearance and drag
         detection** for individual resource names and defaults.
 
-        ## Splitting existing content
+        ### Command-line help
+        Argparse-based public commands accept `-help`, print their descriptions and argument details to stdout,
+        and return without changing the layout. Required arguments and other supplied values are ignored for help.
+        Creation help allocates neither a TclOO object nor a Tk window.
+
+        ```tcl
+        splitlayout .example -help
+        .layout split -help
+        .layout move -help
+        .layout constraints -help
+        .layout constraints $left -help
+        ```
+
+        Help is available for creation and all package-defined public instance commands. Inherited TclOO and
+        oo::configurable commands retain their standard interfaces. Standard TclOO `new` and `create` also recognize
+        constructor help. Formatting uses argparse's `textutil::adjust` dependency from Tcllib.
+
+        ## Layout model and handles
+
+        ### Addressing pane content
+        Pane settings belong to the retained content frame. The identifier passed to a command depends on the
+        pane's current state.
+
+        | Pane state | Identifier for `frame`, `header`, `leaf`, `constraints`, `minsize`, and `requiredsize` |
+        |------------|----------------------------------------------------------------------------------------|
+        | Docked     | Leaf ID. Use `node $frame` to find it from the content frame pathname.                 |
+        | Floating   | Token returned by `undock` or listed by `floating`.                                    |
+        | Hidden     | Content frame pathname returned by `hide` or listed by `hidden`.                       |
+
+        A split ID also works with `constraints` and `requiredsize`. Use the page pathname returned by `addtab`
+        for tab commands such as `tabtitle`.
+
+        ### Inspecting the layout
+        Use logical node identifiers when working with the layout structure, and widget pathnames when working with Tk:
+        ```tcl
+        set leaf [lindex [.layout leaves] 0]
+        set contentFrame [.layout frame $leaf]
+
+        set logicalParent [.layout parent $leaf]
+        set geometryContainer [.layout container $leaf]
+        set actualParent [winfo parent $contentFrame]
+
+        set layoutTree [.layout tree]
+        set widgetTree [.layout widgets]
+        ```
+
+        For a non-root node identifier, `container` returns its parent panedwindow. Its actual Tk parent remains
+        `.layout`. With handles enabled, passing the content frame pathname instead returns its pane wrapper. `winfo
+        manager` reports the manager name, not the pathname of that geometry container.
+
+        `node` maps an exact managed frame or panedwindow pathname to its node identifier. `locate` accepts a descendant
+        application widget and walks its Tk parents to find the containing leaf:
+        ```tcl
+        set leaf [.layout node $contentFrame]
+        # For any existing application widget inside a content frame:
+        set applicationWidget [lindex [winfo children $contentFrame] 0]
+        if {$applicationWidget ne {}} {
+            set leaf [.layout locate $applicationWidget]
+        }
+        ```
+
+        `tree` returns nested dictionaries containing `id`, `type`, `parent`, `widget`, and `children`. Leaves also
+        contain `frame`. Splits contain `panedwindow`, `orient`, and `proportions`, plus `ratio` when they have two
+        children. Split `children` are nested node dictionaries in pane order.
+
+        `widgets` returns nested dictionaries containing `path`, `parent`, `class`, `manager`, `container`, and
+        `children`. It includes application widgets. The container is resolved for layout nodes and for widgets
+        managed by pack, grid, or place; it is empty for other managers without a supported reverse lookup.
+
+        Floating content is described separately by floating; widgets still includes its actual Tk subtree.
+
+        Use `tree` and `widgets` for inspection. To save a layout for `restore`, use `snapshot`.
+
+        ## Creating and rearranging panes
+
+        ### Splitting existing content
         Continue from the quick-start example:
         ```tcl
         lassign [.layout split $right -orient vertical -ratio 0.65 -keep first] top bottom
@@ -329,7 +388,7 @@ namespace eval ::splitlayout {
         identifies the parent split; `$top` and `$bottom` are new leaf identifiers. `-keep second` would retain the
         editor in the second child instead. Both children are returned in pane order.
 
-        ## Adding panes at the same level
+        ### Adding panes at the same level
         Insert beside a leaf or a split, provided that it has a parent:
         ```tcl
         set middle [.layout insert $left -side after -ratio 0.25]
@@ -358,7 +417,94 @@ namespace eval ::splitlayout {
         Geometry changes settle through Tk's event loop. Immediately after setting proportions, a query can return the
         stored values before the sashes have moved.
 
-        ## How layout operations change IDs
+        ### Moving panes
+        `move` relocates an existing leaf while retaining its identifier, content frame, widget pathnames, and
+        application state. Supply exactly one destination option:
+
+        | Destination      | Effect                                                         |
+        |------------------|----------------------------------------------------------------|
+        | `-left target`   | Place the source to the left of a target leaf or split.        |
+        | `-right target`  | Place the source to the right of a target leaf or split.       |
+        | `-top target`    | Place the source above a target leaf or split.                 |
+        | `-bottom target` | Place the source below a target leaf or split.                 |
+        | `-before target` | Insert before a non-root leaf or split in its existing parent. |
+        | `-after target`  | Insert after a non-root leaf or split in its existing parent.  |
+        | `-tab page`      | Make the source the root of an empty notebook page.            |
+
+        For example, in the layout built above:
+        ```tcl
+        # Insert the middle pane above the bottom pane in the existing vertical split.
+        .layout move $middle -top $bottom
+
+        # Insert it before the entire right-hand region in the root split.
+        .layout move $middle -before $right
+        ```
+
+        Edge destinations reuse the target's parent when it already has the required orientation. Otherwise, a target
+        leaf becomes a new split containing the source and a new leaf for the target's existing content. This follows
+        `split`'s identifier semantics: the target identifier now denotes a split. Use `children`, `leaves`, or
+        `locate` to obtain the new target-content leaf identifier. If the target is already a split, a new parent split
+        is created around the source and target subtree; the target keeps its identifier unless source removal leaves
+        it with a sole child and normal collapse promotes that child. A split target may contain the source, including
+        the root. For example, `.layout move $source -right [.layout root]` places the source beside the remaining
+        layout in a new horizontal root. The source identifier remains unchanged and is also the command's return
+        value.
+
+        For example, a perpendicular move in a two-pane horizontal layout changes it to a vertical layout:
+        ```tcl
+        splitlayout .example
+        pack .example -fill both -expand 1
+        lassign [.example split [.example root] -orient horizontal] a b
+        set moved [.example move $a -top $b]
+        # moved equals a; b is now the root vertical split.
+        ```
+
+        `-before` and `-after` always use the existing parent orientation. They can describe a sash destination without
+        pixel coordinates: insertion at a sash is `-before` its following child or `-after` its preceding child. A
+        split target may contain the source; moving beside that ancestor moves the source outside its
+        subtree. Insertion beside the root is an error, except that any move to oneself is a no-op.
+
+        Reordering within the same parent preserves the pane weights associated with each node. Other moves divide the
+        target's share equally between the source and target. Remaining siblings in the source parent retain their
+        relative weights. If only one child remains there, it replaces the old parent after insertion; that old parent
+        identifier becomes invalid. Query `root` again after a move that can collapse the root.
+
+        Moving to oneself or to an already adjacent position with the requested orientation does nothing. Invalid
+        arguments are rejected before modifying the layout. A structural move cancels an active deferred sash gesture,
+        rebuilds geometry once, and lets geometry settle through the normal event loop. No application content is
+        destroyed.
+
+        `move` changes pane placement; `swap` exchanges content at two existing positions.
+
+        ### Swapping and removing content
+        The following operations continue the example above:
+        ```tcl
+        # Exchange complete content frames across different nesting levels.
+        .layout swap $left $bottom
+
+        # Remove the middle pane and all widgets it contains.
+        set survivingParent [.layout remove $middle]
+
+        # Keep top, destroy its sibling subtree, and replace their parent with top.
+        .layout retain $top
+        ```
+
+        `swap` exchanges content frames; node identifiers continue to identify the same logical positions. Cached frame
+        and application-widget pathnames remain valid, but may now belong to a different leaf.
+
+        `remove` destroys the requested subtree. If its parent has only one child left, that child replaces the parent.
+        `retain` destroys all siblings of the retained node and collapses its immediate parent; it does not collapse all
+        ancestors. Retaining the root does nothing.
+
+        To discard all content and start again:
+        ```tcl
+        set root [.layout clear]
+        ```
+
+        Previously removed node identifiers are invalid. Use the return values or query the layout again after
+        structural changes. To destroy the entire layout, use `.layout destroy` or `destroy .layout`.
+
+        ### How layout operations change IDs
         Each box represents a logical node. A split encloses its children in pane order. In a leaf label such as `a /
         A`, `a` is the node ID held in `$a` and `A` stands for the pathname returned by `$layout frame $a`. Follow the
         letter for the application widget you want to keep.  Each example starts independently; the labels stand for
@@ -372,7 +518,7 @@ namespace eval ::splitlayout {
         lassign [$layout split $r -orient horizontal] a b
         ```
 
-        ### Split or insert
+        #### Split or insert
         Choose one command from this starting state:
 
         ```tcl
@@ -414,7 +560,7 @@ namespace eval ::splitlayout {
         In the split, `a` becomes a vertical split and `x` now owns frame A. In the insertion, `a` still owns A. Both
         operations create frame C.
 
-        ### Swap or move within a split
+        #### Swap or move within a split
 
         ```tcl
         # Exchange frames. Returns the empty string.
@@ -447,7 +593,7 @@ namespace eval ::splitlayout {
         The frames appear in the same order after either operation. Only the move changes the order returned by
         `$layout children $r`.
 
-        ### Move between two splits
+        #### Move between two splits
 
         ```tcl
         lassign [$layout split $a -orient vertical] x y
@@ -498,6 +644,143 @@ namespace eval ::splitlayout {
         The moved leaf `x` keeps frame A. Its old parent `a` has only one child left and collapses:
         `y` takes its place under `r`. The split ID `a` expires; `y` and its frame C survive.
 
+        ### Nested managers
+        A leaf can contain another splitlayout instance as ordinary application content:
+
+        ```tcl
+        set content [$outer frame $hostLeaf]
+        set inner [splitlayout $content.inner -draghandles true -opaqueresize false]
+        pack $inner -fill both -expand 1
+        lassign [$inner split [$inner root]] first second
+        ```
+
+        Each instance owns its tree, gesture state, previews, and floating tokens. Starting a drag on an inner header
+        rearranges only the inner layout. Starting on the containing outer header moves the complete inner manager
+        with its content frame. An outer drop over the inner layout targets the containing outer leaf. An inner drop
+        outside the inner hull undocks that inner leaf, even if the pointer is still inside the outer manager.
+        Individual leaves cannot be transferred between managers; docking accepts only the originating manager's
+        floating tokens. An active grab prevents another manager from starting a competing content drag.
+
+        Undocking or redocking a containing leaf updates the actual owner toplevel of all nested managers, including
+        hidden instances. Stale gestures are cancelled, owner event bindings move to the new toplevel, and subsequent
+        deferred sash previews use that window as their transient owner. Independently floating descendants keep
+        their own toplevel ownership. Mapping and gesture entry also refresh ownership after external Tk promotion.
+        Removing the containing content destroys its nested managers and their owned floating windows.
+
+        Minimum sizes are independent between instances. The outer manager does not infer constraints from embedded
+        application widgets. To constrain the host leaf, set its content minimum from the inner root's requiredsize,
+        adding any hull padding or other surrounding widgets, and refresh it when the inner requirements change.
+
+        ## Notebook workspaces
+        The first `addtab title` puts the existing tree in a notebook page. By default each further call creates a
+        root leaf. `tabs` lists stable page pathnames, `selecttab ?page?` queries or selects a page, and `root ?page?`
+        returns the selected or specified root. For example:
+
+        ```tcl
+        set transient [.layout addtab Transient]
+        set ac [.layout addtab AC]
+        set plot [lindex [.layout leaves [.layout root $transient]] 0]
+        .layout move $plot -right [.layout root $ac]
+        ```
+
+        Commands accepting node IDs can operate across pages. With no node argument, tree, leaves and clear apply to
+        the selected page. Hidden and floating content remembers its home page for implicit restoration, even if a
+        different tab is selected. Ordinary pages receive a fresh root leaf when their last pane leaves.  Once the
+        notebook exists, adding a page or its first leaf preserves the mapping of existing panes.  Tree edits rebuild
+        the affected pages. For example, splitting a pane on a background tab or deleting that tab keeps panes on the
+        selected tab mapped. Docking a floating pane into another tab updates the destination tree and both tabs' close
+        buttons.
+
+        ### Starting without a root
+        `-empty` allows the layout to have zero leaves. With `splitlayout .layout -empty`, the hull exists
+        immediately. Before the first leaf is added, `root`, `leaves`, `tree` and `clear` return the empty string.
+        Use `addleaf` to create the first content frame. Once a root exists, use `split` or `insert` to add panes.
+
+        ```tcl
+        set workspace [::splitlayout::splitlayout .workspace -empty]
+        set plot [$workspace addleaf]
+        set main [$workspace addtab Main]
+        set comparison [$workspace addtab Comparison -empty]
+        $workspace move $plot -tab $comparison
+        # Main now has zero leaves. Comparison's root is the original plot.
+        ```
+
+        **The first tab inherits the layout.** It adopts the current tree, including pane IDs and content frames, and
+        inherits the constructor's permission to have zero leaves. You may also opt in when creating the first tab with
+        `addtab Main -empty` on an ordinary manager. A populated tree is adopted intact.  An unused default root leaf
+        is discarded so a fresh manager can still create its first tab empty.
+
+        **Later tabs choose independently.** `addtab title` creates one root leaf and replaces the last departing
+        pane with a placeholder. `addtab title -empty` starts with zero leaves. Moving, hiding, undocking or
+        removing its last pane leaves the page empty and selectable. An empty page is a single drop target.
+        `move $leaf -tab $page` and `dock $floating -tab $page` place the incoming pane at its root.
+        `addleaf $page` creates a fresh leaf there without changing the selected tab.
+
+        ### Reordering tabs
+        Use `movetab $page -before $other` or `movetab $page -after $other` to reorder the tab strip. The
+        selected page, pane IDs, and split proportions survive the move. To reorder with the mouse, press a tab
+        label and drag to either half of another label. The insertion line shows where release will place the tab.
+        Escape or release outside a label cancels. A click selects the tab.
+
+        Hold a dragged header over a tab label briefly to open that page. Drop inside it using the ordinary centre,
+        edge, outer rim and sash destinations. Hovering alone never commits a change. Releasing over a label leaves
+        both trees intact; Escape restores the starting page. The usual movement, boundary and subtree constraints
+        apply to both trees before a drop commits.
+
+        ### Adding tabs with the + button
+        The + button follows the last notebook tab. Clicking it selects a new empty page with the first available title
+        in the sequence Tab 1, Tab 2, and so on. A rootless layout also shows +, including after deletion of the last
+        tab. A populated plain layout enters notebook mode with `addtab`.
+
+        Set `-tabaddbutton false` to hide the button. Set `-tabaddcommand` to a Tcl command prefix to replace the whole
+        action. The prefix runs in the global namespace with the layout pathname appended. It controls creation,
+        naming and selection. An empty prefix restores the built-in action. For example, to start editing a custom
+        page title immediately:
+        ```tcl
+        proc addPlotTab {layout} {
+            set page [$layout addtab "New plot" -empty]
+            $layout selecttab $page
+            $layout edittab $page
+        }
+        $layout configure -tabaddcommand addPlotTab
+        ```
+
+        Use `-buttonimages` to set the notebook artwork independently of the pane header buttons:
+        ```tcl
+        $layout configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
+        $layout configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
+        $layout configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
+        ```
+
+        Each empty value restores that symbol's built-in image. Protected tabs use the disabled symbol. Hover mode
+        reserves the dimensions of the corresponding close image. Larger add or scroll images increase the common button size and the space
+        reserved for the controls. The application owns the supplied images.
+
+        ### Renaming a tab
+        Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
+        cancels. Use `edittab $page` to open the same editor from application code. Set `-tabrename false` to disable
+        interactive editing and discard an open edit. Use `tabtitle $page` to read the committed label or
+        `tabtitle $page $text` to set it, even when interactive editing is disabled. An empty string clears the label.
+        Changing the title preserves the page pathname and its content.
+
+        ### Deleting a tab
+        `deletetab $page` destroys its docked tree and every hidden or individually floating pane whose remembered home
+        is that page. A pane already moved or redocked into another page belongs to that page. All affected content
+        frames and split nodes are checked for `-nodestroy` before deletion. If any are protected, the command raises
+        a constraint error and the entire tab survives.
+
+        By default, hovering over a tab reveals a close cross at the trailing edge of its label. Press and release on
+        the same cross to delete that page, including when another page is selected. Releasing elsewhere or pressing
+        Escape cancels. Drag the label text to reorder. Once the drag crosses the threshold, the cursor changes to the
+        same hand holding a window used for pane drags. A protected tab remains selectable and shows a disabled
+        cross. The cross uses `deletetab` and its destruction constraints; the pane header's `-closeaction` applies
+        only to individual panes.
+
+        Set `-tabclosebutton` to `hover` (default), `always`, or `none` at construction or with `configure`. Hover
+        reserves the same space as always so labels stay still. None removes that space.  Deleting the last tab leaves
+        a plain, rootless manager. Use `addleaf` to populate it directly, or `addtab title` to start a new
+        notebook.
+
         ### Move to an empty tab
         For this example, start with a fresh manager and its unused initial leaf:
 
@@ -523,11 +806,97 @@ namespace eval ::splitlayout {
         The outer boxes here are pages. The root of Home becomes empty, and `$layout root $dest` returns `$a`. Frame A
         can still be addressed through the same leaf ID.
 
-        ### Undock and dock
-        For both detachment examples, start with the two-pane layout and append a third leaf with
-        `set c [$layout insert $b]`. This leaves two docked siblings while A is away.
+        ### Floating managed content
+        `undock` promotes an existing leaf's content frame to a native window, removes its leaf from the docked tree,
+        and collapses a parent with only one remaining child. The application widgets, paths, bindings, and content
+        state are retained. `dock` returns that owned content to a new leaf. Arbitrary windows and other managers'
+        floating content are not accepted. For mouse-driven docking and undocking, see Dragging panes.
 
         ```tcl
+        set manager [splitlayout .waveforms]
+        lassign [$manager split [$manager root]] leaf target
+        set content [$manager frame $leaf]
+        set floating [$manager undock $leaf -title "Waveform" -geometry 600x400+100+100]
+
+        # The content frame is now itself the native toplevel.
+        wm title $content "Floating waveform"
+        set info [$manager floating $floating]
+        set allFloating [$manager floating]
+
+        # Return it beside an existing leaf or split; the original leaf ID has expired.
+        set newLeaf [$manager dock $floating -right $target]
+        ```
+
+        The docking destinations are `-left`, `-right`, `-top`, `-bottom`, `-before`, and `-after`, with the same
+        placement rules as `move`. Use `-tab page` to dock as the root of an empty page. Specify at most one. Edge destinations accept leaves or splits; sibling destinations
+        require a non-root target. Docking reuses a matching parent orientation, converts a leaf target into a split
+        when necessary, or wraps a split target in a new parent. Existing pane shares are divided equally at the
+        insertion point.
+
+        Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned frame
+        pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore one at its
+        remembered position. Hidden content is outside the logical tree. Hiding and showing respect subtree limits. A
+        refused show can be retried. Use `remove frame` to discard hidden content.
+
+        Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
+        delete it, or `none` to disable the button. The setting follows the content. The separate `-nohide` flag blocks
+        hiding from either the header or the command. A pane protected only by `-nodestroy` can be hidden. Floating
+        headers follow the same rules; the native window close button follows `-onclose`.
+
+        With no destination, `dock` tries the sibling positions saved by `undock`, nearest first, with the original
+        orientation and relative order (following siblings take precedence at equal distance). The first surviving
+        sibling node is used, including if it has become a split. Node identity represents a position: swapping its\
+        content does not invalidate it. If it has moved, docking follows that node at its current location. Deleted
+        anchors are skipped. Returning to the original split restores the floating pane's share at undock time. The
+        remaining panes divide the rest according to their current proportions. If the split collapsed, docking
+        restores the saved division beside the promoted sibling. Minimum sizes may limit the resulting sash positions.
+        Explicit destinations, relocated anchors in other splits, and fallback positions use ordinary insertion sizing.
+        If no anchor remains, `dock` places the content to the right of the current root. Undocking the sole root of a
+        layout that allows zero leaves makes it rootless. Implicit docking then makes the returning pane its root. An
+        ordinary layout creates an empty placeholder leaf. An implicit dock replaces that placeholder if it is still
+        the root, has no header title, and its content frame has no child widgets. If you populate it, both contents
+        are retained. Explicit destinations always follow the requested placement instead of replacing the placeholder.
+
+        `undock` accepts `-title` (default `splitlayout`), `-geometry` (default current content size and position), and
+        `-onclose dock|destroy` (default `dock`). The native close button therefore returns content to the current
+        layout by default, trying its remembered position before using the fallback destination. Use `-onclose destroy`
+        to discard the content on close, or `$manager remove $floating` to destroy it explicitly. `$manager clear` and
+        removing the docked root clear only the docked tree; floating windows remain owned by the manager. Destroying
+        the manager or an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a
+        floating frame removes its record.
+
+        Floating tokens are opaque, manager-specific handles. They expire on docking or removal, and must not be
+        reused. `floating` lists these tokens; `floating $token` returns a dictionary with `id`, `frame`, `title`,
+        `geometry`, `state`, and `onclose`. `frame $token` returns the retained frame. Docked-tree commands (`tree`,
+        `leaves`, `node`, and `locate`) exclude floating content; `widgets` still exposes its actual Tk ancestry and
+        `wm` geometry manager.
+
+        Content frames are **classic `labelframe` widgets with class `Frame`**, borderless while docked, because Tk's
+        `wm manage` cannot promote `ttk::frame`. The hull, panedwindows, and header buttons retain their ttk behavior;
+        leaf wrappers use classic frames for configurable borders. Code using `frame $leaf` for `pack`, `grid`, or
+        child creation continues to work; ttk-only frame options such as `-style` are no longer available on that
+        content frame. Place themed widgets inside it when needed. Actual parentage remains the layout hull throughout
+        the round trip.
+
+        Tk default bindtags follow the changed toplevel. The manager also retargets explicit bindtag entries naming the
+        old toplevel, restoring unchanged custom lists on docking and preserving other edits made while
+        floating. Binding scripts containing literal window paths are not rewritten. Applications that cache `winfo
+        toplevel` should query it again after a docking transition. Preserve manager-owned bindtags if changing a
+        floating frame's bindtags directly.
+
+        Window promotion uses Tk's `wm manage`/`wm forget`, so native activation, positioning, and decorations depend
+        on the platform/window manager. Invalid destinations are rejected before unmanaging the floating
+        window. Failure to promote or apply the requested geometry restores the docked layout. Windows and Aqua
+        behavior should be verified on their native Tk builds; X11 test results alone do not establish macOS
+        compatibility.
+
+        #### Undock and dock
+        Start with three leaves so two siblings remain docked while A is away.
+
+        ```tcl
+        set layout [::splitlayout::splitlayout .detach]
+        lassign [$layout split [$layout root]] a b
+        set c [$layout insert $b]
         set frameA [$layout frame $a]
         set f [$layout undock $a]     ;# Returns a floating token.
         set x [$layout dock $f]       ;# Returns a new docked leaf ID.
@@ -566,9 +935,10 @@ namespace eval ::splitlayout {
         frame $x` returns the same pathname. The example uses the remembered position with its original siblings still
         present.
 
-        ### Hide and show
+        #### Hide and show
 
         ```tcl
+        set a [$layout node $frameA]     ;# Current leaf after docking above.
         set frameA [$layout hide $a]  ;# Returns the content frame pathname.
         set x [$layout show $frameA]  ;# Returns a new docked leaf ID.
         ```
@@ -605,7 +975,9 @@ namespace eval ::splitlayout {
         While hidden, frame A is unmapped and its pathname is the handle accepted by `show`. The original leaf ID `a`
         expires on hide. After show, `$layout frame $x` returns `$frameA`.
 
-        ## Minimum content sizes
+        ## Sizing and constraints
+
+        ### Minimum content sizes
         ```tcl
         $manager minsize $leaf 200 120
         puts [$manager minsize $leaf]                ;# 200 120 (content area)
@@ -646,7 +1018,27 @@ namespace eval ::splitlayout {
         modifications through the exposed native panedwindow command bypass the manager until its next geometry
         application.
 
-        ## Per-node constraints
+        ### Resizing
+        Enable deferred resizing at construction or through `configure`:
+        ```tcl
+        .layout configure -opaqueresize false -sashpreview window
+        ```
+
+        In deferred mode, dragging changes only the preview target. Releasing the mouse commits the sash position and
+        resizes the content. Escape cancels the gesture. Changing layout structure or resizing mode, unmapping the
+        pane, or changing geometry in a way that invalidates the gesture also cancels it.
+
+        | Preview mode | Behavior                                                            |
+        |--------------|---------------------------------------------------------------------|
+        | `window`     | Uses a temporary borderless transient toplevel for the sash marker. |
+        | `inline`     | Uses a frame inside the layout for the sash marker.                 |
+        | `none`       | Defers resizing without displaying a marker.                        |
+
+        Preview motion is coalesced at idle. `window` can reduce content exposures on composited desktops, but
+        appearance depends on Tk and the window manager; it does not guarantee atomic repainting of application
+        widgets.
+
+        ### Per-node constraints
         Use `constraints id` to query settings including defaults, `constraints id option` to query one value, and
         `constraints id option value ...` to change several settings atomically. Floating tokens and hidden frame
         pathnames are accepted for content flags. Constraints are independent between manager instances, including
@@ -673,7 +1065,7 @@ namespace eval ::splitlayout {
         | `-maxleaves`   | -1                        | Docked node                 | Maximum descendant leaf count; -1 means unlimited.                     |
         | `-maxdepth`    | -1                        | Docked node                 | Maximum depth below the node; -1 means unlimited.                      |
 
-        ### What follows a pane during swap and move
+        #### What follows a pane during swap and move
         `swap a b` exchanges the two content frames. The leaf IDs stay in their original positions.  `move leaf ...`
         relocates the source leaf with its ID and frame. Both commands preserve the application widgets inside each
         surviving frame.
@@ -687,7 +1079,7 @@ namespace eval ::splitlayout {
         | `minsize` and per-content `header` and `leaf` options                                                                | Follow the content frame to the other leaf.                               | Travel with the source frame, including across notebook pages.               |
         | Manager defaults and appearance (e.g. `-headeropts -buttons`, `-headeropts -closeaction`, `-headeropts -titlealign`) | Apply throughout the manager.                                             | Apply throughout the manager.                                                |
 
-        ### Movement and locked content
+        #### Movement and locked content
         `-nomove` checks only the directly moved leaf. It is not imposed on ancestors. In a swap, both existing flags
         are checked because both contents would move; no flag is added to the destination. Moving another leaf beside
         protected content is allowed, including converting its current leaf position into a split. Moving or wrapping
@@ -749,7 +1141,7 @@ namespace eval ::splitlayout {
         follows retained content through splitting and docking just like the other leaf flags. A floating locked
         frame may be docked at an allowed destination; once docked, its adjacent boundaries are protected.
 
-        ### Destruction and collapse
+        #### Destruction and collapse
         `-nodestroy` on leaf content rejects `remove`, `clear`, and `retain` when they would delete that content, even
         through an ancestor. It does not prevent undocking or splitting with retained content, because the frame
         survives. Removing an unprotected sibling is allowed, including automatic collapse of an unprotected parent
@@ -768,7 +1160,7 @@ namespace eval ::splitlayout {
         ancestor's destruction. Raw Tk commands obtained through `frame`, `widget`, or `panedwindow` can bypass manager
         policies.
 
-        ### Resize locks
+        #### Resize locks
         `-noresize` rejects sash gestures that would change the allocation of a protected node, including ancestor
         sashes. An explicitly locked split can still adjust its own internal sashes if its children are not
         locked. With resize locks present, a sash cannot push neighboring sashes to resize a more distant protected
@@ -785,7 +1177,7 @@ namespace eval ::splitlayout {
         resize the content. A floating content flag takes effect on its sash allocation after docking. Use `minsize` for
         minimum dimensions; the manager must still compress allocations when its parent supplies insufficient space.
 
-        ### Leaf counts and depth
+        #### Leaf counts and depth
         A leaf counts as one and has depth zero. A split containing only leaves has depth one; nesting adds one per
         edge. Thus `-maxdepth 0` prevents splitting that node or converting it into a split by moving or docking
         another leaf at its edge. Counts include all docked descendant leaves, not only immediate children. Floating
@@ -808,7 +1200,7 @@ namespace eval ::splitlayout {
         maximum. Invalid updates leave all settings and active gestures unchanged; no panes are silently removed or
         rearranged to fit.
 
-        ### Ownership, commands, and gesture feedback
+        #### Ownership, commands, and gesture feedback
         Leaf flags belong to the content frame and follow allowed swaps, moves, and docking transitions. When a leaf is
         split, they follow the child selected by `-keep`; the new empty child has default flags. Split flags and
         subtree limits belong to node identity. Limits assigned to a leaf stay on that identifier when it becomes a
@@ -825,65 +1217,9 @@ namespace eval ::splitlayout {
         close requests leave the window open without a background error. Flags are explicit settings, not a cached
         summary of every action that might be prohibited by descendants or ancestor bounds.
 
-        ## Moving panes
-        `move` relocates an existing leaf while retaining its identifier, content frame, widget pathnames, and
-        application state. Supply exactly one destination option:
+        ## Headers, tabs and gestures
 
-        | Destination      | Effect                                                         |
-        |------------------|----------------------------------------------------------------|
-        | `-left target`   | Place the source to the left of a target leaf or split.        |
-        | `-right target`  | Place the source to the right of a target leaf or split.       |
-        | `-top target`    | Place the source above a target leaf or split.                 |
-        | `-bottom target` | Place the source below a target leaf or split.                 |
-        | `-before target` | Insert before a non-root leaf or split in its existing parent. |
-        | `-after target`  | Insert after a non-root leaf or split in its existing parent.  |
-
-        For example, in the layout built above:
-        ```tcl
-        # Insert the middle pane above the bottom pane in the existing vertical split.
-        .layout move $middle -top $bottom
-
-        # Insert it before the entire right-hand region in the root split.
-        .layout move $middle -before $right
-        ```
-
-        Edge destinations reuse the target's parent when it already has the required orientation. Otherwise, a target
-        leaf becomes a new split containing the source and a new leaf for the target's existing content. This follows
-        `split`'s identifier semantics: the target identifier now denotes a split. Use `children`, `leaves`, or
-        `locate` to obtain the new target-content leaf identifier. If the target is already a split, a new parent split
-        is created around the source and target subtree; the target keeps its identifier unless source removal leaves
-        it with a sole child and normal collapse promotes that child. A split target may contain the source, including
-        the root. For example, `.layout move $source -right [.layout root]` places the source beside the remaining
-        layout in a new horizontal root. The source identifier remains unchanged and is also the command's return
-        value.
-
-        For example, a perpendicular move in a two-pane horizontal layout changes it to a vertical layout:
-        ```tcl
-        splitlayout .example
-        pack .example -fill both -expand 1
-        lassign [.example split [.example root] -orient horizontal] a b
-        set moved [.example move $a -top $b]
-        # moved equals a; b is now the root vertical split.
-        ```
-
-        `-before` and `-after` always use the existing parent orientation. They can describe a sash destination without
-        pixel coordinates: insertion at a sash is `-before` its following child or `-after` its preceding child. A
-        split target may contain the source; moving beside that ancestor moves the source outside its
-        subtree. Insertion beside the root is an error, except that any move to oneself is a no-op.
-
-        Reordering within the same parent preserves the pane weights associated with each node. Other moves divide the
-        target's share equally between the source and target. Remaining siblings in the source parent retain their
-        relative weights. If only one child remains there, it replaces the old parent after insertion; that old parent
-        identifier becomes invalid. Query `root` again after a move that can collapse the root.
-
-        Moving to oneself or to an already adjacent position with the requested orientation does nothing. Invalid
-        arguments are rejected before modifying the layout. A structural move cancels an active deferred sash gesture,
-        rebuilds geometry once, and lets geometry settle through the normal event loop. No application content is
-        destroyed.
-
-        `move` changes pane placement; `swap` exchanges content at two existing positions.
-
-        ## Dragging panes
+        ### Dragging panes
         Enable minimal, manager-owned grips for every leaf with the global `-draghandles` property:
         ```tcl
         splitlayout .docking -draghandles true -opaqueresize false
@@ -900,7 +1236,7 @@ namespace eval ::splitlayout {
         ```
 
         The default is `false`. When enabled, each leaf has a full-width rectangular header containing an optional
-        centered title, a dock/undock button, and a delete-content button. The grip uses ttk theme colors and a height
+        centered title and four default buttons for adding, locking, docking or undocking, and closing panes. The grip uses ttk theme colors and a height
         scaled to Tk's display scaling. Application widgets remain entirely inside the frame returned by `frame`; pack
         and grid configurations there survive toggles and moves.
 
@@ -936,7 +1272,7 @@ namespace eval ::splitlayout {
         Farther inside, sashes take precedence over leaf edge zones. Local edge zones default to up to 24 pixels into a
         pane, limited to one quarter of its width or height; corners choose the nearest normalized edge. The preview is
         blue by default, is temporary, and does not resize or rearrange content during dragging. Release performs one
-        `move`, `swap`, `undock`, or `dock`; a click without dragging does nothing. The `-sashpreview` setting
+        `move`, `swap`, `undock`, or `dock`; a completed click on the grip emits `<<SplitlayoutPaneClick>>`. The `-sashpreview` setting
         controls deferred sash resizing only, not this docking preview.
 
         Escape, loss of grip focus, hiding or resizing panes, moving or hiding the containing window, structural layout
@@ -1097,19 +1433,6 @@ namespace eval ::splitlayout {
         title is always literal, including the word `inherit`. An empty title clears it. Resource defaults are read
         only for the manager. The effective settings also determine the reserved header space and required size.
 
-        ### Addressing pane content
-        Pane settings belong to the retained content frame. The identifier passed to a command depends on the
-        pane's current state.
-
-        | Pane state | Identifier for `frame`, `header`, `leaf`, `constraints`, `minsize`, and `requiredsize` |
-        |------------|----------------------------------------------------------------------------------------|
-        | Docked     | Leaf ID. Use `node $frame` to find it from the content frame pathname.                 |
-        | Floating   | Token returned by `undock` or listed by `floating`.                                    |
-        | Hidden     | Content frame pathname returned by `hide` or listed by `hidden`.                       |
-
-        A split ID also works with `constraints` and `requiredsize`. Use the page pathname returned by `addtab`
-        for tab commands such as `tabtitle`.
-
         ### Header appearance and titles
         The title and empty header area accept dragging; the action buttons do not. Header colors and title font follow
         ttk theme defaults. Set the default header relief and thickness in `-headeropts`. Individual panes can override
@@ -1201,62 +1524,45 @@ namespace eval ::splitlayout {
         loading the optional package. The value returned by `configure -tooltips` is the requested preference, even
         when the package is unavailable.
 
-        ## Nested managers
-        A leaf can contain another splitlayout instance as ordinary application content:
+        ### Tab position
+        Set `-tabposition` to `top` (default), `bottom`, `left` or `right` at creation or at runtime. Top and bottom
+        strips run from left to right. Side strips stack tabs from top to bottom with horizontal titles by default. The
+        + button follows the last label, followed in scroll mode by left/right or up/down arrows.  The + and scroll
+        buttons share a square size based on the visible icons and theme requests. Top and bottom strips also
+        accommodate the tab height. On side strips, the group stays centered within the tab width even when titles are
+        long. Large icons can increase the space reserved for the strip.  An empty layout places + at the start of the
+        chosen edge. Changing sides preserves pages and selection.
+
+        With `-tabrotate true`, left titles read bottom to top (90 degrees) and right titles read top to bottom
+        (270 degrees). The close icon stays upright at the end of the title. Editing opens a horizontal entry
+        over the strip and page. Rotation requires a Tk notebook label supporting `-textangle` and defaults to false.
+
+        On left and right strips, `-tabbuttonorient vertical` (default) stacks +, up and down in a column. Choose
+        `horizontal` for a single row below the tabs. The strip widens if needed to fit the row. This setting is
+        independent of title rotation. Top and bottom strips always use a horizontal row.
 
         ```tcl
-        set content [$outer frame $hostLeaf]
-        set inner [splitlayout $content.inner -draghandles true -opaqueresize false]
-        pack $inner -fill both -expand 1
-        lassign [$inner split [$inner root]] first second
+        $layout configure -tabposition left -taboverflow scroll -tabrotate true -tabbuttonorient vertical
+        $layout configure -buttonimages [dict create tabscrollup $upImage tabscrolldown $downImage]
+        $layout tabscroll down
         ```
 
-        Each instance owns its tree, gesture state, previews, and floating tokens. Starting a drag on an inner header
-        rearranges only the inner layout. Starting on the containing outer header moves the complete inner manager
-        with its content frame. An outer drop over the inner layout targets the containing outer leaf. An inner drop
-        outside the inner hull undocks that inner leaf, even if the pointer is still inside the outer manager.
-        Individual leaves cannot be transferred between managers; docking accepts only the originating manager's
-        floating tokens. An active grab prevents another manager from starting a competing content drag.
+        ### Scrolling tab labels
+        The default `-taboverflow compress` lets ttk squeeze horizontal tabs to fit. Tk does not compress tab heights,
+        so left and right strips show scroll arrows automatically when the tabs exceed the available height. With
+        `-taboverflow scroll`, both orientations always show arrows and labels keep their natural size. The previous
+        and next arrow buttons follow the + button. Each scrolls one visible strip length; on a vertical strip they
+        move toward earlier or later tabs. Arrows at the ends are disabled.  Hiding + with `-tabaddbutton false` leaves
+        the arrows available. Selecting or editing an offscreen tab brings its label into view. Scrolling alone
+        preserves the selected page and its content geometry.
 
-        Undocking or redocking a containing leaf updates the actual owner toplevel of all nested managers, including
-        hidden instances. Stale gestures are cancelled, owner event bindings move to the new toplevel, and subsequent
-        deferred sash previews use that window as their transient owner. Independently floating descendants keep
-        their own toplevel ownership. Mapping and gesture entry also refresh ownership after external Tk promotion.
-        Removing the containing content destroys its nested managers and their owned floating windows.
-
-        Minimum sizes are independent between instances. The outer manager does not infer constraints from embedded
-        application widgets. To constrain the host leaf, set its content minimum from the inner root's requiredsize,
-        adding any hull padding or other surrounding widgets, and refresh it when the inner requirements change.
-
-        ## Swapping and removing content
-        The following operations continue the example above:
         ```tcl
-        # Exchange complete content frames across different nesting levels.
-        .layout swap $left $bottom
-
-        # Remove the middle pane and all widgets it contains.
-        set survivingParent [.layout remove $middle]
-
-        # Keep top, destroy its sibling subtree, and replace their parent with top.
-        .layout retain $top
+        $layout configure -taboverflow scroll
+        $layout configure -buttonimages [dict create tabscrollleft $prevImage tabscrollright $nextImage]
+        bind [winfo toplevel $layout] <Alt-Right> [list $layout tabscroll right]
         ```
 
-        `swap` exchanges content frames; node identifiers continue to identify the same logical positions. Cached frame
-        and application-widget pathnames remain valid, but may now belong to a different leaf.
-
-        `remove` destroys the requested subtree. If its parent has only one child left, that child replaces the parent.
-        `retain` destroys all siblings of the retained node and collapses its immediate parent; it does not collapse all
-        ancestors. Retaining the root does nothing.
-
-        To discard all content and start again:
-        ```tcl
-        set root [.layout clear]
-        ```
-
-        Previously removed node identifiers are invalid. Use the return values or query the layout again after
-        structural changes. To destroy the entire layout, use `.layout destroy` or `destroy .layout`.
-
-        ## Visual structure
+        ### Visual structure
         Enable outlines for the whole layout to distinguish flat sibling arrangements from nested groups:
         ```tcl
         .layout configure -showstructure true
@@ -1280,8 +1586,9 @@ namespace eval ::splitlayout {
         the native ttk panedwindow regardless of the option value, for example:
 
         ```tcl
-        set split [.layout root]
-        set pw [.layout panedwindow $split]
+        set split [.outlined root]
+        .outlined split $split
+        set pw [.outlined panedwindow $split]
         set position [$pw sashpos 0]
         ```
 
@@ -1290,53 +1597,209 @@ namespace eval ::splitlayout {
         for splits; `widgets` exposes the actual geometry containers. Outline frames remain immediate Tk children of
         the hull.
 
-        ## Resizing
-        Enable deferred resizing at construction or through `configure`:
+        ## Application integration
+
+        ### Bindings
+        Bind to the manager widget. For the virtual events below, `%W` is the manager and `%d` is one Tcl dictionary.
+        A successful layout edit sends `<<SplitlayoutChanged>>` after the manager has updated its model. Commands and
+        the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
+        previews and unchanged selections or placements are silent.
+
+        Bind to `<<SplitlayoutTabScrolled>>` to observe scrolling from either arrow or the `tabscroll` command.
+        Its `%d` dictionary contains `direction` and `offset` (pixels from the start of the strip). Buttons report
+        `left` or `right` on horizontal strips and `up` or `down` on vertical strips. The command reports the
+        supplied direction. Both `left` and `up` scroll backward on any edge, `right` and `down` scroll forward.
+        It fires once when the requested scroll moves the viewport. Automatic reveal or clamping during layout
+        updates is silent.
+
+        Every change contains `operation`, `added` and `removed`. Each entry in `added` is a dictionary with
+        `leaf` and `frame` keys. The frame is ready to populate in the binding. A split can produce two new leaf IDs,
+        but only the child with a newly allocated frame appears here. `removed` lists destroyed content frame paths
+        for removing entries from application state. Both lists can be empty. Temporary return slots created when a
+        root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.
+
+        | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
+        |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+        | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
+        | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
+        | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
+        | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+        | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
+        | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
+        | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
+        | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
+        | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
+        | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
+        | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
+        | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
+        | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
+        | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
+        | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
+        | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
+        | Restore a saved layout | Changed | restore | frames, pages | Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any. |
+        | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
+
+        In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`.
+        `page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
+        denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
+        both events. A custom tab-add command produces the events for the operations it performs.
+
+        Indices are zero-based. For a move, `side` names the destination option without its leading dash and
+        `target` identifies its node or page. For a swap, `frames` gives the frames of `leaves` in their original
+        order. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID.
+        The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.
+
         ```tcl
-        .layout configure -opaqueresize false -sashpreview window
+        proc layoutChanged {manager change} {
+            foreach pane [dict get $change added] {
+                set frame [dict get $pane frame]
+                pack [ttk::label $frame.label -text [dict get $pane leaf]]
+            }
+        }
+        bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
         ```
 
-        In deferred mode, dragging changes only the preview target. Releasing the mouse commits the sash position and
-        resizes the content. Escape cancels the gesture. Changing layout structure or resizing mode, unmapping the
-        pane, or changing geometry in a way that invalidates the gesture also cancels it.
+        #### Pane clicks and header actions
+        A completed primary click or a Tk `<<ContextMenu>>` gesture on a pane header or empty content frame sends
+        `<<SplitlayoutPaneClick>>` to the manager. Its `%d` dictionary contains these fields:
 
-        | Preview mode | Behavior                                                            |
-        |--------------|---------------------------------------------------------------------|
-        | `window`     | Uses a temporary borderless transient toplevel for the sash marker. |
-        | `inline`     | Uses a frame inside the layout for the sash marker.                 |
-        | `none`       | Defers resizing without displaying a marker.                        |
+        | Field        | Value                                                                                              |
+        |--------------|----------------------------------------------------------------------------------------------------|
+        | gesture      | `primary` or `context`.                                                                            |
+        | button       | Tk mouse button number (1 for primary). Empty if a virtual context gesture has no physical button. |
+        | area         | `header` for the handle or its title, or `empty` for the empty content frame.                      |
+        | id           | Current docked leaf ID or floating token.                                                          |
+        | frame        | Content frame pathname, stable across docking and undocking.                                       |
+        | rootx, rooty | Screen coordinates suitable for `tk_popup`.                                                        |
 
-        Preview motion is coalesced at idle. `window` can reduce content exposures on composited desktops, but
-        appearance depends on Tk and the window manager; it does not guarantee atomic repainting of application
-        widgets.
+        A header works on populated panes too. Header buttons and application widgets handle their own gestures.
+        Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place.
+        Floating header widgets are excluded. An empty tab has no pane to receive the gesture.
+
+        Primary clicks fire on release in the same area. Crossing the drag threshold or cancelling a gesture
+        suppresses the click. A movement-locked header remains clickable. When migrating an existing context-menu
+        binding to `<<SplitlayoutPaneClick>>`, filter on `gesture` to open the menu only for context gestures.
+
+        This example posts a menu whose command calls the application's `addGraph` procedure:
+        ```tcl
+        proc paneClick {manager context} {
+            if {[dict get $context gesture] ne {context}} {
+                return
+            }
+            set menu $manager.paneMenu
+            if {![winfo exists $menu]} {
+                menu $menu -tearoff 0
+            }
+            $menu delete 0 end
+            $menu add command -label "Add graph" -command [list addGraph [dict get $context frame]]
+            tk_popup $menu [dict get $context rootx] [dict get $context rooty]
+        }
+        bind $manager <<SplitlayoutPaneClick>> {paneClick %W %d}
+        ```
+
+        An enabled header button sends `<<SplitlayoutHeaderAction>>` to the manager after its built-in action runs.
+        Mouse and keyboard invocation use the same path. Its dictionary contains `id` and `frame` captured before the
+        action, plus `button` (add, lock, dock or close) and `action` (addmenu, lock, unlock, dock, undock, hide or
+        destroy). After destruction the frame pathname is useful as an application lookup key. Opening the Add menu
+        reports addmenu. Choosing a placement reports a separate layout change with operation add.
+
+        Configure `-headeractioncommand` with a command prefix to decide whether an enabled header button proceeds.
+        The callback receives the manager and the same dictionary before the action. Return true to allow the default,
+        or false to cancel it. To replace the action, perform your own operation and return false. A callback error
+        aborts the default and propagates to the invoking command. Cancelled or replaced actions produce no
+        `<<SplitlayoutHeaderAction>>`. Direct layout commands and native window close policies work independently.
+
+        ```tcl
+        proc confirmClose {manager action} {
+            if {[dict get $action action] ne {destroy}} {
+                return 1
+            }
+            return [expr {[tk_messageBox -parent [dict get $action frame] -type okcancel\
+                                   -message {Discard this pane?}] eq {ok}}]
+        }
+        $manager configure -headeractioncommand confirmClose
+        ```
+
+        ### Saving and restoring a layout
+        `snapshot` returns a versioned Tcl dictionary for the entire manager. It stores page order and selection,
+        node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
+        explicit per-frame header and leaf settings. Each hidden or floating pane retains its return page, sibling
+        anchors and share. Floating windows also retain their title, geometry, native state and close policy.
+
+        `restore` accepts a manager created with `-empty` or one that still has its unused constructor leaf. It
+        creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame pathnames**,
+        including hidden and floating content. The caller can restore its own widgets and data using this mapping.
+        Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide style,
+        callbacks and application images come from the destination manager. The window manager applies saved native
+        geometry and state according to the destination desktop's capabilities.
+
+        ```tcl
+        set channel [open layout.dict w]
+        try {
+            fconfigure $channel -encoding utf-8 -translation lf
+            puts -nonewline $channel [$layout snapshot]
+        } finally {
+            close $channel
+        }
+
+        set channel [open layout.dict r]
+        try {
+            fconfigure $channel -encoding utf-8 -translation lf
+            set description [read $channel]
+        } finally {
+            close $channel
+        }
+        set restored [::splitlayout::splitlayout .restored -empty]
+        set frames [$restored restore $description]
+        # plotDescriptions is application data keyed by the original frame pathname.
+        dict for {oldFrame plotSpec} $plotDescriptions {
+            createPlotView [dict get $frames $oldFrame] $plotSpec
+        }
+        ```
+
+        Version 1 uses an ordered `pages` list and dictionaries named `nodes` and `panes`. Each pane is `docked`,
+        `hidden` or `floating`. The `selected` field is the saved page path, or empty in plain mode. Treat the
+        description as data when reading it. After validation and construction, the manager emits one
+        `<<SplitlayoutChanged>>` event with operation `restore`. Its `frames` dictionary is the return value, and
+        `pages` maps saved page paths to restored page paths (including the hull in plain mode). Bindings that populate
+        ordinary new panes should handle `restore` separately if the caller populates the frames itself.
 
         ## Options
 
-        | Option             | Default         | Meaning                                                                  |
-        |--------------------|-----------------|--------------------------------------------------------------------------|
-        | `-width`           | `800`           | Nonnegative requested hull width in pixels.                              |
-        | `-height`          | `600`           | Nonnegative requested hull height in pixels.                             |
-        | `-opaqueresize`    | `true`          | Resize pane content continuously while dragging a sash.                  |
-        | `-sashpreview`     | `window`        | Deferred preview mode: `window`, `inline`, or `none`.                    |
-        | `-lockbuttonmode`  | `all`           | Lock-button side policy: all edges or immediate parent split boundaries. |
-        | `-tabrotate`       | false           | Rotate titles on left and right strips.                                  |
-        | `-tabbuttonorient` | vertical        | Arrange the + and scroll buttons on side strips.                         |
-        | `-tabposition`     | top             | Edge of the notebook for tabs and controls.                              |
-        | `-taboverflow`     | compress        | Tab overflow policy: compress or scroll.                                 |
-        | `-tabaddbutton`    | true            | Show the add button on the tab strip or in a rootless layout.            |
-        | `-tabaddcommand`   | Empty prefix    | Replace the built-in action when the add button is invoked.              |
-        | `-tabrename`       | true            | Enable interactive tab title editing.                                    |
-        | `-tabclosebutton`  | hover           | Tab close cross visibility: hover, always or none.                       |
-        | `-buttonimages`    | Empty values    | Custom Tk images for pane header and notebook tab buttons.               |
-        | `-headeropts`      | option database | Header position, alignment, buttons, close action, relief and width.     |
-        | `-leafopts`        | option database | Leaf outline visibility, width, relief and base color.                   |
-        | `-tooltips`        | `true`          | Use Tklib tooltips when available.                                       |
-        | `-draghandles`     | `false`         | Show docking grips on all current and future leaves.                     |
-        | `-showstructure`   | `false`         | Outline and inset all current and future splits.                         |
+        | Option | Default | Availability | Meaning |
+        | --- | --- | --- | --- |
+        | `-empty` | Absent | Creation only | Start without a root and allow the initial page to return to zero leaves. |
+        | `-width` | `800` | Creation, configure | Nonnegative requested hull width in pixels. |
+        | `-height` | `600` | Creation, configure | Nonnegative requested hull height in pixels. |
+        | `-opaqueresize` | `true` | Creation, configure | Resize pane content continuously while dragging a sash. |
+        | `-sashpreview` | `window` | Creation, configure | Deferred preview mode: `window`, `inline`, or `none`. |
+        | `-lockbuttonmode` | `all` | Creation, configure | Lock all edges (`all`) or only immediate parent split boundaries (`outer`). |
+        | `-tabrotate` | `false` | Creation, configure | Rotate titles on left and right strips. |
+        | `-tabbuttonorient` | `vertical` | Creation, configure | Side-strip + and scroll group orientation: `horizontal` or `vertical`. |
+        | `-tabposition` | `top` | Creation, configure | Tab strip edge: `top`, `bottom`, `left` or `right`. |
+        | `-taboverflow` | `compress` | Creation, configure | Tab overflow policy: compress or scroll. |
+        | `-tabaddbutton` | `true` | Creation, configure | Show the add button on the tab strip or in a rootless layout. |
+        | `-tabaddcommand` | Empty prefix | Creation, configure | Replace the built-in action when the add button is invoked. |
+        | `-tabrename` | `true` | Creation, configure | Enable interactive tab title editing. |
+        | `-tabclosebutton` | `hover` | Creation, configure | Tab close cross visibility: hover, always or none. |
+        | `-buttonimages` | Empty values | Creation, configure | Custom Tk images for pane header and notebook tab buttons. |
+        | `-headeropts` | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width. |
+        | `-leafopts` | Option database | Creation, configure | Leaf outline visibility, width, relief and base color. |
+        | `-tooltips` | `true` | Creation, configure | Use Tklib tooltips when available. |
+        | `-draghandles` | `false` | Creation, configure | Show docking grips on all current and future leaves. |
+        | `-showstructure` | `false` | Creation, configure | Outline and inset all current and future splits. |
+        | `-headeractioncommand` | Empty prefix | Creation, configure | Command prefix called with the layout and an action dictionary. Return a boolean to allow the action. |
+        | `-dockopts` | Option database | Creation, configure | Docking preview colors, dimensions, detection zones and drag threshold. |
+        | `-structureopts` | Option database | Creation, configure | Split outline colors, width and padding. |
+        | `-sashpreviewopts` | Option database | Creation, configure | Deferred sash preview color and width. |
+        | `-padding`, `-borderwidth`, `-relief`, `-cursor`, `-takefocus`, `-style` | ttk frame | Configure only | Delegate to the hull. Query each property for its current value. |
+        | `-class` | Hull class | Query only | Read the Tk widget class. |
 
-        These options apply to current and future splits. Deferred mode affects sash dragging; resizing the containing
-        window and programmatic sizing still update the layout normally. Very small containers can collapse panes;
-        there is no per-pane minimum-size API.
+        The defaults shown apply without option database overrides. Deferred mode affects sash dragging; resizing the containing
+        window and programmatic sizing still update the layout normally. Use `minsize` to set content minima and `requiredsize` to query the resulting
+        outer requirement. A container smaller than that requirement can compress panes below their minima.
 
         The class uses `oo::configurable` properties directly, without creating option objects. Query a property with
         `configure -name`. With no arguments, `configure` returns a dictionary of property names and current values,
@@ -1356,7 +1819,7 @@ namespace eval ::splitlayout {
         in effect. Invalid resizing values leave that property's value and any active drag unchanged; changing a valid
         resizing value cancels the active drag. Setting the same value preserves it.
 
-        ## Appearance and drag detection
+        ### Appearance and drag detection
         Manager-owned decoration and drag detection settings follow graphtoolbar's Tk option-database convention:
         package-specific resource names, defaults registered at `widgetDefault` priority, and dictionary properties for
         explicit per-instance overrides. No option instances are created.
@@ -1456,7 +1919,7 @@ namespace eval ::splitlayout {
         disables local edge moves, allowing center swaps there instead. Native sash and outer-zone precedence remain
         unchanged.
         - `-threshold` specifies the minimum movement along either screen axis before a grip drag activates. Zero
-        activates on the first motion event; pressing and releasing without motion still does nothing.
+        activates on the first motion event. A press and release on the grip without motion emits `<<SplitlayoutPaneClick>>`.
         - `-structureopts` controls the normal and receiving-group outline colors, border thickness, and inner spacing.
         The inset per side is `-borderwidth + -padding`. A zero border width hides the outline; padding can also be
         zero.
@@ -1472,444 +1935,6 @@ namespace eval ::splitlayout {
         These settings do not alter ttk styles, grip colors, or native sash appearance and hit areas. The existing
         behavior properties (`-draghandles`, `-showstructure`, `-opaqueresize`, and `-sashpreview`) remain separate
         from database styling.
-
-        ## Floating managed content
-        `undock` promotes an existing leaf's content frame to a native window, removes its leaf from the docked tree,
-        and collapses a parent with only one remaining child. The application widgets, paths, bindings, and content
-        state are retained. `dock` returns that owned content to a new leaf. Arbitrary windows and other managers'
-        floating content are not accepted. For mouse-driven docking and undocking, see Dragging panes.
-
-        ```tcl
-        set content [$manager frame $leaf]
-        set floating [$manager undock $leaf -title "Waveform" -geometry 600x400+100+100]
-
-        # The content frame is now itself the native toplevel.
-        wm title $content "Floating waveform"
-        set info [$manager floating $floating]
-        set allFloating [$manager floating]
-
-        # Return it beside an existing leaf or split; the original leaf ID has expired.
-        set newLeaf [$manager dock $floating -right $target]
-        ```
-
-        The docking destinations are `-left`, `-right`, `-top`, `-bottom`, `-before`, and `-after`, with the same
-        placement rules as `move`. Specify at most one. Edge destinations accept leaves or splits; sibling destinations
-        require a non-root target. Docking reuses a matching parent orientation, converts a leaf target into a split
-        when necessary, or wraps a split target in a new parent. Existing pane shares are divided equally at the
-        insertion point.
-
-        Use `hide leaf` to release the pane's space while retaining its content frame and widgets. The returned frame
-        pathname doubles as its hidden token. Use `hidden` to list these frames and `show frame` to restore one at its
-        remembered position. Hidden content is outside the logical tree. Hiding and showing respect subtree limits. A
-        refused show can be retried. Use `remove frame` to discard hidden content.
-
-        Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
-        delete it, or `none` to disable the button. The setting follows the content. The separate `-nohide` flag blocks
-        hiding from either the header or the command. A pane protected only by `-nodestroy` can be hidden. Floating
-        headers follow the same rules; the native window close button follows `-onclose`.
-
-        With no destination, `dock` tries the sibling positions saved by `undock`, nearest first, with the original
-        orientation and relative order (following siblings take precedence at equal distance). The first surviving
-        sibling node is used, including if it has become a split. Node identity represents a position: swapping its\
-        content does not invalidate it. If it has moved, docking follows that node at its current location. Deleted
-        anchors are skipped. Returning to the original split restores the floating pane's share at undock time. The
-        remaining panes divide the rest according to their current proportions. If the split collapsed, docking
-        restores the saved division beside the promoted sibling. Minimum sizes may limit the resulting sash positions.
-        Explicit destinations, relocated anchors in other splits, and fallback positions use ordinary insertion sizing.
-        If no anchor remains, `dock` places the content to the right of the current root. Undocking the sole root of a
-        layout that allows zero leaves makes it rootless. Implicit docking then makes the returning pane its root. An
-        ordinary layout creates an empty placeholder leaf. An implicit dock replaces that placeholder if it is still
-        the root, has no header title, and its content frame has no child widgets. If you populate it, both contents
-        are retained. Explicit destinations always follow the requested placement instead of replacing the placeholder.
-
-        `undock` accepts `-title` (default `splitlayout`), `-geometry` (default current content size and position), and
-        `-onclose dock|destroy` (default `dock`). The native close button therefore returns content to the current
-        layout by default, trying its remembered position before using the fallback destination. Use `-onclose destroy`
-        to discard the content on close, or `$manager remove $floating` to destroy it explicitly. `$manager clear` and
-        removing the docked root clear only the docked tree; floating windows remain owned by the manager. Destroying
-        the manager or an actual Tk ancestor destroys all owned floating windows as well. Direct destruction of a
-        floating frame removes its record.
-
-        Floating tokens are opaque, manager-specific handles. They expire on docking or removal, and must not be
-        reused. `floating` lists these tokens; `floating $token` returns a dictionary with `id`, `frame`, `title`,
-        `geometry`, `state`, and `onclose`. `frame $token` returns the retained frame. Docked-tree commands (`tree`,
-        `leaves`, `node`, and `locate`) exclude floating content; `widgets` still exposes its actual Tk ancestry and
-        `wm` geometry manager.
-
-        Content frames are **classic `labelframe` widgets with class `Frame`**, borderless while docked, because Tk's
-        `wm manage` cannot promote `ttk::frame`. The hull, panedwindows, and header buttons retain their ttk behavior;
-        leaf wrappers use classic frames for configurable borders. Code using `frame $leaf` for `pack`, `grid`, or
-        child creation continues to work; ttk-only frame options such as `-style` are no longer available on that
-        content frame. Place themed widgets inside it when needed. Actual parentage remains the layout hull throughout
-        the round trip.
-
-        Tk default bindtags follow the changed toplevel. The manager also retargets explicit bindtag entries naming the
-        old toplevel, restoring unchanged custom lists on docking and preserving other edits made while
-        floating. Binding scripts containing literal window paths are not rewritten. Applications that cache `winfo
-        toplevel` should query it again after a docking transition. Preserve manager-owned bindtags if changing a
-        floating frame's bindtags directly.
-
-        Window promotion uses Tk's `wm manage`/`wm forget`, so native activation, positioning, and decorations depend
-        on the platform/window manager. Invalid destinations are rejected before unmanaging the floating
-        window. Failure to promote or apply the requested geometry restores the docked layout. Windows and Aqua
-        behavior should be verified on their native Tk builds; X11 test results alone do not establish macOS
-        compatibility.
-
-        ## Notebook workspaces
-        The first `addtab title` puts the existing tree in a notebook page. By default each further call creates a
-        root leaf. `tabs` lists stable page pathnames, `selecttab ?page?` queries or selects a page, and `root ?page?`
-        returns the selected or specified root. For example:
-
-        ```tcl
-        set transient [.layout addtab Transient]
-        set ac [.layout addtab AC]
-        .layout move $plot -right [.layout root $ac]
-        ```
-
-        Commands accepting node IDs can operate across pages. With no node argument, tree, leaves and clear apply to
-        the selected page. Hidden and floating content remembers its home page for implicit restoration, even if a
-        different tab is selected. Ordinary pages receive a fresh root leaf when their last pane leaves.  Once the
-        notebook exists, adding a page or its first leaf preserves the mapping of existing panes.  Tree edits rebuild
-        the affected pages. For example, splitting a pane on a background tab or deleting that tab keeps panes on the
-        selected tab mapped. Docking a floating pane into another tab updates the destination tree and both tabs' close
-        buttons.
-
-        ### Starting without a root
-        `-empty` allows the layout to have zero leaves. With `splitlayout .layout -empty`, the hull exists
-        immediately. Before the first leaf is added, `root`, `leaves`, `tree` and `clear` return the empty string.
-        Use `addleaf` to create the first content frame. Once a root exists, use `split` or `insert` to add panes.
-
-        ```tcl
-        ::splitlayout::splitlayout .layout -empty
-        set plot [.layout addleaf]
-        set main [.layout addtab Main]
-        set comparison [.layout addtab Comparison -empty]
-        .layout move $plot -tab $comparison
-        # Main now has zero leaves. Comparison's root is the original plot.
-        ```
-
-        **The first tab inherits the layout.** It adopts the current tree, including pane IDs and content frames, and
-        inherits the constructor's permission to have zero leaves. You may also opt in when creating the first tab with
-        `addtab Main -empty` on an ordinary manager. A populated tree is adopted intact.  An unused default root leaf
-        is discarded so a fresh manager can still create its first tab empty.
-
-        **Later tabs choose independently.** `addtab title` creates one root leaf and replaces the last departing
-        pane with a placeholder. `addtab title -empty` starts with zero leaves. Moving, hiding, undocking or
-        removing its last pane leaves the page empty and selectable. An empty page is a single drop target.
-        `move $leaf -tab $page` and `dock $floating -tab $page` place the incoming pane at its root.
-        `addleaf $page` creates a fresh leaf there without changing the selected tab.
-
-        ### Reordering tabs
-        Use `movetab $page -before $other` or `movetab $page -after $other` to reorder the tab strip. The
-        selected page, pane IDs, and split proportions survive the move. To reorder with the mouse, press a tab
-        label and drag to either half of another label. The insertion line shows where release will place the tab.
-        Escape or release outside a label cancels. A click selects the tab.
-
-        Hold a dragged header over a tab label briefly to open that page. Drop inside it using the ordinary centre,
-        edge, outer rim and sash destinations. Hovering alone never commits a change. Releasing over a label leaves
-        both trees intact; Escape restores the starting page. The usual movement, boundary and subtree constraints
-        apply to both trees before a drop commits.
-
-        ### Tab position
-        Set `-tabposition` to `top` (default), `bottom`, `left` or `right` at creation or at runtime. Top and bottom
-        strips run from left to right. Side strips stack tabs from top to bottom with horizontal titles by default. The
-        + button follows the last label, followed in scroll mode by left/right or up/down arrows.  The + and scroll
-        buttons share a square size based on the visible icons and theme requests. Top and bottom strips also
-        accommodate the tab height. On side strips, the group stays centered within the tab width even when titles are
-        long. Large icons can increase the space reserved for the strip.  An empty layout places + at the start of the
-        chosen edge. Changing sides preserves pages and selection.
-
-        With `-tabrotate true`, left titles read bottom to top (90 degrees) and right titles read top to bottom
-        (270 degrees). The close icon stays upright at the end of the title. Editing opens a horizontal entry
-        over the strip and page. Rotation requires a Tk notebook label supporting `-textangle` and defaults to false.
-
-        On left and right strips, `-tabbuttonorient vertical` (default) stacks +, up and down in a column. Choose
-        `horizontal` for a single row below the tabs. The strip widens if needed to fit the row. This setting is
-        independent of title rotation. Top and bottom strips always use a horizontal row.
-
-        ```tcl
-        $layout configure -tabposition left -taboverflow scroll -tabrotate true -tabbuttonorient vertical
-        $layout configure -buttonimages [dict create tabscrollup $upImage tabscrolldown $downImage]
-        $layout tabscroll down
-        ```
-
-        ### Scrolling tab labels
-        The default `-taboverflow compress` lets ttk squeeze horizontal tabs to fit. Tk does not compress tab heights,
-        so left and right strips show scroll arrows automatically when the tabs exceed the available height. With
-        `-taboverflow scroll`, both orientations always show arrows and labels keep their natural size. The previous
-        and next arrow buttons follow the + button. Each scrolls one visible strip length; on a vertical strip they
-        move toward earlier or later tabs. Arrows at the ends are disabled.  Hiding + with `-tabaddbutton false` leaves
-        the arrows available. Selecting or editing an offscreen tab brings its label into view. Scrolling alone
-        preserves the selected page and its content geometry.
-
-        ```tcl
-        $layout configure -taboverflow scroll
-        $layout configure -buttonimages [dict create tabscrollleft $prevImage tabscrollright $nextImage]
-        bind [winfo toplevel $layout] <Alt-Right> [list $layout tabscroll right]
-        ```
-
-        ### Adding tabs with the + button
-        The + button follows the last notebook tab. Clicking it selects a new empty page with the first available title
-        in the sequence Tab 1, Tab 2, and so on. A rootless layout also shows +, including after deletion of the last
-        tab. A populated plain layout enters notebook mode with `addtab`.
-
-        Set `-tabaddbutton false` to hide the button. Set `-tabaddcommand` to a Tcl command prefix to replace the whole
-        action. The prefix runs in the global namespace with the layout pathname appended. It controls creation,
-        naming and selection. An empty prefix restores the built-in action. For example, to start editing a custom
-        page title immediately:
-        ```tcl
-        proc addPlotTab {layout} {
-            set page [$layout addtab "New plot" -empty]
-            $layout selecttab $page
-            $layout edittab $page
-        }
-        $layout configure -tabaddcommand addPlotTab
-        ```
-
-        Use `-buttonimages` to set the notebook artwork independently of the pane header buttons:
-        ```tcl
-        $layout configure -buttonimages [dict create tabadd $plusImage tabclose $closeImage]
-        $layout configure -buttonimages [dict create tabclosedisabled $disabledCloseImage]
-        $layout configure -buttonimages {tabadd {} tabclose {} tabclosedisabled {}}
-        ```
-
-        Each empty value restores that symbol's built-in image. Protected tabs use the disabled symbol. Hover mode
-        reserves the dimensions of the corresponding close image. Choose an add image that fits the tab strip height
-        (or its width for a vertical strip). The application owns the supplied images.
-
-        ### Renaming a tab
-        Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
-        cancels. Use `edittab $page` to open the same editor from application code. Set `-tabrename false` to disable
-        interactive editing and discard an open edit. Use `tabtitle $page` to read the committed label or
-        `tabtitle $page $text` to set it, even when interactive editing is disabled. An empty string clears the label.
-        Changing the title preserves the page pathname and its content.
-
-        ### Deleting a tab
-        `deletetab $page` destroys its docked tree and every hidden or individually floating pane whose remembered home
-        is that page. A pane already moved or redocked into another page belongs to that page. All affected content
-        frames and split nodes are checked for `-nodestroy` before deletion. If any are protected, the command raises
-        a constraint error and the entire tab survives.
-
-        By default, hovering over a tab reveals a close cross at the trailing edge of its label. Press and release on
-        the same cross to delete that page, including when another page is selected. Releasing elsewhere or pressing
-        Escape cancels. Drag the label text to reorder. Once the drag crosses the threshold, the cursor changes to the
-        same hand holding a window used for pane drags. A protected tab remains selectable and shows a disabled
-        cross. The cross uses `deletetab` and its destruction constraints; the pane header's `-closeaction` applies
-        only to individual panes.
-
-        Set `-tabclosebutton` to `hover` (default), `always`, or `none` at construction or with `configure`. Hover
-        reserves the same space as always so labels stay still. None removes that space.  Deleting the last tab leaves
-        a plain, rootless manager. Use `addleaf` to populate it directly, or `addtab title` to start a new
-        notebook.
-
-        ## Saving and restoring a layout
-        `snapshot` returns a versioned Tcl dictionary for the entire manager. It stores page order and selection,
-        node IDs, child order, orientations, normalized sash proportions, frame minimum sizes, constraints and
-        explicit per-frame header and leaf settings. Each hidden or floating pane retains its return page, sibling
-        anchors and share. Floating windows also retain their title, geometry, native state and close policy.
-
-        `restore` accepts a manager created with `-empty` or one that still has its unused constructor leaf. It
-        creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame pathnames**,
-        including hidden and floating content. The caller can restore its own widgets and data using this mapping.
-        Node IDs are preserved. Page paths and floating tokens are local to the new manager. Manager-wide style,
-        callbacks and application images come from the destination manager. The window manager applies saved native
-        geometry and state according to the destination desktop's capabilities.
-
-        ```tcl
-        set channel [open layout.dict w]
-        try {
-            fconfigure $channel -encoding utf-8 -translation lf
-            puts -nonewline $channel [$layout snapshot]
-        } finally {
-            close $channel
-        }
-
-        set channel [open layout.dict r]
-        try {
-            fconfigure $channel -encoding utf-8 -translation lf
-            set description [read $channel]
-        } finally {
-            close $channel
-        }
-        set restored [::splitlayout::splitlayout .restored -empty]
-        set frames [$restored restore $description]
-        # plotDescriptions is application data keyed by the original frame pathname.
-        dict for {oldFrame plotSpec} $plotDescriptions {
-            createPlotView [dict get $frames $oldFrame] $plotSpec
-        }
-        ```
-
-        Version 1 uses an ordered `pages` list and dictionaries named `nodes` and `panes`. Each pane is `docked`,
-        `hidden` or `floating`. The `selected` field is the saved page path, or empty in plain mode. Treat the
-        description as data when reading it. After validation and construction, the manager emits one
-        `<<SplitlayoutChanged>>` event with operation `restore`. Its `frames` dictionary is the return value, and
-        `pages` maps saved page paths to restored page paths (including the hull in plain mode). Bindings that populate
-        ordinary new panes should handle `restore` separately if the caller populates the frames itself.
-
-        ## Bindings
-        Bind to the manager widget. For the virtual events below, `%W` is the manager and `%d` is one Tcl dictionary.
-        A successful layout edit sends `<<SplitlayoutChanged>>` after the manager has updated its model. Commands and
-        the corresponding header, menu, keyboard and drag actions use the same notification. Queries, rejected edits,
-        previews and unchanged selections or placements are silent.
-
-        Bind to `<<SplitlayoutTabScrolled>>` to observe scrolling from either arrow or the `tabscroll` command.
-        Its `%d` dictionary contains `direction` and `offset` (pixels from the start of the strip). Buttons report
-        `left` or `right` on horizontal strips and `up` or `down` on vertical strips. The command reports the
-        supplied direction. Both `left` and `up` scroll backward on any edge, `right` and `down` scroll forward.
-        It fires once when the requested scroll moves the viewport. Automatic reveal or clamping during layout
-        updates is silent.
-
-        Every change contains `operation`, `added` and `removed`. Each entry in `added` is a dictionary with
-        `leaf` and `frame` keys. The frame is ready to populate in the binding. A split can produce two new leaf IDs,
-        but only the child with a newly allocated frame appears here. `removed` lists destroyed content frame paths
-        for removing entries from application state. Both lists can be empty. Temporary return slots created when a
-        root is moved, hidden or undocked are excluded. The initial root at construction predates the binding.
-
-        | Command or gesture                                | Event       | Value of `operation` | Additional dictionary keys               | Content frame changes                                                                                                                          |
-        |---------------------------------------------------|-------------|----------------------|------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-        | Add a tab (including the default + button)        | Changed     | addtab               | page, index, title                       | Adds a new initial pane when allocated. Adopting the plain tree preserves its frames. An empty first tab can discard the unused initial frame. |
-        | Delete a tab or click its close button            | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
-        | Reorder tabs by command or drag                   | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
-        | Set a tab title or commit an inline edit          | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
-        | Populate an empty page                            | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
-        | Split a leaf                                      | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
-        | Insert beside a node                              | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
-        | Choose a header Add menu placement                | Changed     | add                  | page, target, side                       | Adds one pane.                                                                                                                                 |
-        | Move a leaf by command or drop                    | Changed     | move                 | oldpage, page, leaf, frame, target, side | None.                                                                                                                                          |
-        | Swap panes by command or drop                     | Changed     | swap                 | pages, leaves, frames                    | None.                                                                                                                                          |
-        | Undock a leaf                                     | Changed     | undock               | page, leaf, frame, token                 | None.                                                                                                                                          |
-        | Dock floating content                             | Changed     | dock                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-        | Hide a leaf or floating pane                      | Changed     | hide                 | page, node, frame                        | None.                                                                                                                                          |
-        | Show hidden content                               | Changed     | show                 | oldpage, page, leaf, frame, token        | None.                                                                                                                                          |
-        | Remove a subtree or detached pane                 | Changed     | remove               | page, node                               | Removes the subtree or detached frame. Adds a replacement root when required.                                                                  |
-        | Retain a node and remove its siblings             | Changed     | retain               | page, node                               | Removes the discarded sibling subtrees.                                                                                                        |
-        | Clear the active tree                             | Changed     | clear                | page                                     | Removes the tree. Adds a replacement root when required.                                                                                       |
-        | Set ratio or proportions, or release a moved sash | Changed     | proportions          | page, node, proportions                  | None.                                                                                                                                          |
-        | Restore a saved layout | Changed | restore | frames, pages | Adds docked panes, excluding reserved return slots. Reports the discarded constructor frame, if any. |
-        | Select a different tab                            | TabSelected | No operation key     | oldpage, page                            | None.                                                                                                                                          |
-
-        In the table, Changed means `<<SplitlayoutChanged>>` and TabSelected means `<<SplitlayoutTabSelected>>`.
-        `page` is a notebook page path or the plain manager path for tree edits. For selection, an empty page path
-        denotes the absence of a notebook selection. Adding the first tab or deleting the selected tab can produce
-        both events. A custom tab-add command produces the events for the operations it performs.
-
-        Indices are zero-based. For a move, `side` names the destination option without its leading dash and
-        `target` identifies its node or page. For a swap, `frames` gives the frames of `leaves` in their original
-        order. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID.
-        The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.
-
-        ```tcl
-        proc layoutChanged {manager change} {
-            foreach pane [dict get $change added] {
-                set frame [dict get $pane frame]
-                pack [ttk::label $frame.label -text [dict get $pane leaf]]
-            }
-        }
-        bind $manager <<SplitlayoutChanged>> {layoutChanged %W %d}
-        ```
-
-        ### Pane clicks and header actions
-        A completed primary click or a Tk `<<ContextMenu>>` gesture on a pane header or empty content frame sends
-        `<<SplitlayoutPaneClick>>` to the manager. Its `%d` dictionary contains these fields:
-
-        | Field        | Value                                                                                              |
-        |--------------|----------------------------------------------------------------------------------------------------|
-        | gesture      | `primary` or `context`.                                                                            |
-        | button       | Tk mouse button number (1 for primary). Empty if a virtual context gesture has no physical button. |
-        | area         | `header` for the handle or its title, or `empty` for the empty content frame.                      |
-        | id           | Current docked leaf ID or floating token.                                                          |
-        | frame        | Content frame pathname, stable across docking and undocking.                                       |
-        | rootx, rooty | Screen coordinates suitable for `tk_popup`.                                                        |
-
-        A header works on populated panes too. Header buttons and application widgets handle their own gestures.
-        Empty means the frame has no application child widgets or widgets managed inside it by pack, grid or place.
-        Floating header widgets are excluded. An empty tab has no pane to receive the gesture.
-
-        Primary clicks fire on release in the same area. Crossing the drag threshold or cancelling a gesture
-        suppresses the click. A movement-locked header remains clickable. When migrating an existing context-menu
-        binding to `<<SplitlayoutPaneClick>>`, filter on `gesture` to open the menu only for context gestures.
-
-        This example posts a menu whose command calls the application's `addGraph` procedure:
-        ```tcl
-        proc paneClick {manager context} {
-            if {[dict get $context gesture] ne {context}} {
-                return
-            }
-            set menu $manager.paneMenu
-            if {![winfo exists $menu]} {
-                menu $menu -tearoff 0
-            }
-            $menu delete 0 end
-            $menu add command -label "Add graph" -command [list addGraph [dict get $context frame]]
-            tk_popup $menu [dict get $context rootx] [dict get $context rooty]
-        }
-        bind $manager <<SplitlayoutPaneClick>> {paneClick %W %d}
-        ```
-
-        An enabled header button sends `<<SplitlayoutHeaderAction>>` to the manager after its built-in action runs.
-        Mouse and keyboard invocation use the same path. Its dictionary contains `id` and `frame` captured before the
-        action, plus `button` (add, lock, dock or close) and `action` (addmenu, lock, unlock, dock, undock, hide or
-        destroy). After destruction the frame pathname is useful as an application lookup key. Opening the Add menu
-        reports addmenu. Choosing a placement reports a separate layout change with operation add.
-
-        Configure `-headeractioncommand` with a command prefix to decide whether an enabled header button proceeds.
-        The callback receives the manager and the same dictionary before the action. Return true to allow the default,
-        or false to cancel it. To replace the action, perform your own operation and return false. A callback error
-        aborts the default and propagates to the invoking command. Cancelled or replaced actions produce no
-        `<<SplitlayoutHeaderAction>>`. Direct layout commands and native window close policies work independently.
-
-        ```tcl
-        proc confirmClose {manager action} {
-            if {[dict get $action action] ne {destroy}} {
-                return 1
-            }
-            return [expr {[tk_messageBox -parent [dict get $action frame] -type okcancel\
-                                   -message {Discard this pane?}] eq {ok}}]
-        }
-        $manager configure -headeractioncommand confirmClose
-        ```
-
-        ## Inspecting the layout
-        Use logical node identifiers when working with the layout structure, and widget pathnames when working with Tk:
-        ```tcl
-        set leaf [lindex [.layout leaves] 0]
-        set contentFrame [.layout frame $leaf]
-
-        set logicalParent [.layout parent $leaf]
-        set geometryContainer [.layout container $leaf]
-        set actualParent [winfo parent $contentFrame]
-
-        set layoutTree [.layout tree]
-        set widgetTree [.layout widgets]
-        ```
-
-        For a non-root node identifier, `container` returns its parent panedwindow. Its actual Tk parent remains
-        `.layout`. With handles enabled, passing the content frame pathname instead returns its pane wrapper. `winfo
-        manager` reports the manager name, not the pathname of that geometry container.
-
-        `node` maps an exact managed frame or panedwindow pathname to its node identifier. `locate` accepts a descendant
-        application widget and walks its Tk parents to find the containing leaf:
-        ```tcl
-        set leaf [.layout node $contentFrame]
-        # For any existing application widget inside a content frame:
-        set applicationWidget [lindex [winfo children $contentFrame] 0]
-        if {$applicationWidget ne {}} {
-            set leaf [.layout locate $applicationWidget]
-        }
-        ```
-
-        `tree` returns nested dictionaries containing `id`, `type`, `parent`, `widget`, and `children`. Leaves also
-        contain `frame`. Splits contain `panedwindow`, `orient`, and `proportions`, plus `ratio` when they have two
-        children. Split `children` are nested node dictionaries in pane order.
-
-        `widgets` returns nested dictionaries containing `path`, `parent`, `class`, `manager`, `container`, and
-        `children`. It includes application widgets. The container is resolved for layout nodes and for widgets
-        managed by pack, grid, or place; it is empty for other managers without a supported reverse lookup.
-
-        Floating content is described separately by floating; widgets still includes its actual Tk subtree.
-
-        Both snapshots are for inspection. They do not serialize application widget state or provide a restore
-        operation.
     }
 
     # Names are package-specific; native ttk resources and styles are untouched.
@@ -2457,10 +2482,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  option - Constructor option when w is a widget pathname; otherwise an argument to the inherited handler.
         #  value - Value for the preceding constructor option.
         #
-        # A name beginning with a dot creates an instance. Creation options are -width, -height, -opaqueresize,
-        # -sashpreview, -showstructure, -headeropts, and -draghandles, with the same meanings and defaults as in the
-        # constructor.
-        # Appearance dictionaries -dockopts, -structureopts, and -sashpreviewopts are also accepted.
+        # A name beginning with a dot creates an instance with the options listed in the constructor.
         # Other names and their remaining arguments are delegated to the inherited unknown handler.
         #
         # Returns: The widget pathname on creation; otherwise the inherited handler result.
@@ -2728,6 +2750,7 @@ oo::configurable create ::splitlayout::splitlayout {
     method tabs {args} {
         # Lists tab pathnames in notebook order. Empty for a plain layout.
         # Returns: List of tab pathnames.
+        # Synopsis: {}
         argparse -pfirst -help {List notebook pages} {}
         if {$Book ne {}} {
             return [$Book tabs]
@@ -2903,8 +2926,9 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method selecttab {args} {
         # Selects a tab or queries the current selection.
-        #  tab - Optional page returned by addtab.
+        #  page - Optional page returned by addtab.
         # Returns: Selected page pathname, or empty for a plain layout.
+        # Synopsis: ?page?
         argparse -pfirst -help {Select a notebook page or return the current selection} {
             {tab -optional -default {} -help {Page to select}}
         }
@@ -2951,7 +2975,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns the widget associated with a logical node.
         #  id - Existing logical node identifier.
         #
-        # Returns: The outer geometry widget: a leaf wrapper with drag handles, a split wrapper with showstructure,
+        # Returns: The outer geometry widget: a leaf wrapper with drag handles or a visible leaf border, a split wrapper with showstructure,
         # or the content frame/native panedwindow otherwise. Use panedwindow to access a split's native widget.
         # Synopsis: id
         argparse -pfirst -help {Return the outer geometry widget associated with a logical node} {
@@ -3131,6 +3155,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Saves all pages and detached panes as a versioned Tcl dictionary.
         #
         # Returns: Layout data keyed by logical node IDs and saved content frame paths.
+        # Synopsis: {}
         argparse -pfirst -help {Save the layout, including hidden and floating panes} {}
         my CaptureAll
         set pages {}
@@ -3956,7 +3981,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Clears the selected page, retaining floating content. Pages created with -empty return to zero leaves.
         #
         # Returns: The new root leaf identifier, or empty for a page created with -empty.
-        # Synopsis:
+        # Synopsis: {}
         argparse -pfirst -help {Clear the selected layout tree and retain floating content} {}
         set old [my root]
         if {$old eq {}} {
@@ -4060,6 +4085,7 @@ oo::configurable create ::splitlayout::splitlayout {
     method hidden {args} {
         # Lists the retained content frames hidden by this manager.
         # Returns: A list of frame pathnames accepted by show and remove.
+        # Synopsis: {}
         argparse -pfirst -help {List hidden content frames} {}
         return [dict keys $Hidden]
     }
@@ -4068,6 +4094,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  id - Docked leaf ID, floating token, or already hidden frame.
         # The leaf ID or floating token expires. The frame pathname remains valid.
         # Returns: The retained frame pathname for use with show.
+        # Synopsis: id
         argparse -pfirst -help {Hide content and return its retained frame pathname} {
             {id -help {Docked leaf ID, floating token, or already hidden frame}}
         }
@@ -4097,6 +4124,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Restores hidden content using the same placement and share rules as implicit docking.
         #  frame - Retained content frame returned by hide or listed by hidden.
         # Returns: The new docked leaf identifier. A refused restoration leaves the frame hidden.
+        # Synopsis: frame
         argparse -pfirst -help {Restore a hidden content frame and return its new leaf ID} {
             {frame -help {Hidden content frame pathname}}
         }

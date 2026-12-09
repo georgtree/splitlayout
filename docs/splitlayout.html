@@ -14,14 +14,14 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="_static/documentation_options.js?v=7f41d439"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="splitlayout" href="splitlayout-splitlayout.html" />
-    <link rel="prev" title="&lt;no title&gt;" href="index.html" /> 
+    <link rel="prev" title="splitlayout manual" href="index.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -58,64 +58,83 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="splitlayout-splitlayout.html">splitlayout</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#command-line-help">Command-line help</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#quick-start">Quick start</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#splitting-existing-content">Splitting existing content</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#adding-panes-at-the-same-level">Adding panes at the same level</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#how-layout-operations-change-ids">How layout operations change IDs</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#split-or-insert">Split or insert</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#swap-or-move-within-a-split">Swap or move within a split</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#move-between-two-splits">Move between two splits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#quick-start">Quick start</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#command-line-help">Command-line help</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#layout-model-and-handles">Layout model and handles</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#addressing-pane-content">Addressing pane content</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#inspecting-the-layout">Inspecting the layout</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#creating-and-rearranging-panes">Creating and rearranging panes</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#splitting-existing-content">Splitting existing content</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#adding-panes-at-the-same-level">Adding panes at the same level</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#moving-panes">Moving panes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#swapping-and-removing-content">Swapping and removing content</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#how-layout-operations-change-ids">How layout operations change IDs</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#split-or-insert">Split or insert</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#swap-or-move-within-a-split">Swap or move within a split</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#move-between-two-splits">Move between two splits</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#nested-managers">Nested managers</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#notebook-workspaces">Notebook workspaces</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#starting-without-a-root">Starting without a root</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#reordering-tabs">Reordering tabs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#adding-tabs-with-the-button">Adding tabs with the + button</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#renaming-a-tab">Renaming a tab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#deleting-a-tab">Deleting a tab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#move-to-an-empty-tab">Move to an empty tab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#undock-and-dock">Undock and dock</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#hide-and-show">Hide and show</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#floating-managed-content">Floating managed content</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#undock-and-dock">Undock and dock</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#hide-and-show">Hide and show</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#minimum-content-sizes">Minimum content sizes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#per-node-constraints">Per-node constraints</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#what-follows-a-pane-during-swap-and-move">What follows a pane during swap and move</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#movement-and-locked-content">Movement and locked content</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#destruction-and-collapse">Destruction and collapse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#resize-locks">Resize locks</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#leaf-counts-and-depth">Leaf counts and depth</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#ownership-commands-and-gesture-feedback">Ownership, commands, and gesture feedback</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#moving-panes">Moving panes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#dragging-panes">Dragging panes</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#sizing-and-constraints">Sizing and constraints</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#minimum-content-sizes">Minimum content sizes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#resizing">Resizing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#per-node-constraints">Per-node constraints</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#what-follows-a-pane-during-swap-and-move">What follows a pane during swap and move</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#movement-and-locked-content">Movement and locked content</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#destruction-and-collapse">Destruction and collapse</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#resize-locks">Resize locks</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#leaf-counts-and-depth">Leaf counts and depth</a></li>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#ownership-commands-and-gesture-feedback">Ownership, commands, and gesture feedback</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#headers-tabs-and-gestures">Headers, tabs and gestures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#dragging-panes">Dragging panes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#lock-button">Lock button</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#leaf-outlines">Leaf outlines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#per-content-appearance">Per-content appearance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#addressing-pane-content">Addressing pane content</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#header-appearance-and-titles">Header appearance and titles</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#title-alignment-and-custom-button-images">Title alignment and custom button images</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#choosing-which-header-buttons-appear">Choosing which header buttons appear</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#optional-tooltips">Optional tooltips</a></li>
-</ul>
-</li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#nested-managers">Nested managers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#swapping-and-removing-content">Swapping and removing content</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#visual-structure">Visual structure</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#resizing">Resizing</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#options">Options</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#appearance-and-drag-detection">Appearance and drag detection</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#floating-managed-content">Floating managed content</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#notebook-workspaces">Notebook workspaces</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#starting-without-a-root">Starting without a root</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#reordering-tabs">Reordering tabs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#tab-position">Tab position</a></li>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#scrolling-tab-labels">Scrolling tab labels</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#adding-tabs-with-the-button">Adding tabs with the + button</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#renaming-a-tab">Renaming a tab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#deleting-a-tab">Deleting a tab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#visual-structure">Visual structure</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#saving-and-restoring-a-layout">Saving and restoring a layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#bindings">Bindings</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#pane-clicks-and-header-actions">Pane clicks and header actions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#application-integration">Application integration</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#bindings">Bindings</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#pane-clicks-and-header-actions">Pane clicks and header actions</a></li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#inspecting-the-layout">Inspecting the layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#saving-and-restoring-a-layout">Saving and restoring a layout</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#options">Options</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#appearance-and-drag-detection">Appearance and drag detection</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="splitlayout-splitlayout.html#classes">Classes</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="splitlayout-splitlayout.html#r-symbolqz3a3asplitlayout3a3asplitlayout"><code class="docutils literal notranslate"><span class="pre">splitlayout</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="splitlayout-splitlayout.html#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
@@ -189,7 +208,6 @@
       <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
       <li class="breadcrumb-item active">splitlayout - Dynamic pane layouts for Tcl/Tk</li>
       <li class="wy-breadcrumbs-aside">
-            <a href="_sources/splitlayout.rst.txt" rel="nofollow"> View page source</a>
       </li>
   </ul>
   <hr/>
@@ -216,7 +234,12 @@ without recreating the surviving application widgets.</p>
 <li><p>Live resizing or deferred resizing with a configurable sash preview.</p></li>
 <li><p>Inspection of both the logical layout tree and the actual Tk widget hierarchy.</p></li>
 <li><p>Undocking owned content into native windows and docking it back without recreating widgets.</p></li>
+<li><p>Notebook pages with independent layout trees, tab reordering and scrollable tab strips.</p></li>
+<li><p>Hidden panes that retain their widgets and can return to their former location.</p></li>
+<li><p>Layout snapshots for restoring page order, pane placement and floating windows.</p></li>
+<li><p>Virtual events and button callbacks for integrating application actions.</p></li>
 </ul>
+<p>Start with the <a class="reference external" href="https://georgtree.github.io/splitlayout/splitlayout-splitlayout.html#quick-start">two-pane example</a>.</p>
 </section>
 <section id="general-concept">
 <span id="r-general-concept"></span><span id="r-general20concept"></span><h2>General concept<a class="headerlink" href="#general-concept" title="Link to this heading"></a></h2>
@@ -324,7 +347,7 @@ browse the local HTML documentation.</p>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="index.html" class="btn btn-neutral float-left" title="&lt;no title&gt;" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="index.html" class="btn btn-neutral float-left" title="splitlayout manual" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="splitlayout-splitlayout.html" class="btn btn-neutral float-right" title="splitlayout" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

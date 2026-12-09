@@ -39,6 +39,8 @@ try {
 # Ruff emits diagram SVGs next to its generated RST. Keep the published files in
 # _static/assets and point the figure directives at that same copy.
 set sphinxDir [file join $docDir sphinx]
+# Ruff's index contains the toctree. Give the landing page a visible title.
+::fileutil::insertIntoFile [file join $sphinxDir index.rst] 0 "splitlayout manual\n==================\n\n"
 set assetDir [file join $docDir _static assets]
 set diagramRefs {}
 foreach diagram [glob -nocomplain -directory [file join $sphinxDir assets] *.svg] {
@@ -49,10 +51,12 @@ foreach diagram [glob -nocomplain -directory [file join $sphinxDir assets] *.svg
     file rename -force $diagram [file join $assetDir $name]
     lappend diagramRefs ".. figure:: assets/$name\n" ".. figure:: ../_static/assets/$name\n"
 }
-if {[llength $diagramRefs]} {
-    foreach rst [glob -directory $sphinxDir *.rst] {
-        ::fileutil::updateInPlace $rst [list string map $diagramRefs]
-    }
+# Ruff formats the empty parameter in "Synopsis: {}" as an empty emphasis
+# span. Remove that span only at the end of a generated command signature.
+foreach rst [glob -directory $sphinxDir *.rst] {
+    set content [::fileutil::cat $rst]
+    regsub -all -line {^(   \*\*[^*]+\*\*) \*\*$} $content {\1} content
+    ::fileutil::writeFile $rst [string map $diagramRefs $content]
 }
 
 ::fileutil::appendToFile [file join $sphinxDir conf.py] {
@@ -63,6 +67,8 @@ extensions = list(dict.fromkeys(globals().get("extensions", []) + [
 suppress_warnings = [
     "image.not_readable",
 ]
+html_show_sourcelink = False
+html_copy_source = False
 html_theme = "sphinx_rtd_theme"
 html_theme_options = {
     "collapse_navigation": False,

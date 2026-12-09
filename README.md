@@ -19,6 +19,12 @@ without recreating the surviving application widgets.
 - Live resizing or deferred resizing with a configurable sash preview.
 - Inspection of both the logical layout tree and the actual Tk widget hierarchy.
 - Undocking owned content into native windows and docking it back without recreating widgets.
+- Notebook pages with independent layout trees, tab reordering and scrollable tab strips.
+- Hidden panes that retain their widgets and can return to their former location.
+- Layout snapshots for restoring page order, pane placement and floating windows.
+- Virtual events and button callbacks for integrating application actions.
+
+Start with the [two-pane example](https://georgtree.github.io/splitlayout/splitlayout-splitlayout.html#quick-start).
 
 ## General concept
 

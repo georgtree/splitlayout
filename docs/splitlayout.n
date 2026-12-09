@@ -43,6 +43,20 @@ Inspection of both the logical layout tree and the actual Tk widget hierarchy\&.
 .TP
 \(bu
 Undocking owned content into native windows and docking it back without recreating widgets\&.
+.TP
+\(bu
+Notebook pages with independent layout trees, tab reordering and scrollable tab strips\&.
+.TP
+\(bu
+Hidden panes that retain their widgets and can return to their former location\&.
+.TP
+\(bu
+Layout snapshots for restoring page order, pane placement and floating windows\&.
+.TP
+\(bu
+Virtual events and button callbacks for integrating application actions\&.
+.PP
+Start with the \fItwo-pane example\fP [URL: https://georgtree\&.github\&.io/splitlayout/splitlayout-splitlayout\&.html#quick-start]\&.
 .SH "GENERAL CONCEPT"
 .PP
 By default a layout starts with one empty \fBleaf\fP\&. Each leaf owns a content frame into which the application places its widgets\&.
