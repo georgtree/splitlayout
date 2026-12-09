@@ -286,10 +286,10 @@ stored values before the sashes have moved.</p>
 </section>
 <section id="how-layout-operations-change-ids">
 <span id="r-splitlayout-how-layout-operations-change-ids"></span><span id="r-3a3asplitlayoutqzhow20layout20operations20change20ids"></span><h2>How layout operations change IDs<a class="headerlink" href="#how-layout-operations-change-ids" title="Link to this heading"></a></h2>
-<p>Each box represents a logical node. A split encloses its children in pane order. In a leaf
-label such as <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">/</span> <span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code> is the node ID held in <code class="docutils literal notranslate"><span class="pre">$a</span></code> and <code class="docutils literal notranslate"><span class="pre">A</span></code> stands for the pathname
-returned by <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$a</span></code>. Follow the letter for the application widget you want to keep.
-Each example starts independently; the labels stand for returned values rather than literal IDs.</p>
+<p>Each box represents a logical node. A split encloses its children in pane order. In a leaf label such as <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">/</span>
+<span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code> is the node ID held in <code class="docutils literal notranslate"><span class="pre">$a</span></code> and <code class="docutils literal notranslate"><span class="pre">A</span></code> stands for the pathname returned by <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$a</span></code>. Follow the
+letter for the application widget you want to keep.  Each example starts independently; the labels stand for
+returned values rather than literal IDs.</p>
 <p>For the two-pane examples, start each alternative with a fresh layout:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>layout<span class="w"> </span><span class="k">[</span><span class="o">::</span><span class="nv">splitlayout</span><span class="o">::</span>splitlayout<span class="w"> </span>.example<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>r<span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">root</span><span class="k">]</span>
@@ -312,8 +312,8 @@ Each example starts independently; the labels stand for returned values rather t
 <p><span class="caption-text">Figure 1. Subdividing a leaf or inserting a sibling</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>In the split, <code class="docutils literal notranslate"><span class="pre">a</span></code> becomes a vertical split and <code class="docutils literal notranslate"><span class="pre">x</span></code> now owns frame A. In the insertion, <code class="docutils literal notranslate"><span class="pre">a</span></code>
-still owns A. Both operations create frame C.</p>
+<p>In the split, <code class="docutils literal notranslate"><span class="pre">a</span></code> becomes a vertical split and <code class="docutils literal notranslate"><span class="pre">x</span></code> now owns frame A. In the insertion, <code class="docutils literal notranslate"><span class="pre">a</span></code> still owns A. Both
+operations create frame C.</p>
 </section>
 <section id="swap-or-move-within-a-split">
 <span id="r-splitlayout-swap-or-move-within-a-split"></span><span id="r-3a3asplitlayoutqzswap20or20move20within20a20split"></span><h3>Swap or move within a split<a class="headerlink" href="#swap-or-move-within-a-split" title="Link to this heading"></a></h3>
@@ -330,8 +330,8 @@ still owns A. Both operations create frame C.</p>
 <p><span class="caption-text">Figure 2. Swapping content or reordering leaves</span><a class="headerlink" href="#id3" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>The frames appear in the same order after either operation. Only the move changes the order
-returned by <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">children</span> <span class="pre">$r</span></code>.</p>
+<p>The frames appear in the same order after either operation. Only the move changes the order returned by
+<code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">children</span> <span class="pre">$r</span></code>.</p>
 </section>
 <section id="move-between-two-splits">
 <span id="r-splitlayout-move-between-two-splits"></span><span id="r-3a3asplitlayoutqzmove20between20two20splits"></span><h3>Move between two splits<a class="headerlink" href="#move-between-two-splits" title="Link to this heading"></a></h3>
@@ -365,8 +365,8 @@ returned by <code class="docutils literal notranslate"><span class="pre">$layout
 <p><span class="caption-text">Figure 4. Transferring the root leaf between tabs</span><a class="headerlink" href="#id5" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>The outer boxes here are pages. The root of Home becomes empty, and <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">root</span> <span class="pre">$dest</span></code>
-returns <code class="docutils literal notranslate"><span class="pre">$a</span></code>. Frame A can still be addressed through the same leaf ID.</p>
+<p>The outer boxes here are pages. The root of Home becomes empty, and <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">root</span> <span class="pre">$dest</span></code> returns <code class="docutils literal notranslate"><span class="pre">$a</span></code>. Frame A
+can still be addressed through the same leaf ID.</p>
 </section>
 <section id="undock-and-dock">
 <span id="r-splitlayout-undock-and-dock"></span><span id="r-3a3asplitlayoutqzundock20and20dock"></span><h3>Undock and dock<a class="headerlink" href="#undock-and-dock" title="Link to this heading"></a></h3>
@@ -383,9 +383,9 @@ returns <code class="docutils literal notranslate"><span class="pre">$a</span></
 <p><span class="caption-text">Figure 5. Public handles during undock and dock</span><a class="headerlink" href="#id6" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>While floating, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$f</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span></code> has expired. On docking, <code class="docutils literal notranslate"><span class="pre">f</span></code>
-expires and <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$x</span></code> returns the same pathname. The example uses the remembered
-position with its original siblings still present.</p>
+<p>While floating, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$f</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code> and <code class="docutils literal notranslate"><span class="pre">a</span></code> has expired. On docking, <code class="docutils literal notranslate"><span class="pre">f</span></code> expires and <code class="docutils literal notranslate"><span class="pre">$layout</span>
+<span class="pre">frame</span> <span class="pre">$x</span></code> returns the same pathname. The example uses the remembered position with its original siblings still
+present.</p>
 </section>
 <section id="hide-and-show">
 <span id="r-splitlayout-hide-and-show"></span><span id="r-3a3asplitlayoutqzhide20and20show"></span><h3>Hide and show<a class="headerlink" href="#hide-and-show" title="Link to this heading"></a></h3>
@@ -399,8 +399,8 @@ position with its original siblings still present.</p>
 <p><span class="caption-text">Figure 6. Public handles during hide and show</span><a class="headerlink" href="#id7" title="Link to this image"></a></p>
 </figcaption>
 </figure>
-<p>While hidden, frame A is unmapped and its pathname is the handle accepted by <code class="docutils literal notranslate"><span class="pre">show</span></code>.
-The original leaf ID <code class="docutils literal notranslate"><span class="pre">a</span></code> expires on hide. After show, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$x</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code>.</p>
+<p>While hidden, frame A is unmapped and its pathname is the handle accepted by <code class="docutils literal notranslate"><span class="pre">show</span></code>. The original leaf ID <code class="docutils literal notranslate"><span class="pre">a</span></code>
+expires on hide. After show, <code class="docutils literal notranslate"><span class="pre">$layout</span> <span class="pre">frame</span> <span class="pre">$x</span></code> returns <code class="docutils literal notranslate"><span class="pre">$frameA</span></code>.</p>
 </section>
 </section>
 <section id="minimum-content-sizes">
@@ -989,13 +989,12 @@ existing flags, or an active drag. The mode belongs to each manager independentl
 <section id="leaf-outlines">
 <span id="r-splitlayout-leaf-outlines"></span><span id="r-3a3asplitlayoutqzleaf20outlines"></span><h3>Leaf outlines<a class="headerlink" href="#leaf-outlines" title="Link to this heading"></a></h3>
 <p>Use <code class="docutils literal notranslate"><span class="pre">-leafopts</span> <span class="pre">{-border</span> <span class="pre">true}</span></code> to surround each leaf’s header and content with one independent outline.</p>
-<p>The header and content share the same inner left and right edges. Floating windows use the same settings.
-With leaf outlines enabled, the header draws only the separator facing the content, below a top header
-or above a bottom header. <code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-borderwidth</span></code> sets its thickness and <code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-relief</span></code> its
-native relief. Flat or zero thickness hides the separator. Disabling leaf outlines restores the header’s complete
-rectangle.  The outline remains when <code class="docutils literal notranslate"><span class="pre">-draghandles</span> <span class="pre">false</span></code>; <code class="docutils literal notranslate"><span class="pre">-showstructure</span></code> continues to describe split groups
-separately.  No application widgets are recreated or reparented. Geometry managers reserve the border’s
-thickness.</p>
+<p>The header and content share the same inner left and right edges. Floating windows use the same settings. With
+leaf outlines enabled, the header draws only the separator facing the content, below a top header or above a
+bottom header. <code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-borderwidth</span></code> sets its thickness and <code class="docutils literal notranslate"><span class="pre">-headeropts</span> <span class="pre">-relief</span></code> its native relief. Flat
+or zero thickness hides the separator. Disabling leaf outlines restores the header’s complete rectangle. The
+outline remains when <code class="docutils literal notranslate"><span class="pre">-draghandles</span> <span class="pre">false</span></code>; <code class="docutils literal notranslate"><span class="pre">-showstructure</span></code> continues to describe split groups separately. No
+application widgets are recreated or reparented. Geometry managers reserve the border’s thickness.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>leafopts<span class="w"> </span><span class="k">{</span><span class="nv">-border</span><span class="w"> </span>true<span class="w"> </span><span class="o">-</span>borderwidth<span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span>relief<span class="w"> </span>ridge<span class="k">}</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>leafopts<span class="w"> </span><span class="k">{</span><span class="nv">-color</span><span class="w"> </span><span class="err">#</span><span class="mi">808080</span><span class="k">}</span>
 </pre></div>
@@ -1106,8 +1105,9 @@ its operation is prohibited. For example, <code class="docutils literal notransl
 <span class="pre">none</span></code> disables the cross regardless of constraints. Use <code class="docutils literal notranslate"><span class="pre">inherit</span></code> for <code class="docutils literal notranslate"><span class="pre">-buttons</span></code> or <code class="docutils literal notranslate"><span class="pre">-closeaction</span></code> to resume
 following its manager default. Overrides survive hide/show and undock/dock.</p>
 <p><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code> accepts <code class="docutils literal notranslate"><span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">dock</span></code>, <code class="docutils literal notranslate"><span class="pre">undock</span></code>, <code class="docutils literal notranslate"><span class="pre">delete</span></code>, <code class="docutils literal notranslate"><span class="pre">lock</span></code>, and <code class="docutils literal notranslate"><span class="pre">unlock</span></code> for pane headers, and <code class="docutils literal notranslate"><span class="pre">tabadd</span></code>,
-<code class="docutils literal notranslate"><span class="pre">tabclose</span></code>, <code class="docutils literal notranslate"><span class="pre">tabclosedisabled</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollleft</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollright</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollup</span></code> and <code class="docutils literal notranslate"><span class="pre">tabscrolldown</span></code> for the notebook. Values are existing Tk image names, not filenames or raw
-SVG data. PNG and SVG files/data can be loaded into Tk photo images first:</p>
+<code class="docutils literal notranslate"><span class="pre">tabclose</span></code>, <code class="docutils literal notranslate"><span class="pre">tabclosedisabled</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollleft</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollright</span></code>, <code class="docutils literal notranslate"><span class="pre">tabscrollup</span></code> and <code class="docutils literal notranslate"><span class="pre">tabscrolldown</span></code> for the
+notebook. Values are existing Tk image names, not filenames or raw SVG data. PNG and SVG files/data can be
+loaded into Tk photo images first:</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>undockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>undock.png<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>dockImage<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>dock.svg<span class="w"> </span><span class="o">-</span>format<span class="w"> </span>svg<span class="k">]</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>headeropts<span class="w"> </span><span class="k">{</span><span class="nv">-titlealign</span><span class="w"> </span>left<span class="k">}</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>undock<span class="w"> </span><span class="nv">$undockImage</span><span class="w"> </span>dock<span class="w"> </span><span class="nv">$dockImage</span><span class="k">]</span>
@@ -1122,9 +1122,10 @@ All visible buttons in a leaf header share one square size. The side accommodate
 theme requests and both dimensions of each visible button’s images, including both toggle states.
 A larger icon can therefore increase the header height and minimum pane width. Hidden buttons take no space.
 Icons retain their native size and colors. Supply appropriately sized icons and retain them while used.
-The manager never deletes supplied images. To delete one, clear/replace its override first. If an image is deleted externally, a subsequent
-refresh falls back to the built-in SVG icon. After changing an image’s dimensions in place, reapply its override
-to refresh header sizing. Tk photo images hold rasterized SVG output, not editable vector data.</p>
+The manager never deletes supplied images. To delete one, clear/replace its override first. If an image is
+deleted externally, a subsequent refresh falls back to the built-in SVG icon. After changing an image’s
+dimensions in place, reapply its override to refresh header sizing. Tk photo images hold rasterized SVG output,
+not editable vector data.</p>
 </section>
 <section id="optional-tooltips">
 <span id="r-splitlayout-optional-tooltips"></span><span id="r-3a3asplitlayoutqzoptional20tooltips"></span><h3>Optional tooltips<a class="headerlink" href="#optional-tooltips" title="Link to this heading"></a></h3>
@@ -1873,19 +1874,19 @@ apply to both trees before a drop commits.</p>
 </section>
 <section id="tab-position">
 <span id="r-splitlayout-tab-position"></span><span id="r-3a3asplitlayoutqztab20position"></span><h3>Tab position<a class="headerlink" href="#tab-position" title="Link to this heading"></a></h3>
-<p>Set <code class="docutils literal notranslate"><span class="pre">-tabposition</span></code> to <code class="docutils literal notranslate"><span class="pre">top</span></code> (default), <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> at creation or at runtime.
-Top and bottom strips run from left to right. Side strips stack tabs from top to bottom with horizontal
-titles by default. The + button follows the last label, followed in scroll mode by left/right or up/down arrows.
-The + and scroll buttons share a square size based on the visible icons and theme requests.
-Top and bottom strips also accommodate the tab height. On side strips, the group stays centered
-within the tab width even when titles are long. Large icons can increase the space reserved for the strip.
-An empty layout places + at the start of the chosen edge. Changing sides preserves pages and selection.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">-tabposition</span></code> to <code class="docutils literal notranslate"><span class="pre">top</span></code> (default), <code class="docutils literal notranslate"><span class="pre">bottom</span></code>, <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> at creation or at runtime. Top and bottom
+strips run from left to right. Side strips stack tabs from top to bottom with horizontal titles by default. The
++ button follows the last label, followed in scroll mode by left/right or up/down arrows.  The + and scroll
+buttons share a square size based on the visible icons and theme requests. Top and bottom strips also
+accommodate the tab height. On side strips, the group stays centered within the tab width even when titles are
+long. Large icons can increase the space reserved for the strip.  An empty layout places + at the start of the
+chosen edge. Changing sides preserves pages and selection.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">-tabrotate</span> <span class="pre">true</span></code>, left titles read bottom to top (90 degrees) and right titles read top to bottom
 (270 degrees). The close icon stays upright at the end of the title. Editing opens a horizontal entry
 over the strip and page. Rotation requires a Tk notebook label supporting <code class="docutils literal notranslate"><span class="pre">-textangle</span></code> and defaults to false.</p>
-<p>On left and right strips, <code class="docutils literal notranslate"><span class="pre">-tabbuttonorient</span> <span class="pre">vertical</span></code> (default) stacks +, up and down in a column.
-Choose <code class="docutils literal notranslate"><span class="pre">horizontal</span></code> for a single row below the tabs. The strip widens if needed to fit the row.
-This setting is independent of title rotation. Top and bottom strips always use a horizontal row.</p>
+<p>On left and right strips, <code class="docutils literal notranslate"><span class="pre">-tabbuttonorient</span> <span class="pre">vertical</span></code> (default) stacks +, up and down in a column. Choose
+<code class="docutils literal notranslate"><span class="pre">horizontal</span></code> for a single row below the tabs. The strip widens if needed to fit the row. This setting is
+independent of title rotation. Top and bottom strips always use a horizontal row.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">$layout</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>tabposition<span class="w"> </span>left<span class="w"> </span><span class="o">-</span>taboverflow<span class="w"> </span>scroll<span class="w"> </span><span class="o">-</span>tabrotate<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>tabbuttonorient<span class="w"> </span>vertical
 <span class="nv">$layout</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>tabscrollup<span class="w"> </span><span class="nv">$upImage</span><span class="w"> </span>tabscrolldown<span class="w"> </span><span class="nv">$downImage</span><span class="k">]</span>
 <span class="nv">$layout</span><span class="w"> </span><span class="nv">tabscroll</span><span class="w"> </span>down
@@ -1894,13 +1895,13 @@ This setting is independent of title rotation. Top and bottom strips always use 
 </section>
 <section id="scrolling-tab-labels">
 <span id="r-splitlayout-scrolling-tab-labels"></span><span id="r-3a3asplitlayoutqzscrolling20tab20labels"></span><h3>Scrolling tab labels<a class="headerlink" href="#scrolling-tab-labels" title="Link to this heading"></a></h3>
-<p>The default <code class="docutils literal notranslate"><span class="pre">-taboverflow</span> <span class="pre">compress</span></code> lets ttk squeeze horizontal tabs to fit. Tk does not compress tab
-heights, so left and right strips show scroll arrows automatically when the tabs exceed the available
-height. With <code class="docutils literal notranslate"><span class="pre">-taboverflow</span> <span class="pre">scroll</span></code>, both orientations always show arrows and labels
-keep their natural size. The previous and next arrow buttons follow the + button. Each scrolls one visible
-strip length; on a vertical strip they move toward earlier or later tabs. Arrows at the ends are disabled.
-Hiding + with <code class="docutils literal notranslate"><span class="pre">-tabaddbutton</span> <span class="pre">false</span></code> leaves the arrows available. Selecting or editing an offscreen tab
-brings its label into view. Scrolling alone preserves the selected page and its content geometry.</p>
+<p>The default <code class="docutils literal notranslate"><span class="pre">-taboverflow</span> <span class="pre">compress</span></code> lets ttk squeeze horizontal tabs to fit. Tk does not compress tab heights,
+so left and right strips show scroll arrows automatically when the tabs exceed the available height. With
+<code class="docutils literal notranslate"><span class="pre">-taboverflow</span> <span class="pre">scroll</span></code>, both orientations always show arrows and labels keep their natural size. The previous
+and next arrow buttons follow the + button. Each scrolls one visible strip length; on a vertical strip they
+move toward earlier or later tabs. Arrows at the ends are disabled.  Hiding + with <code class="docutils literal notranslate"><span class="pre">-tabaddbutton</span> <span class="pre">false</span></code> leaves
+the arrows available. Selecting or editing an offscreen tab brings its label into view. Scrolling alone
+preserves the selected page and its content geometry.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">$layout</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>taboverflow<span class="w"> </span>scroll
 <span class="nv">$layout</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>tabscrollleft<span class="w"> </span><span class="nv">$prevImage</span><span class="w"> </span>tabscrollright<span class="w"> </span><span class="nv">$nextImage</span><span class="k">]</span>
 <span class="nv">bind</span><span class="w"> </span><span class="k">[</span><span class="nv">winfo</span><span class="w"> </span>toplevel<span class="w"> </span><span class="nv">$layout</span><span class="k">]</span><span class="w"> </span><span class="o">&lt;</span>Alt-Right<span class="o">&gt;</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$layout</span><span class="w"> </span>tabscroll<span class="w"> </span>right<span class="k">]</span>
@@ -2243,8 +2244,10 @@ or false to cancel it. To replace the action, perform your own operation and ret
 aborts the default and propagates to the invoking command. Cancelled or replaced actions produce no
 <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutHeaderAction&gt;&gt;</span></code>. Direct layout commands and native window close policies work independently.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>confirmClose<span class="w"> </span><span class="k">{</span><span class="nv">manager</span><span class="w"> </span>action<span class="k">}</span><span class="w"> </span><span class="k">{</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="k">{[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$action</span><span class="w"> </span>action<span class="k">]</span><span class="w"> </span><span class="nv">ne</span><span class="w"> </span><span class="s2">"destroy"</span><span class="k">}</span><span class="w"> </span><span class="k">{return</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">[expr</span><span class="w"> </span><span class="k">{[</span><span class="nv">tk_messageBox</span><span class="w"> </span><span class="o">-</span>parent<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$action</span><span class="w"> </span>frame<span class="k">]</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>okcancel<span class="w"> </span><span class="o">-</span>message<span class="w"> </span><span class="s2">"Discard this pane?"</span><span class="k">]</span><span class="w"> </span><span class="nv">eq</span><span class="w"> </span><span class="s2">"ok"</span><span class="k">}]</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="k">{[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$action</span><span class="w"> </span>action<span class="k">]</span><span class="w"> </span><span class="nv">ne</span><span class="w"> </span><span class="k">{</span><span class="nv">destroy</span><span class="k">}}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">    </span><span class="k">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">[expr</span><span class="w"> </span><span class="k">{[</span><span class="nv">tk_messageBox</span><span class="w"> </span><span class="o">-</span>parent<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$action</span><span class="w"> </span>frame<span class="k">]</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>okcancel<span class="w"> </span><span class="o">-</span>message<span class="w"> </span><span class="k">{</span><span class="nv">Discard</span><span class="w"> </span>this<span class="w"> </span>pane<span class="o">?</span><span class="k">}]</span><span class="w"> </span><span class="nv">eq</span><span class="w"> </span><span class="k">{</span><span class="nv">ok</span><span class="k">}}]</span>
 <span class="k">}</span>
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>headeractioncommand<span class="w"> </span>confirmClose
 </pre></div>

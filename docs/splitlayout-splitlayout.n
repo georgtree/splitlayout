@@ -204,10 +204,10 @@ Geometry changes settle through Tk's event loop\&. Immediately after setting pro
 stored values before the sashes have moved\&.
 .SH "HOW LAYOUT OPERATIONS CHANGE IDS"
 .PP
-Each box represents a logical node\&. A split encloses its children in pane order\&. In a leaf
-label such as a / A, a is the node ID held in $a and A stands for the pathname
-returned by $layout frame $a\&. Follow the letter for the application widget you want to keep\&.
-Each example starts independently; the labels stand for returned values rather than literal IDs\&.
+Each box represents a logical node\&. A split encloses its children in pane order\&. In a leaf label such as a /
+A, a is the node ID held in $a and A stands for the pathname returned by $layout frame $a\&. Follow the
+letter for the application widget you want to keep\&.  Each example starts independently; the labels stand for
+returned values rather than literal IDs\&.
 .PP
 For the two-pane examples, start each alternative with a fresh layout:
 .PP
@@ -265,8 +265,8 @@ After split                    After insert
 .fi
 .RE
 .PP
-In the split, a becomes a vertical split and x now owns frame A\&. In the insertion, a
-still owns A\&. Both operations create frame C\&.
+In the split, a becomes a vertical split and x now owns frame A\&. In the insertion, a still owns A\&. Both
+operations create frame C\&.
 .SS "SWAP OR MOVE WITHIN A SPLIT"
 .PP
 .RS 4n
@@ -304,8 +304,8 @@ After swap                After move
 .fi
 .RE
 .PP
-The frames appear in the same order after either operation\&. Only the move changes the order
-returned by $layout children $r\&.
+The frames appear in the same order after either operation\&. Only the move changes the order returned by
+$layout children $r\&.
 .SS "MOVE BETWEEN TWO SPLITS"
 .PP
 .RS 4n
@@ -393,8 +393,8 @@ Before                      After move
 .fi
 .RE
 .PP
-The outer boxes here are pages\&. The root of Home becomes empty, and $layout root $dest
-returns $a\&. Frame A can still be addressed through the same leaf ID\&.
+The outer boxes here are pages\&. The root of Home becomes empty, and $layout root $dest returns $a\&. Frame A
+can still be addressed through the same leaf ID\&.
 .SS "UNDOCK AND DOCK"
 .PP
 For both detachment examples, start with the two-pane layout and append a third leaf with
@@ -442,9 +442,9 @@ After dock
 .fi
 .RE
 .PP
-While floating, $layout frame $f returns $frameA and a has expired\&. On docking, f
-expires and $layout frame $x returns the same pathname\&. The example uses the remembered
-position with its original siblings still present\&.
+While floating, $layout frame $f returns $frameA and a has expired\&. On docking, f expires and $layout
+frame $x returns the same pathname\&. The example uses the remembered position with its original siblings still
+present\&.
 .SS "HIDE AND SHOW"
 .PP
 .RS 4n
@@ -488,8 +488,8 @@ After show
 .fi
 .RE
 .PP
-While hidden, frame A is unmapped and its pathname is the handle accepted by show\&.
-The original leaf ID a expires on hide\&. After show, $layout frame $x returns $frameA\&.
+While hidden, frame A is unmapped and its pathname is the handle accepted by show\&. The original leaf ID a
+expires on hide\&. After show, $layout frame $x returns $frameA\&.
 .SH "MINIMUM CONTENT SIZES"
 .PP
 .RS 4n
@@ -1022,13 +1022,12 @@ existing flags, or an active drag\&. The mode belongs to each manager independen
 .PP
 Use -leafopts {-border true} to surround each leaf's header and content with one independent outline\&.
 .PP
-The header and content share the same inner left and right edges\&. Floating windows use the same settings\&.
-With leaf outlines enabled, the header draws only the separator facing the content, below a top header
-or above a bottom header\&. -headeropts -borderwidth sets its thickness and -headeropts -relief its
-native relief\&. Flat or zero thickness hides the separator\&. Disabling leaf outlines restores the header's complete
-rectangle\&.  The outline remains when -draghandles false; -showstructure continues to describe split groups
-separately\&.  No application widgets are recreated or reparented\&. Geometry managers reserve the border's
-thickness\&.
+The header and content share the same inner left and right edges\&. Floating windows use the same settings\&. With
+leaf outlines enabled, the header draws only the separator facing the content, below a top header or above a
+bottom header\&. -headeropts -borderwidth sets its thickness and -headeropts -relief its native relief\&. Flat
+or zero thickness hides the separator\&. Disabling leaf outlines restores the header's complete rectangle\&. The
+outline remains when -draghandles false; -showstructure continues to describe split groups separately\&. No
+application widgets are recreated or reparented\&. Geometry managers reserve the border's thickness\&.
 .PP
 .RS 4n
 .nf
@@ -1144,8 +1143,9 @@ none disables the cross regardless of constraints\&. Use inherit for -buttons or
 following its manager default\&. Overrides survive hide/show and undock/dock\&.
 .PP
 -buttonimages accepts add, dock, undock, delete, lock, and unlock for pane headers, and tabadd,
-tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown for the notebook\&. Values are existing Tk image names, not filenames or raw
-SVG data\&. PNG and SVG files/data can be loaded into Tk photo images first:
+tabclose, tabclosedisabled, tabscrollleft, tabscrollright, tabscrollup and tabscrolldown for the
+notebook\&. Values are existing Tk image names, not filenames or raw SVG data\&. PNG and SVG files/data can be
+loaded into Tk photo images first:
 .PP
 .RS 4n
 .nf
@@ -1164,9 +1164,10 @@ All visible buttons in a leaf header share one square size\&. The side accommoda
 theme requests and both dimensions of each visible button's images, including both toggle states\&.
 A larger icon can therefore increase the header height and minimum pane width\&. Hidden buttons take no space\&.
 Icons retain their native size and colors\&. Supply appropriately sized icons and retain them while used\&.
-The manager never deletes supplied images\&. To delete one, clear/replace its override first\&. If an image is deleted externally, a subsequent
-refresh falls back to the built-in SVG icon\&. After changing an image's dimensions in place, reapply its override
-to refresh header sizing\&. Tk photo images hold rasterized SVG output, not editable vector data\&.
+The manager never deletes supplied images\&. To delete one, clear/replace its override first\&. If an image is
+deleted externally, a subsequent refresh falls back to the built-in SVG icon\&. After changing an image's
+dimensions in place, reapply its override to refresh header sizing\&. Tk photo images hold rasterized SVG output,
+not editable vector data\&.
 .SS "OPTIONAL TOOLTIPS"
 .PP
 -tooltips true|false defaults to true\&. When enabled, the manager attempts package require tooltip and
@@ -1654,21 +1655,21 @@ both trees intact; Escape restores the starting page\&. The usual movement, boun
 apply to both trees before a drop commits\&.
 .SS "TAB POSITION"
 .PP
-Set -tabposition to top (default), bottom, left or right at creation or at runtime\&.
-Top and bottom strips run from left to right\&. Side strips stack tabs from top to bottom with horizontal
-titles by default\&. The + button follows the last label, followed in scroll mode by left/right or up/down arrows\&.
-The + and scroll buttons share a square size based on the visible icons and theme requests\&.
-Top and bottom strips also accommodate the tab height\&. On side strips, the group stays centered
-within the tab width even when titles are long\&. Large icons can increase the space reserved for the strip\&.
-An empty layout places + at the start of the chosen edge\&. Changing sides preserves pages and selection\&.
+Set -tabposition to top (default), bottom, left or right at creation or at runtime\&. Top and bottom
+strips run from left to right\&. Side strips stack tabs from top to bottom with horizontal titles by default\&. The
++ button follows the last label, followed in scroll mode by left/right or up/down arrows\&.  The + and scroll
+buttons share a square size based on the visible icons and theme requests\&. Top and bottom strips also
+accommodate the tab height\&. On side strips, the group stays centered within the tab width even when titles are
+long\&. Large icons can increase the space reserved for the strip\&.  An empty layout places + at the start of the
+chosen edge\&. Changing sides preserves pages and selection\&.
 .PP
 With -tabrotate true, left titles read bottom to top (90 degrees) and right titles read top to bottom
 (270 degrees)\&. The close icon stays upright at the end of the title\&. Editing opens a horizontal entry
 over the strip and page\&. Rotation requires a Tk notebook label supporting -textangle and defaults to false\&.
 .PP
-On left and right strips, -tabbuttonorient vertical (default) stacks +, up and down in a column\&.
-Choose horizontal for a single row below the tabs\&. The strip widens if needed to fit the row\&.
-This setting is independent of title rotation\&. Top and bottom strips always use a horizontal row\&.
+On left and right strips, -tabbuttonorient vertical (default) stacks +, up and down in a column\&. Choose
+horizontal for a single row below the tabs\&. The strip widens if needed to fit the row\&. This setting is
+independent of title rotation\&. Top and bottom strips always use a horizontal row\&.
 .PP
 .RS 4n
 .nf
@@ -1679,13 +1680,13 @@ $layout tabscroll down
 .RE
 .SS "SCROLLING TAB LABELS"
 .PP
-The default -taboverflow compress lets ttk squeeze horizontal tabs to fit\&. Tk does not compress tab
-heights, so left and right strips show scroll arrows automatically when the tabs exceed the available
-height\&. With -taboverflow scroll, both orientations always show arrows and labels
-keep their natural size\&. The previous and next arrow buttons follow the + button\&. Each scrolls one visible
-strip length; on a vertical strip they move toward earlier or later tabs\&. Arrows at the ends are disabled\&.
-Hiding + with -tabaddbutton false leaves the arrows available\&. Selecting or editing an offscreen tab
-brings its label into view\&. Scrolling alone preserves the selected page and its content geometry\&.
+The default -taboverflow compress lets ttk squeeze horizontal tabs to fit\&. Tk does not compress tab heights,
+so left and right strips show scroll arrows automatically when the tabs exceed the available height\&. With
+-taboverflow scroll, both orientations always show arrows and labels keep their natural size\&. The previous
+and next arrow buttons follow the + button\&. Each scrolls one visible strip length; on a vertical strip they
+move toward earlier or later tabs\&. Arrows at the ends are disabled\&.  Hiding + with -tabaddbutton false leaves
+the arrows available\&. Selecting or editing an offscreen tab brings its label into view\&. Scrolling alone
+preserves the selected page and its content geometry\&.
 .PP
 .RS 4n
 .nf
@@ -1961,8 +1962,10 @@ aborts the default and propagates to the invoking command\&. Cancelled or replac
 .RS 4n
 .nf
 proc confirmClose {manager action} {
-    if {[dict get $action action] ne "destroy"} {return 1}
-    return [expr {[tk_messageBox -parent [dict get $action frame] -type okcancel -message "Discard this pane?"] eq "ok"}]
+    if {[dict get $action action] ne {destroy}} {
+        return 1
+    }
+    return [expr {[tk_messageBox -parent [dict get $action frame] -type okcancel -message {Discard this pane?}] eq {ok}}]
 }
 $manager configure -headeractioncommand confirmClose
 .fi
