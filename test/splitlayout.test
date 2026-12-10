@@ -198,7 +198,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [expr {{configure} ni [info class methods ::splitlayout::splitlayout]}]\
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
-} -cleanup {::sltest::cleanup} -result {1 1 {-borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
+} -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
 -lockbuttonmode -opaqueresize -padding -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
 -tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
@@ -6517,6 +6517,125 @@ test splitlayout-addmenu-52.7 {default pane and tab add buttons use the same SVG
     set tabIcon [lindex [$m.tabAdd cget -image] 0]
     list [$button instate !disabled] [expr {[regexp {d="([^"]+)"} [$paneIcon cget -data] -> panePath] &&
             [regexp {d="([^"]+)"} [$tabIcon cget -data] -> tabPath] && $panePath eq $tabPath}] [$m header $leaf -adddepth]
+} -cleanup {::sltest::cleanup} -result {1 1 {}}
+
+proc ::sltest::paneChoices {title manager source target side} {
+    lappend ::sltest::requests [list $manager $source $target $side]
+    if {$side eq {right}} {
+        return [list [dict create label $title command [list ::sltest::createPane $title]] \
+                     [dict create label Table command [list ::sltest::createPane Table]]]
+    }
+    return {}
+}
+
+proc ::sltest::createPane {title manager leaf frame} {
+    lappend ::sltest::callbacks [list $title $manager $leaf $frame]
+    ttk::label $frame.view -text $title
+    pack $frame.view
+}
+
+test splitlayout-addmenu-52.8 {per-placement pane types filter destinations and populate after one add event} -setup {
+    set title {Waveform [$v]; plot}
+    set provider [list ::sltest::paneChoices $title]
+    set m [::sltest::setup -draghandles true -addpanechoicescommand $provider]
+    set root [$m root]
+    lassign [$m split $root] a b
+    $m header $a -adddepth 0
+    $m constraints $a -locked true -lockedside left
+    set ns [info object namespace $m]
+    set ::sltest::requests {}
+    set ::sltest::callbacks {}
+    bind $m <<SplitlayoutChanged>> {lappend ::sltest::callbacks [dict get %d operation]}
+} -body {
+    set menu [namespace eval $ns [list my BuildAddMenu $a]]
+    set sub [$menu entrycget 0 -menu]
+    set before [$m leaves]
+    set new [$sub invoke 0]
+    set frame [$m frame $new]
+    list [expr {[$m configure -addpanechoicescommand] eq $provider}] \
+            [expr {$::sltest::requests eq [lmap side {right top bottom} {list $m $a $a $side}]}] \
+            [$menu index end] [$menu type 0] [$menu entrycget 0 -label] [$sub index end] \
+            [$sub entrycget 0 -label] [$sub entrycget 1 -label] [expr {$before eq [list $a $b]}] \
+            [expr {[$m children $root] eq [list $a $new $b]}] [$frame.view cget -text] \
+            [expr {$::sltest::callbacks eq [list add [list $title $m $new $frame]]}]
+} -cleanup {::sltest::cleanup} -result {1 1 0 cascade {Right of this pane} 1 {Waveform [$v]; plot} Table 1 1 {Waveform [$v]; plot} 1}
+
+test splitlayout-addmenu-52.9 {stale submenu, empty choices, provider errors and restoring direct placement} -setup {
+    set m [::sltest::setup -draghandles true]
+    set a [$m root]
+    set ns [info object namespace $m]
+    set ::sltest::callbacks {}
+    set ::sltest::requests {}
+} -body {
+    $m configure -addpanechoicescommand [list ::sltest::paneChoices Graph]
+    set menu [namespace eval $ns [list my BuildAddMenu $a]]
+    set sub [$menu entrycget 0 -menu]
+    $m constraints $a -maxleaves 1
+    set result [list [$sub invoke 0] [$m type $a] $::sltest::callbacks]
+    $m constraints $a -maxleaves -1
+    $m configure -addpanechoicescommand [list apply {{args} {return {}}}]
+    lappend result [namespace eval $ns [list my BuildAddMenu $a]]
+    foreach body {{return {{label Graph}}} {return {{label Graph command {}}}} {error {provider failed}}} {
+        $m configure -addpanechoicescommand [list apply [list args $body]]
+        lappend result [catch {namespace eval $ns [list my BuildAddMenu $a]}]
+    }
+    $m configure -addpanechoicescommand {}
+    set menu [namespace eval $ns [list my BuildAddMenu $a]]
+    lappend result [$menu type 0] [$m type $a]
+} -cleanup {::sltest::cleanup} -result {{} leaf {} {} 1 1 1 command leaf}
+
+test splitlayout-addmenu-52.10 {creation error propagates with the newly inserted leaf retained} -setup {
+    set m [::sltest::setup -draghandles true]
+    set a [$m root]
+    $m configure -addpanechoicescommand [list apply {{args} {
+        return [list [dict create label Broken command [list apply {{args} {error {creation failed}}}]]]
+    }}]
+} -body {
+    set menu [namespace eval [info object namespace $m] [list my BuildAddMenu $a]]
+    set sub [$menu entrycget 0 -menu]
+    list [catch {$sub invoke 0} message] $message [llength [$m leaves]]
+} -cleanup {::sltest::cleanup} -result {1 {creation failed} 2}
+
+test splitlayout-addmenu-52.11 {posted submenu retains the destination preview and dismissal creates nothing} \
+        -constraints addMenuX11 -setup {
+    set m [::sltest::setup -draghandles true -addpanechoicescommand [list ::sltest::paneChoices Graph]]
+    set a [$m root]
+    set btn [::sltest::grip $m $a].add
+    set ::sltest::requests {}
+    set ::sltest::callbacks {}
+} -body {
+    $btn invoke
+    set menu $btn.menu
+    set sub [$menu entrycget 0 -menu]
+    set mark $m.addMark$a
+    event generate $menu <Motion> -x 8 -y [expr {[$menu yposition 0]+4}]
+    ::sltest::await {[winfo ismapped $sub]} {pane type submenu}
+    event generate $sub <Motion> -warp true -x 8 -y [expr {[$sub yposition 1]+4}]
+    ::sltest::await {[$sub index active] eq {1} && [winfo exists $mark] && [winfo ismapped $mark]}
+    set result [list [dict get [place info $mark] -relx]]
+    event generate $sub <Escape>
+    ::sltest::await {![winfo ismapped $sub]} {submenu dismissal}
+    event generate $menu <Escape>
+    ::sltest::await {![winfo ismapped $menu] && ![winfo exists $mark]}
+    lappend result [$m type $a] $::sltest::callbacks
+} -cleanup {::sltest::cleanup} -result {0.5 leaf {}}
+
+test splitlayout-addmenu-52.12 {a change handler can discard the pane before application content is created} -setup {
+    set m [::sltest::setup -draghandles true -addpanechoicescommand [list ::sltest::paneChoices Graph]]
+    set a [$m root]
+    set original [$m frame $a]
+    set ::sltest::requests {}
+    set ::sltest::callbacks {}
+    bind $m <<SplitlayoutChanged>> {
+        if {[dict get %d operation] eq {add}} {
+            %W remove [dict get [lindex [dict get %d added] 0] leaf]
+        }
+    }
+} -body {
+    set menu [namespace eval [info object namespace $m] [list my BuildAddMenu $a]]
+    set sub [$menu entrycget 0 -menu]
+    $sub invoke 0
+    list [llength [$m leaves]] [expr {[$m frame [$m root]] eq $original}] $::sltest::callbacks
 } -cleanup {::sltest::cleanup} -result {1 1 {}}
 
 namespace eval ::sltest {
