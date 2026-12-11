@@ -33,6 +33,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ frame\fP \fIid\fP
 .br
+\fBSPLITLAYOUTOBJ hasfocus\fP \fIid\fP
+.br
 \fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
 .br
 \fBSPLITLAYOUTOBJ hidden\fP \fI\fP
@@ -41,7 +43,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ insert\fP \fInode ?-side side? ?-ratio fraction?\fP
 .br
-\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief?\fP
+\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
 .br
 \fBSPLITLAYOUTOBJ leaves\fP \fI?id?\fP
 .br
@@ -1470,6 +1472,34 @@ default\&. Dictionary updates are validated atomically and retain unspecified ke
 gestures and preserve content, titles, and logical split proportions\&.  Floating borders temporarily use the
 content frame's background as their base color; the prior background is restored when the border is disabled or
 the window is docked\&.
+.SS "KEYBOARD FOCUS OUTLINE"
+.PP
+Set -leafopts {-focusoutline true} to mark the pane that contains keyboard focus\&. The outline includes the
+header and content area, and works in both docked and floating panes\&. Each manager follows focus
+independently\&. Enable it on the inner manager to highlight the focused plot\&. Enable it on both managers to
+highlight the outer host pane as well\&. Moving focus to the tab strip or out of the layout clears the highlight\&.
+.PP
+Set -focusonclick true to give the content frame keyboard focus when a primary click or a completed handle
+click leaves focus outside the pane\&. A child such as an entry keeps focus if it already has it\&. With nested
+managers, the innermost enclosing pane with click focus enabled handles the click\&. Click focus and the outline
+both default to off and can be enabled independently\&.
+.PP
+.RS 4n
+.nf
+$manager configure -leafopts {-focusonclick true -focusoutline true -focuscolor #448aff -focuswidth 2}
+$manager leaf $leaf -focuscolor orange
+.fi
+.RE
+.PP
+The outline defaults to off, its color to #448aff and its width to two pixels\&. Each enabled pane reserves
+that width on all four edges in addition to its ordinary border\&. Moving focus changes only the color\&. A zero
+width hides the ring\&. Use \fIleaf\fP to override a key for one pane or set it to inherit to
+resume following the manager default\&.
+.PP
+Use \fIhasfocus\fP to query keyboard focus even when both focus options are off\&. Pass a
+docked leaf ID, a floating token, or a hidden frame\&. Focus in a nested manager's docked leaf also counts for
+its enclosing host pane\&. Once that leaf floats in its own window, focus there counts only for the floating
+pane\&. A hidden pane always returns 0\&.
 .SS "PER-CONTENT APPEARANCE"
 .PP
 header id and leaf id return effective dictionaries (see \fIheader\fP,
@@ -1961,8 +1991,7 @@ ordinary new panes should handle restore separately if the caller populates the 
 │                          │                 │                     │ buttons\&.                                          │
 │ -headeropts              │ Option database │ Creation, configure │ Header position, alignment, buttons, close        │
 │                          │                 │                     │ action, relief and width\&.                         │
-│ -leafopts                │ Option database │ Creation, configure │ Leaf outline visibility, width, relief and base   │
-│                          │                 │                     │ color\&.                                            │
+│ -leafopts                │ Option database │ Creation, configure │ Leaf border, focus outline and click focus\&.       │
 │ -tooltips                │ true            │ Creation, configure │ Use Tklib tooltips when available\&.                │
 │ -draghandles             │ false           │ Creation, configure │ Show docking grips on all current and future      │
 │                          │                 │                     │ leaves\&.                                           │
@@ -2093,6 +2122,14 @@ set docking [$styled configure -dockopts]
 │                        │                  │ th                       │ dth                     │                     │
 │ -leafopts              │ -relief          │ splitlayoutLeafRelief    │ SplitlayoutLeafRelief   │ solid               │
 │ -leafopts              │ -color           │ splitlayoutLeafColor     │ SplitlayoutLeafColor    │ #909090             │
+│ -leafopts              │ -focusonclick    │ splitlayoutLeafFocusOnCl │ SplitlayoutLeafFocusOnC │ 0                   │
+│                        │                  │ ick                      │ lick                    │                     │
+│ -leafopts              │ -focusoutline    │ splitlayoutLeafFocusOutl │ SplitlayoutLeafFocusOut │ 0                   │
+│                        │                  │ ine                      │ line                    │                     │
+│ -leafopts              │ -focuscolor      │ splitlayoutLeafFocusColo │ SplitlayoutLeafFocusCol │ #448aff             │
+│                        │                  │ r                        │ or                      │                     │
+│ -leafopts              │ -focuswidth      │ splitlayoutLeafFocusWidt │ SplitlayoutLeafFocusWid │ 2                   │
+│                        │                  │ h                        │ th                      │                     │
 │ -lockbuttonmode        │                  │ splitlayoutLockButtonMod │ SplitlayoutLockButtonMo │ all                 │
 │                        │                  │ e                        │ de                      │                     │
 │ -opaqueresize          │                  │ splitlayoutOpaqueResize  │ SplitlayoutOpaqueResize │ true                │
@@ -2228,6 +2265,9 @@ Lists floating content or describes one floating window owned by this manager\&.
 frame
 Returns the retained content frame of a docked, floating, or hidden pane\&. The content frame pathname, unchanged across docking transitions\&.
 .TP
+hasfocus
+Tests whether the pane contains the current keyboard focus\&.
+.TP
 header
 Query or update header settings for a docked leaf, floating token or hidden frame\&.
 .TP
@@ -2241,7 +2281,7 @@ insert
 Inserts an empty leaf beside an existing non-root node\&.
 .TP
 leaf
-Query or update outline settings for a docked leaf, floating token or hidden frame\&.
+Query or update border and focus settings for a docked leaf, floating token or hidden frame\&.
 .TP
 leaves
 Collects the leaves below a logical node\&.
@@ -2322,7 +2362,7 @@ undock
 Removes a leaf from the layout and promotes its retained content to a floating window\&.
 .TP
 widget
-Returns the widget associated with a logical node\&. The outer geometry widget: a leaf wrapper with drag handles or a visible leaf border, a split wrapper with showstructure, or the content frame/native panedwindow otherwise\&. Use panedwindow to access a split's native widget\&.
+Returns the widget associated with a logical node\&. The outer geometry widget: a leaf wrapper when handles, a border or the focus outline are enabled, a split wrapper with showstructure, or the content frame/native panedwindow otherwise\&. Use panedwindow to access a split's native widget\&.
 .TP
 widgets
 Returns a recursive snapshot of the actual Tk widget hierarchy\&. A nested widget dictionary with path, parent, class, manager, container, and children\&.
@@ -2362,7 +2402,7 @@ Readable, writable\&. Manager header defaults: -position (top or bottom), -title
 Readable, writable\&. Requested hull height, delegated to the ttk frame; constructor default 600\&.
 .TP
 -leafopts
-Readable, writable\&. Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090\&. Reads splitlayoutLeafColor / SplitlayoutLeafColor from the option database\&. Changes cancel gestures, preserve content, and update docked and floating leaves\&.
+Readable, writable\&. Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090\&. Reads splitlayoutLeafColor / SplitlayoutLeafColor from the option database\&. Configure the keyboard focus ring with -focusoutline, -focuscolor and -focuswidth and enable click focus with -focusonclick (see \fIKeyboard focus outline\fP)\&. Changes update docked and floating leaves\&.
 .TP
 -lockbuttonmode
 Readable, writable\&. Lock-button policy: all or outer; default all\&. All blocks all four edges\&. Outer computes edges on the immediate parent split boundary when clicked\&. Root leaves and floating content use all four edges\&. Changing the mode does not rewrite existing constraints or affect direct commands\&.
@@ -2465,7 +2505,7 @@ Default header position, alignment, buttons, close action and border appearance\
 Nonnegative requested hull height in pixels; default 600\&.
 .TP
 -leafopts dictionary
-Leaf outline visibility, color, width and relief\&.
+Leaf border, focus outline and click focus\&.
 .TP
 -lockbuttonmode mode
 Lock-button side policy all or outer; default all\&.
@@ -2851,6 +2891,32 @@ Returns the retained content frame of a docked, floating, or hidden pane\&.
 The content frame pathname, unchanged across docking transitions\&.
 .PP
 .RS -4n
+\fBhasfocus\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Tests whether the pane contains the current keyboard focus\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ hasfocus\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Docked leaf ID, floating token, or hidden frame\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Includes the content frame, header and their descendants\&. Hidden panes return 0\&.
+An unknown identifier or a split raises the same error as \fIframe\fP\&.
+.PP
+\fBReturn value\fR
+.PP
+1 if the pane contains focus, otherwise 0\&.
+.PP
+.RS -4n
 \fBheader\fR (::splitlayout::splitlayout)
 .RE
 .PP
@@ -2957,9 +3023,9 @@ The new leaf identifier\&.
 \fBleaf\fR (::splitlayout::splitlayout)
 .RE
 .PP
-Query or update outline settings for a docked leaf, floating token or hidden frame\&.
+Query or update border and focus settings for a docked leaf, floating token or hidden frame\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief?\fP
+\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
 .br
 .RE
 .PP
@@ -3616,11 +3682,11 @@ Subtree root identifier; empty selects the layout root\&.
 .PP
 \fBDescription\fR
 .PP
-Each node dictionary contains id, type, parent, widget, and children\&. With handles enabled, widget is the
-wrapper for a leaf\&. Leaf dictionaries also contain the application content frame as frame,
-with an empty children list\&. Split dictionaries contain orient and proportions; two-child splits also contain
-ratio\&. With showstructure, widget is the enclosing split wrapper\&. The panedwindow field always names
-the native split widget\&. Split children are nested node dictionaries in pane order\&.
+Each node dictionary contains id, type, parent, widget, and children\&. With handles, a border or a focus
+outline enabled, widget is the wrapper for a leaf\&. Leaf dictionaries also contain the application content
+frame as frame, with an empty children list\&. Split dictionaries contain orient and proportions; two-child
+splits also contain ratio\&. With showstructure, widget is the enclosing split wrapper\&. The panedwindow field
+always names the native split widget\&. Split children are nested node dictionaries in pane order\&.
 .PP
 Proportions are refreshed from usable geometry unless application is pending\&.
 .PP
@@ -3693,8 +3759,9 @@ An opaque floating token, accepted by dock, floating, frame, and remove\&.
 .RE
 .PP
 Returns the widget associated with a logical node\&.
-The outer geometry widget: a leaf wrapper with drag handles or a visible leaf border, a split wrapper with showstructure,
-or the content frame/native panedwindow otherwise\&. Use panedwindow to access a split's native widget\&.
+The outer geometry widget: a leaf wrapper when handles, a border or the focus outline are enabled, a
+split wrapper with showstructure, or the content frame/native panedwindow otherwise\&. Use panedwindow to access
+a split's native widget\&.
 .RS 4n
 \fBSPLITLAYOUTOBJ widget\fP \fIid\fP
 .br
@@ -3710,8 +3777,9 @@ Existing logical node identifier\&.
 \fBReturn value\fR
 .PP
 Returns the widget associated with a logical node\&.
-The outer geometry widget: a leaf wrapper with drag handles or a visible leaf border, a split wrapper with showstructure,
-or the content frame/native panedwindow otherwise\&. Use panedwindow to access a split's native widget\&.
+The outer geometry widget: a leaf wrapper when handles, a border or the focus outline are enabled, a
+split wrapper with showstructure, or the content frame/native panedwindow otherwise\&. Use panedwindow to access
+a split's native widget\&.
 .PP
 .RS -4n
 \fBwidgets\fR (::splitlayout::splitlayout)

@@ -257,6 +257,27 @@ proc ::splitlayout::cursors::Release {owner} {
 }
 
 
+namespace eval ::splitlayout::focus {
+    # Dispatch a primary press after the clicked widget and its class have handled it.
+    proc Press {widget} {
+        if {![winfo exists $widget]} {
+            return
+        }
+        set top [winfo toplevel $widget]
+        for {set path $widget} {$path ne {}} {set path [winfo parent $path]} {
+            if {[lsearch -glob [bindtags $path] *::bindingsLeafClickFocus] >= 0} {
+                event generate $path <<SplitlayoutFocusPane>>
+                return
+            }
+            if {$path eq $top} {
+                return
+            }
+        }
+    }
+    event add <<SplitlayoutPrimaryPress>> <ButtonPress-1>
+    bind all <<SplitlayoutPrimaryPress>> {::splitlayout::focus::Press %W}
+}
+
 package provide splitlayout 0.1
 
 namespace eval ::splitlayout {
@@ -1457,6 +1478,32 @@ namespace eval ::splitlayout {
         content frame's background as their base color; the prior background is restored when the border is disabled or
         the window is docked.
 
+        ### Keyboard focus outline
+        Set `-leafopts {-focusoutline true}` to mark the pane that contains keyboard focus. The outline includes the
+        header and content area, and works in both docked and floating panes. Each manager follows focus
+        independently. Enable it on the inner manager to highlight the focused plot. Enable it on both managers to
+        highlight the outer host pane as well. Moving focus to the tab strip or out of the layout clears the highlight.
+
+        Set `-focusonclick true` to give the content frame keyboard focus when a primary click or a completed handle
+        click leaves focus outside the pane. A child such as an entry keeps focus if it already has it. With nested
+        managers, the innermost enclosing pane with click focus enabled handles the click. Click focus and the outline
+        both default to off and can be enabled independently.
+
+        ```tcl
+        $manager configure -leafopts {-focusonclick true -focusoutline true -focuscolor #448aff -focuswidth 2}
+        $manager leaf $leaf -focuscolor orange
+        ```
+
+        The outline defaults to off, its color to `#448aff` and its width to two pixels. Each enabled pane reserves
+        that width on all four edges in addition to its ordinary border. Moving focus changes only the color. A zero
+        width hides the ring. Use [leaf][splitlayout.leaf] to override a key for one pane or set it to `inherit` to
+        resume following the manager default.
+
+        Use [hasfocus][splitlayout.hasfocus] to query keyboard focus even when both focus options are off. Pass a
+        docked leaf ID, a floating token, or a hidden frame. Focus in a nested manager's docked leaf also counts for
+        its enclosing host pane. Once that leaf floats in its own window, focus there counts only for the floating
+        pane. A hidden pane always returns 0.
+
         ### Per-content appearance
         `header id` and `leaf id` return effective dictionaries (see [header][splitlayout.header],
         [leaf][splitlayout.leaf]). Their keys match `-headeropts` and `-leafopts`; [header][splitlayout.header] also
@@ -1869,7 +1916,7 @@ namespace eval ::splitlayout {
         | `-tabclosebutton`                                                        | `hover`         | Creation, configure | Tab close cross visibility: hover, always or none.                                                    |
         | `-buttonimages`                                                          | Empty values    | Creation, configure | Custom Tk images for pane header and notebook tab buttons.                                            |
         | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width.                                  |
-        | `-leafopts`                                                              | Option database | Creation, configure | Leaf outline visibility, width, relief and base color.                                                |
+        | `-leafopts`                                                              | Option database | Creation, configure | Leaf border, focus outline and click focus.                                                          |
         | `-tooltips`                                                              | `true`          | Creation, configure | Use Tklib tooltips when available.                                                                    |
         | `-draghandles`                                                           | `false`         | Creation, configure | Show docking grips on all current and future leaves.                                                  |
         | `-showstructure`                                                         | `false`         | Creation, configure | Outline and inset all current and future splits.                                                      |
@@ -1964,6 +2011,10 @@ namespace eval ::splitlayout {
         | `-leafopts`              | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
         | `-leafopts`              | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`               |
         | `-leafopts`              | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `#909090`             |
+        | `-leafopts`              | `-focusonclick`    | `splitlayoutLeafFocusOnClick`      | `SplitlayoutLeafFocusOnClick`      | `0`                   |
+        | `-leafopts`              | `-focusoutline`    | `splitlayoutLeafFocusOutline`      | `SplitlayoutLeafFocusOutline`      | `0`                   |
+        | `-leafopts`              | `-focuscolor`      | `splitlayoutLeafFocusColor`        | `SplitlayoutLeafFocusColor`        | `#448aff`             |
+        | `-leafopts`              | `-focuswidth`      | `splitlayoutLeafFocusWidth`        | `SplitlayoutLeafFocusWidth`        | `2`                   |
         | `-lockbuttonmode`        |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
         | `-opaqueresize`          |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
         | `-sashpreview`           |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
@@ -2091,6 +2142,10 @@ namespace eval ::splitlayout {
             -border {splitlayoutLeafBorder boolean 0}
             -borderwidth {splitlayoutLeafBorderWidth nonnegative 1}
             -relief {splitlayoutLeafRelief enum solid {flat raised sunken ridge groove solid}}
+            -focusonclick {splitlayoutLeafFocusOnClick boolean 0}
+            -focusoutline {splitlayoutLeafFocusOutline boolean 0}
+            -focuscolor {splitlayoutLeafFocusColor color #448aff}
+            -focuswidth {splitlayoutLeafFocusWidth nonnegative 2}
             -color {splitlayoutLeafColor color #909090}
         }
         sashpreviewopts {
@@ -2115,7 +2170,7 @@ proc ::splitlayout::CreationArguments {} {
         {-dockopts= -default {} -help {Drag preview colors, line width, detection areas, and activation threshold}}
         {-structureopts= -default {} -help {Split outline colors, border width, and spacing}}
         {-headeropts= -default {} -help {Header position, alignment, relief, border width, buttons and close action}}
-        {-leafopts= -default {} -help {Leaf outline visibility, width, relief and color}}
+        {-leafopts= -default {} -help {Leaf border, focus outline and click focus}}
         {-sashpreviewopts= -default {} -help {Deferred sash preview color and width}}
         {-width= -type integer -help {Nonnegative requested hull width in pixels}}
         {-height= -type integer -help {Nonnegative requested hull height in pixels}}
@@ -2243,7 +2298,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 -leafopts {
                     Leaf outline `-border`, `-borderwidth`, `-relief` and `-color`; defaults are `false`, `1`, `solid`
                     and `#909090`.  Reads `splitlayoutLeafColor` / `SplitlayoutLeafColor` from the option
-                    database. Changes cancel gestures, preserve content, and update docked and floating leaves.
+                    database. Configure the keyboard focus ring with `-focusoutline`, `-focuscolor` and `-focuswidth`
+                    and enable click focus with `-focusonclick` (see [Keyboard focus outline]). Changes update docked and
+                    floating leaves.
                 }
                 -tooltips {
                     Boolean enabling drag-area and header-button tooltips when the optional Tklib tooltip package
@@ -2629,7 +2686,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabclosebutton mode - Show the notebook tab close cross on `hover`, `always`, or never (`none`).
         #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
         #  -headeropts dictionary - Default header position, alignment, buttons, close action and border appearance.
-        #  -leafopts dictionary - Leaf outline visibility, color, width and relief.
+        #  -leafopts dictionary - Leaf border, focus outline and click focus.
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default `true`.
         #  -showstructure boolean - Outline and inset all split regions; default `false`.
         #  -dockopts dictionary - Docking colors, preview line width, and detection distances; option-database defaults.
@@ -2692,6 +2749,10 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         pack propagate $W 0
         set Tag [info object namespace [self]]::bindings
+        foreach event {<FocusIn> <FocusOut>} {
+            bind ${Tag}LeafFocus $event [namespace code {my RefreshLeafFocus %W}]
+        }
+        bind ${Tag}LeafClickFocus <<SplitlayoutFocusPane>> [namespace code {my FocusClickedPane %W}]
         bind ${Tag}Floating <Destroy> [namespace code {my FloatingDestroyed %W}]
         bind $Tag <Map> [namespace code {my SyncOwner}]
         bind $Tag <Unmap> [namespace code {
@@ -2760,7 +2821,8 @@ oo::configurable create ::splitlayout::splitlayout {
                     bindtags $Owner [lreplace $tags $index $index]
                 }
             }
-            foreach tag [list $Tag ${Tag}Sash ${Tag}Deferred ${Tag}Owner ${Tag}Floating ${Tag}TabDrag] {
+            foreach tag [list $Tag ${Tag}Sash ${Tag}Deferred ${Tag}Owner ${Tag}Floating ${Tag}TabDrag ${Tag}LeafFocus\
+                                 ${Tag}LeafClickFocus] {
                 foreach event [bind $tag] {
                     bind $tag $event {}
                 }
@@ -3084,8 +3146,9 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns the widget associated with a logical node.
         #  id - Existing logical node identifier.
         #
-        # Returns: The outer geometry widget: a leaf wrapper with drag handles or a visible leaf border, a split wrapper with showstructure,
-        # or the content frame/native panedwindow otherwise. Use panedwindow to access a split's native widget.
+        # Returns: The outer geometry widget: a leaf wrapper when handles, a border or the focus outline are enabled, a
+        # split wrapper with showstructure, or the content frame/native panedwindow otherwise. Use panedwindow to access
+        # a split's native widget.
         # Synopsis: id
         argparse -pfirst -help {Return the outer geometry widget associated with a logical node} {
             {id -help {Existing logical node identifier}}
@@ -3130,6 +3193,24 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my Check $id leaf
         return [dict get $Nodes $id widget]
+    }
+    method hasfocus {args} {
+        # Tests whether the pane contains the current keyboard focus.
+        #  id - Docked leaf ID, floating token, or hidden frame.
+        #
+        # Includes the content frame, header and their descendants. Hidden panes return 0.
+        # An unknown identifier or a split raises the same error as [frame].
+        #
+        # Returns: 1 if the pane contains focus, otherwise 0.
+        # Synopsis: id
+        argparse -pfirst -help {Test whether a pane contains the current keyboard focus} {
+            {id -help {Docked leaf ID, floating token, or hidden frame}}
+        }
+        set frame [my frame $id]
+        if {[dict exists $Hidden $id]} {
+            return 0
+        }
+        return [my HasPaneFocus $frame [dict getdef $Panels $id pane $frame]]
     }
     method children {args} {
         # Returns the immediate logical children of a node.
@@ -3381,11 +3462,11 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns a recursive snapshot of the logical layout hierarchy.
         #  id - Subtree root identifier; empty selects the layout root.
         #
-        # Each node dictionary contains id, type, parent, widget, and children. With handles enabled, widget is the
-        # wrapper for a leaf. Leaf dictionaries also contain the application content frame as frame,
-        # with an empty children list. Split dictionaries contain orient and proportions; two-child splits also contain
-        # ratio. With showstructure, widget is the enclosing split wrapper. The panedwindow field always names
-        # the native split widget. Split children are nested node dictionaries in pane order.
+        # Each node dictionary contains id, type, parent, widget, and children. With handles, a border or a focus
+        # outline enabled, widget is the wrapper for a leaf. Leaf dictionaries also contain the application content
+        # frame as frame, with an empty children list. Split dictionaries contain orient and proportions; two-child
+        # splits also contain ratio. With showstructure, widget is the enclosing split wrapper. The panedwindow field
+        # always names the native split widget. Split children are nested node dictionaries in pane order.
         #
         # Proportions are refreshed from usable geometry unless application is pending.
         #
@@ -3645,7 +3726,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set leaf [my LeafSettings $frame]
         set header [my HeaderSettings $frame]
         lassign [my minsize $id] w h
-        set inset [expr {[dict get $leaf -border] ? 2*[dict get $leaf -borderwidth] : 0}]
+        set inset [expr {2*[my LeafInset $leaf]}]
         if {$Handles} {
             lassign [my HeaderMetrics $id [my HeaderGrip $id]] height side
             set buttons [expr {$side*[llength [dict get $header -buttons]]}]
@@ -3685,18 +3766,23 @@ oo::configurable create ::splitlayout::splitlayout {
         return [my ContentAppearance header $parsed]
     }
     method leaf {args} {
-        # Query or update outline settings for a docked leaf, floating token or hidden frame.
+        # Query or update border and focus settings for a docked leaf, floating token or hidden frame.
         #  id - Content identifier.
         #  option - Single effective option to query.
         # Use inherit to reset one override. Settings follow the application frame through layout edits.
         # Returns: The effective settings dictionary, or one option value.
         # Synopsis: id ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief?
+        # ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?
         if {([llength $args] == 2) && ([lindex $args 1] ne {-help})} {
             set args [linsert $args 1 --]
         }
-        set parsed [argparse -inline -pfirst -help {Query or configure a content outline} {
+        set parsed [argparse -inline -pfirst -help {Query or configure content border and focus settings} {
             {id -help {Docked leaf, floating token or hidden frame}}
-            {option -optional -help {Single effective outline option}}
+            {option -optional -help {Single effective leaf option}}
+            {-focusonclick= -help {Focus passive content on a primary click: boolean or inherit}}
+            {-focusoutline= -help {Highlight keyboard focus within the pane: boolean or inherit}}
+            {-focuscolor= -help {Focus outline color or inherit}}
+            {-focuswidth= -help {Nonnegative focus outline width in pixels or inherit}}
             {-border= -help {Show the outline: boolean or inherit}}
             {-borderwidth= -help {Nonnegative pixel width or inherit}}
             {-color= -help {Tk color or inherit}}
@@ -4295,6 +4381,9 @@ oo::configurable create ::splitlayout::splitlayout {
             return -options $options $message
         }
         my RetargetBindings $tags $frame [winfo toplevel $W] [dict get $Floating $token bindings]
+        if {[dict exists $Floating $token savedhighlight]} {
+            $frame configure {*}[dict get $Floating $token savedhighlight]
+        }
         if {[dict exists $Floating $token leafbackground]} {
             $frame configure -background [dict get $Floating $token leafbackground]
         }
@@ -6913,7 +7002,14 @@ oo::configurable create ::splitlayout::splitlayout {
         while {[llength $pending]} {
             set path [lindex $pending end]
             set pending [lrange $pending 0 end-1]
-            dict set result $path [bindtags $path]
+            set tags [bindtags $path]
+            if {$path eq $frame} {
+                # SyncLeafPanel and SyncFloatingGrip install the observer for the new role.
+                foreach tag [list ${Tag}LeafFocus ${Tag}LeafClickFocus] {
+                    set tags [lsearch -all -inline -not -exact $tags $tag]
+                }
+            }
+            dict set result $path $tags
             lappend pending {*}[winfo children $path]
         }
         return $result
@@ -7270,6 +7366,94 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
     }
+    method LeafInset {leaf} {
+        # Returns the pixels reserved on each edge by the effective leaf decoration.
+        #  leaf - Effective leaf settings.
+        return [expr {([dict get $leaf -border] ? [dict get $leaf -borderwidth] : 0) +
+                      ([dict get $leaf -focusoutline] ? [dict get $leaf -focuswidth] : 0)}]
+    }
+    method WatchLeafFocus {path leaf} {
+        # Observes focus transitions on a content frame or its separate header wrapper.
+        #  path - Managed Tk window.
+        #  leaf - Effective settings for click focus and outline observation.
+        set tags [bindtags $path]
+        set updated $tags
+        foreach {tag option} [list ${Tag}LeafFocus -focusoutline ${Tag}LeafClickFocus -focusonclick] {
+            set index [lsearch -exact $updated $tag]
+            if {[dict get $leaf $option] && ($index < 0)} {
+                set updated [linsert $updated 0 $tag]
+            } elseif {![dict get $leaf $option] && ($index >= 0)} {
+                set updated [lreplace $updated $index $index]
+            }
+        }
+        if {$updated ne $tags} {
+            bindtags $path $updated
+        }
+    }
+    method RefreshLeafFocus {path} {
+        # Paints the ring using current keyboard focus, including focus on descendants.
+        #  path - Content frame or pane wrapper receiving the focus notification.
+        if {$Closing} {
+            return
+        }
+        lassign [my LeafFocusWindows $path] frame pane
+        if {$frame eq {}} {
+            return
+        }
+        set leaf [my LeafSettings $frame]
+        if {![dict get $leaf -focusoutline]} {
+            return
+        }
+        set color [$pane cget -background]
+        if {[my HasPaneFocus $frame $pane]} {
+            set color [dict get $leaf -focuscolor]
+        }
+        if {([$pane cget -highlightbackground] ne $color) || ([$pane cget -highlightcolor] ne $color)} {
+            $pane configure -highlightbackground $color -highlightcolor $color
+        }
+    }
+    method LeafFocusWindows {path} {
+        # Returns the content frame and the window that displays its outline.
+        if {[winfo toplevel $path] eq $path} {
+            return [list $path $path]
+        }
+        set id [my node $path]
+        if {$id eq {}} {
+            return
+        }
+        if {![dict exists $Panels $id]} {
+            return [list $path $path]
+        }
+        return [list [my frame $id] [dict get $Panels $id pane]]
+    }
+    method HasPaneFocus {frame pane} {
+        # Tests the live keyboard focus against both branches of a docked pane.
+        set top [winfo toplevel $frame]
+        set widget [focus -displayof $frame]
+        if {($widget eq {}) || ([winfo toplevel $widget] ne $top)} {
+            return 0
+        }
+        while {$widget ne {}} {
+            if {($widget eq $frame) || ($widget eq $pane)} {
+                return 1
+            }
+            if {$widget eq $top} {
+                break
+            }
+            set widget [winfo parent $widget]
+        }
+        return 0
+    }
+    method FocusClickedPane {path} {
+        # Give passive content keyboard focus, preserving an already focused child.
+        if {$Closing || ($Dock ne {}) || ("${Tag}LeafClickFocus" ni [bindtags $path])} {
+            return
+        }
+        lassign [my LeafFocusWindows $path] frame pane
+        if {($frame ne {}) && ![my HasPaneFocus $frame $pane]} {
+            focus $frame
+        }
+    }
     method ApplyLeafBorder {path leaf} {
         # Applies the independent leaf outline to a pane wrapper or floating content frame.
         #  path - Classic frame or labelframe owned by the manager.
@@ -7280,6 +7464,12 @@ oo::configurable create ::splitlayout::splitlayout {
                 -relief [dict get $leaf -relief]
         if {[dict get $leaf -border]} {
             $path configure -background [dict get $leaf -color]
+        }
+        set enabled [dict get $leaf -focusoutline]
+        my WatchLeafFocus $path $leaf
+        if {$enabled} {
+            $path configure -highlightthickness [dict get $leaf -focuswidth]
+            my RefreshLeafFocus $path
         }
     }
 
@@ -7507,7 +7697,12 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method PaneClick {id area gesture button x y} {
         # Reports a completed gesture with pane identity and screen coordinates.
-        if {![string is integer -strict $button] || $button <= 0} {set button {}}
+        if {($area eq {header}) && ($gesture eq {primary})} {
+            my FocusClickedPane [my frame $id]
+        }
+        if {![string is integer -strict $button] || ($button <= 0)} {
+            set button {}
+        }
         event generate $W <<SplitlayoutPaneClick>> -data [dict create id $id frame [my frame $id] area $area\
                                                                   gesture $gesture button $button rootx $x rooty $y]
     }
@@ -7953,6 +8148,14 @@ oo::configurable create ::splitlayout::splitlayout {
             $frame configure -background [dict get $data leafbackground]
             dict unset Floating $id leafbackground
         }
+        if {[dict get $leaf -focusoutline] && ![dict exists $data savedhighlight]} {
+            foreach option {-highlightthickness -highlightbackground -highlightcolor} {
+                dict set Floating $id savedhighlight $option [$frame cget $option]
+            }
+        } elseif {![dict get $leaf -focusoutline] && [dict exists $data savedhighlight]} {
+            $frame configure {*}[dict get $data savedhighlight]
+            dict unset Floating $id savedhighlight
+        }
         my ApplyLeafBorder $frame $leaf
         if {!$Handles} {
             my RemoveFloatingGrip $id
@@ -8217,7 +8420,9 @@ oo::configurable create ::splitlayout::splitlayout {
         set frame [my frame $id]
         set leaf [my LeafSettings $frame]
         $frame configure -borderwidth 0 -relief flat
-        if {!$Handles && ![dict get $leaf -border]} {
+        set enabled [dict get $leaf -focusoutline]
+        my WatchLeafFocus $frame $leaf
+        if {!$Handles && ![dict get $leaf -border] && !$enabled} {
             my RemovePanel $id
             return
         }
@@ -8236,7 +8441,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$bg eq {}} {
             set bg #d9d9d9
         }
-        $pane configure -background $bg
+        $pane configure -background $bg -highlightthickness 0
         my ApplyLeafBorder $pane $leaf
         set grip [dict get $Panels $id grip]
         if {$Handles} {
@@ -8380,7 +8585,7 @@ oo::configurable create ::splitlayout::splitlayout {
             if {[$frame cget -labelanchor] ne $anchor} {
                 $frame configure -labelanchor $anchor
             }
-            set inset [expr {[dict get $leaf -border] ? [dict get $leaf -borderwidth] : 0}]
+            set inset [my LeafInset $leaf]
             [dict get $Floating $id reserve] configure -height [expr {$height+$inset}]
             place $grip -bordermode ignore -anchor $anchor -rely $atBottom -y [expr {$atBottom ? -$inset : $inset}]\
                     -height $height -x $inset -relwidth 1 -width [expr {-2*$inset}]

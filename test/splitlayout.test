@@ -3059,6 +3059,292 @@ test splitlayout-leafborder-25.4 {floating gridded content survives live border 
     list $inset $off $zero [$f.e get] [winfo manager $f.e] [$f cget -borderwidth]
 } -cleanup {::sltest::cleanup} -result {1 {0 pink 0} {0 0} retained grid 2}
 
+test splitlayout-focusoutline-25.5 {child and header focus move the ring without resizing content} -setup {
+    set m [::sltest::setup -leafopts {-focusoutline true -focuscolor orange -focuswidth 3}]
+    lassign [$m split [$m root]] a b
+    set fa [$m frame $a]
+    set fb [$m frame $b]
+    set pa [$m widget $a]
+    set pb [$m widget $b]
+    pack [entry $fa.first] [entry $fa.second]
+    pack [entry $fb.entry]
+    ::sltest::settle $fa
+} -body {
+    set geometry [winfo geometry $fa]
+    set result [list [$m requiredsize $a] [$pa cget -highlightthickness]]
+    foreach target [list $fa.first $fa.second $fb.entry .sltest] {
+        focus -force $target
+        ::sltest::await {[focus] eq $target}
+        lappend result [list [expr {[$pa cget -highlightbackground] eq "orange"}] \
+                             [expr {[$pb cget -highlightbackground] eq "orange"}]]
+    }
+    lappend result [expr {$geometry eq [winfo geometry $fa]}]
+    $m configure -draghandles true
+    set button [::sltest::grip $m $a].add
+    focus -force $button
+    ::sltest::await {[focus] eq $button && [$pa cget -highlightcolor] eq "orange"}
+    $m leaf $a -focusoutline false
+    lappend result [$pa cget -highlightthickness]
+} -cleanup {::sltest::cleanup} -result {{6 6} 3 {1 0} {1 0} {0 1} {0 0} 1 0}
+
+test splitlayout-focusoutline-25.6 {inner manager and outer host follow keyboard focus independently} -setup {
+    set outer [::sltest::setup]
+    lassign [$outer split [$outer root]] host side
+    set frame [$outer frame $host]
+    set inner [splitlayout $frame.inner -leafopts {-focusoutline true -focuscolor red}]
+    pack $inner -expand 1 -fill both
+    lassign [$inner split [$inner root]] a b
+    set pa [$inner widget $a]
+    set pb [$inner widget $b]
+    set first [entry [$inner frame $a].e]
+    set second [entry [$inner frame $b].e]
+    set outside [entry [$outer frame $side].e]
+    foreach w [list $first $second $outside] {
+        pack $w
+    }
+    ::sltest::settle $inner
+} -body {
+    focus -force $first
+    ::sltest::await {[focus] eq $first && [$pa cget -highlightbackground] eq "red"}
+    set result [list [expr {[$outer widget $host] eq $frame}]]
+    $outer configure -leafopts {-focusoutline true -focuscolor blue}
+    set hostPane [$outer widget $host]
+    focus -force $second
+    ::sltest::await {[focus] eq $second && [$pb cget -highlightbackground] eq "red"}
+    lappend result [expr {[$hostPane cget -highlightbackground] eq "blue"}] \
+            [expr {[$pa cget -highlightbackground] ne "red"}]
+    focus -force $outside
+    ::sltest::await {[focus] eq $outside}
+    lappend result [expr {[$hostPane cget -highlightbackground] ne "blue"}] \
+            [expr {[$pb cget -highlightbackground] ne "red"}]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 1}
+
+test splitlayout-focusoutline-25.7 {floating ring and redocking retain application options and keyboard focus policy} \
+        -setup {
+    set m [::sltest::setup -draghandles true]
+    lassign [$m split [$m root]] a b
+    set f [$m frame $a]
+    $f configure -highlightbackground pink -highlightcolor green
+    pack [entry $f.e]
+    $m leaf $a -focusoutline true -focuscolor purple -focuswidth 4
+    set token [$m undock $a -geometry 350x200+850+100]
+    ::sltest::settle $f
+} -body {
+    focus -force $f.e
+    ::sltest::await {[focus] eq "$f.e" && [$f cget -highlightbackground] eq "purple"}
+    set g [::sltest::floatgrip $m $token]
+    set result [list [$f cget -highlightthickness] [winfo x $g]]
+    focus -force $m
+    ::sltest::await {[focus] eq $m && [$f cget -highlightbackground] ne "purple"}
+    set new [$m dock $token]
+    lappend result [$f cget -highlightthickness] [$f cget -highlightcolor] [$f cget -highlightbackground] \
+            [[$m widget $new] cget -highlightthickness]
+} -cleanup {::sltest::cleanup} -result {4 4 0 green pink 4}
+
+
+test splitlayout-focusoutline-25.8 {per-content overrides survive a swap and snapshot; the tab strip clears focus} \
+        -setup {
+    set m [::sltest::setup -leafopts {-focusoutline true -focuscolor blue}]
+    set page [$m addtab Main]
+    set book [winfo parent $page]
+    lassign [$m split [$m root]] a b
+    set f [$m frame $a]
+    pack [entry $f.e]
+    $m leaf $a -focuscolor red -focuswidth 3
+    $m leaf $b -focusoutline false
+    ::sltest::settle $f
+} -body {
+    $m swap $a $b
+    set pane [$m widget $b]
+    focus -force $f.e
+    ::sltest::await {[$pane cget -highlightbackground] eq "red"}
+    focus -force $book
+    ::sltest::await {[focus] eq $book && [$pane cget -highlightbackground] ne "red"}
+    set n [splitlayout .sltest.copy -empty -leafopts {-focusoutline true -focuscolor orange}]
+    $n restore [$m snapshot]
+    set result [list [$n leaf $a -focusoutline] [$n leaf $b -focuscolor] [$n leaf $b -focuswidth]]
+    $n leaf $b -focuscolor inherit
+    lappend result [$n leaf $b -focuscolor] [catch {$n leaf $b -focuswidth -1}] \
+            [catch {$n configure -leafopts {-focusoutline invalid}}]
+} -cleanup {::sltest::cleanup} -result {0 red 3 orange 1 1}
+
+
+test splitlayout-focusoutline-25.9 {option database defaults, zero width and toggling a floating pane} -setup {
+    option add *splitlayoutLeafFocusColor gold userDefault
+    set m [::sltest::setup]
+    set a [$m root]
+    set f [$m frame $a]
+    set tags [bindtags $f]
+    $f configure -highlightcolor pink -highlightbackground green -highlightthickness 1
+    set token [$m undock $a]
+    ::sltest::settle $f
+} -body {
+    set result [list [$m leaf $token -focusoutline] [$m leaf $token -focuscolor]]
+    $m leaf $token -focusoutline true -focuswidth 0
+    lappend result [$f cget -highlightthickness]
+    $m leaf $token -focuswidth 5
+    lappend result [$f cget -highlightthickness]
+    $m leaf $token -focusoutline inherit
+    lappend result [$f cget -highlightthickness] [$f cget -highlightcolor] [$f cget -highlightbackground]
+    $m dock $token
+    lappend result [expr {[bindtags $f] eq $tags}]
+} -cleanup {
+    option add *splitlayoutLeafFocusColor #448aff userDefault
+    ::sltest::cleanup
+} -result {0 gold 0 5 1 pink green 1}
+
+test splitlayout-focusoutline-25.10 {primary clicks focus passive content and preserve entry focus} -setup {
+    set m [::sltest::setup -leafopts {-focusonclick true -focusoutline true -focuscolor orange}]
+    lassign [$m split [$m root]] a b
+    set fa [$m frame $a]
+    set fb [$m frame $b]
+    set pane [$m widget $b]
+    pack [entry $fa.e]
+    pack [entry $fb.e] [canvas $fb.graph -width 40 -height 40]
+    ::sltest::settle $fb.graph
+    focus -force $fa.e
+    ::sltest::await {[focus] eq "$fa.e"}
+} -body {
+    event generate $fb.graph <ButtonPress-3>
+    set result [list [expr {[focus] eq "$fa.e"}]]
+    event generate $fb.graph <ButtonPress-1>
+    event generate $fb.graph <ButtonRelease-1>
+    ::sltest::await {[focus] eq $fb && [$pane cget -highlightbackground] eq "orange"}
+    event generate $fb.e <ButtonPress-1> -x 2 -y 2
+    event generate $fb.e <ButtonRelease-1>
+    event generate $fb.graph <ButtonPress-1>
+    event generate $fb.graph <ButtonRelease-1>
+    lappend result [expr {[focus] eq "$fb.e"}]
+    $m leaf $a -focusonclick false
+    event generate $fa <ButtonPress-1>
+    event generate $fa <ButtonRelease-1>
+    lappend result [expr {[focus] eq "$fb.e"}]
+} -cleanup {::sltest::cleanup} -result {1 1 1}
+
+test splitlayout-focusoutline-25.11 {a click focuses the nested leaf and outlines its containing pane} -setup {
+    set outer [::sltest::setup -leafopts {-focusonclick true -focusoutline true -focuscolor blue}]
+    lassign [$outer split [$outer root]] host side
+    set f [$outer frame $host]
+    set inner [splitlayout $f.inner -leafopts {-focusonclick true -focusoutline true -focuscolor red}]
+    pack $inner -expand 1 -fill both
+    set leaf [$inner root]
+    set frame [$inner frame $leaf]
+    pack [label $frame.label -text Plot]
+    set outside [$outer frame $side]
+    ::sltest::settle $frame.label
+    focus -force $outside
+    ::sltest::await {[focus] eq $outside}
+} -body {
+    event generate $frame.label <ButtonPress-1>
+    event generate $frame.label <ButtonRelease-1>
+    ::sltest::await {[focus] eq $frame && [[$inner widget $leaf] cget -highlightbackground] eq "red"}
+    set result [list [expr {[[$outer widget $host] cget -highlightbackground] eq "blue"}]]
+    event generate $outside <ButtonPress-1>
+    event generate $outside <ButtonRelease-1>
+    ::sltest::await {[focus] eq $outside}
+    lappend result [expr {[[$inner widget $leaf] cget -highlightbackground] ne "red"}] \
+            [expr {[[$outer widget $host] cget -highlightbackground] ne "blue"}]
+} -cleanup {::sltest::cleanup} -result {1 1 1}
+
+test splitlayout-focusoutline-25.12 {completed handle clicks and passive floating content take focus} -setup {
+    set m [::sltest::setup -draghandles true -leafopts {-focusonclick true -focusoutline true -focuscolor orange}]
+    lassign [$m split [$m root]] a b
+    set fa [$m frame $a]
+    set fb [$m frame $b]
+    pack [entry $fa.e]
+    pack [label $fb.label -text Plot]
+    ::sltest::settle $fb.label
+    focus -force $fa.e
+    ::sltest::await {[focus] eq "$fa.e"}
+} -body {
+    set grip [::sltest::grip $m $b]
+    set point [::sltest::point $grip 0.15 0.5]
+    foreach event {<ButtonPress-1> <ButtonRelease-1>} {
+        ::sltest::dockevent $grip $event $point
+    }
+    ::sltest::await {[focus] eq $fb && [[$m widget $b] cget -highlightbackground] eq "orange"}
+    set token [$m undock $b]
+    $m leaf $token -focusoutline false
+    ::sltest::settle $fb.label
+    focus -force $fb.label
+    ::sltest::await {[focus] eq "$fb.label"}
+    focus -force $fa.e
+    ::sltest::await {[focus] eq "$fa.e"}
+    event generate $fb.label <ButtonPress-1>
+    event generate $fb.label <ButtonRelease-1>
+    # Ordinary Tk focus requests take effect when the floating toplevel is activated.
+    list [expr {[focus -lastfor $fb] eq $fb}] [expr {[winfo toplevel $fb] eq $fb}]
+} -cleanup {::sltest::cleanup} -result {1 1}
+
+test splitlayout-focusoutline-25.13 {nested panes choose click focus independently of their outlines} -setup {
+    set outer [::sltest::setup -leafopts {-focusonclick true}]
+    lassign [$outer split [$outer root]] host side
+    set hostFrame [$outer frame $host]
+    set outside [$outer frame $side]
+    set inner [splitlayout $hostFrame.inner -draghandles false -leafopts {-focusoutline true -focuscolor orange}]
+    pack $inner -expand 1 -fill both
+    set leaf [$inner root]
+    set f [$inner frame $leaf]
+    pack [label $f.label -text Plot]
+    ::sltest::settle $f.label
+} -body {
+    set result [list [$inner leaf $leaf -focusonclick]]
+    foreach {outerClick innerClick outline target} [list true false true $hostFrame \
+            false false true $outside false true false $f true true false $f] {
+        $outer leaf $host -focusonclick $outerClick
+        $inner leaf $leaf -focusonclick $innerClick -focusoutline $outline
+        focus -force $outside
+        ::sltest::await {[focus] eq $outside}
+        event generate $f.label <ButtonPress-1>
+        event generate $f.label <ButtonRelease-1>
+        ::sltest::await {[focus] eq $target}
+        lappend result [expr {[$inner widget $leaf] eq $f}]
+    }
+    $inner leaf $leaf -focusonclick inherit -focusoutline true
+    focus -force $f.label
+    ::sltest::await {[[$inner widget $leaf] cget -highlightbackground] eq "orange"}
+    lappend result [$inner leaf $leaf -focusonclick]
+} -cleanup {::sltest::cleanup} -result {0 0 0 1 1 0}
+
+test splitlayout-hasfocus-25.14 {nested focus, header and sibling queries with both focus options off} -setup {
+    set m [::sltest::setup -draghandles false]
+    set root [$m root]
+    lassign [$m split $root] host side
+    set inner [splitlayout [$m frame $host].inner -draghandles true]
+    pack $inner -expand 1 -fill both
+    set a [$inner root]
+    set entry [entry [$inner frame $a].e]
+    pack $entry
+    ::sltest::settle $entry
+} -body {
+    set result {}
+    foreach target [list $entry [::sltest::grip $inner $a].add [$m frame $side] .sltest] {
+        focus -force $target
+        ::sltest::await {[focus] eq $target}
+        lappend result [list [$inner hasfocus $a] [$m hasfocus $host] [$m hasfocus $side]]
+    }
+    lappend result [catch {$m hasfocus [$m root]}] [catch {$m hasfocus missing}]
+} -cleanup {::sltest::cleanup} -result {{1 1 0} {1 1 0} {0 0 1} {0 0 0} 1 1}
+
+test splitlayout-hasfocus-25.15 {focus in an undocked nested pane and after hiding it} -setup {
+    set m [::sltest::setup]
+    set host [$m root]
+    set inner [splitlayout [$m frame $host].inner]
+    pack $inner -expand 1 -fill both
+    lassign [$inner split [$inner root]] a b
+    set f [$inner frame $a]
+    pack [entry $f.e]
+    set token [$inner undock $a]
+    ::sltest::settle $f.e
+} -body {
+    focus -force $f.e
+    ::sltest::await {[focus] eq "$f.e"}
+    set result [list [$inner hasfocus $token] [$m hasfocus $host] [$inner hasfocus $b]]
+    set leaf [$inner dock $token]
+    set hidden [$inner hide $leaf]
+    lappend result [$inner hasfocus $hidden] [catch {$inner hasfocus $token}]
+} -cleanup {::sltest::cleanup} -result {1 0 0 0 1}
+
 test splitlayout-sharedborder-26.1 {one-pixel shared outline has no nested header border and toggles back} -setup {
     lassign [::sltest::docksetup] m root a b
     $m configure -leafopts {-border true -borderwidth 1} -headeropts {-borderwidth 1 -relief solid}
