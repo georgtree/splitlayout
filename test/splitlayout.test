@@ -432,6 +432,45 @@ test splitlayout-query-6.2 {reverse queries and invalid nodes have defined resul
             [catch {$m container .nonexistent}] [catch {$m widgets .}] [$m container [$m frame $root]]
 } -cleanup {::sltest::cleanup} -result {{} {} {} 1 1 1 .sltest.layout}
 
+test splitlayout-query-6.3 {contents lists direct children and stops at a nested manager} -setup {
+    set m [::sltest::setup -draghandles true]
+    set root [$m root]
+    lassign [$m split $root] a b
+    set f [$m frame $a]
+    set inner [splitlayout $f.inner]
+    pack $inner -fill both -expand true
+    pack [entry [$inner frame [$inner root]].e]
+    label $f.unmapped
+} -body {
+    set expected [list $inner $f.unmapped]
+    list [expr {[$m contents $a] eq $expected}] [expr {[$m contents] eq $expected}] [$m contents $b] \
+            [catch {$m contents $root}] [catch {$m contents missing}]
+} -cleanup {::sltest::cleanup} -result {1 1 {} 1 1}
+
+test splitlayout-query-6.4 {contents follows tab order and includes floating and hidden widgets once} -setup {
+    set m [::sltest::setup -draghandles true]
+    set first [$m addtab First]
+    lassign [$m split [$m root]] a b
+    set left [label [$m frame $a].left]
+    set plot [canvas [$m frame $b].slgrip123]
+    set token [$m undock $b]
+    $m addtab Empty -empty
+    $m addtab Last
+    lassign [$m split [$m root]] c d
+    set right [label [$m frame $c].right]
+    set entry [entry [$m frame $d].entry]
+    set hidden [$m hide $d]
+} -body {
+    set result [list [expr {[$m contents] eq [list $left $right $plot $entry]}] \
+            [expr {[$m contents $token] eq [list $plot]}] [expr {[$m contents $hidden] eq [list $entry]}]]
+    $m selecttab $first
+    $m configure -draghandles false
+    lappend result [expr {[$m contents] eq [list $left $right $plot $entry]}]
+    destroy $plot
+    $m configure -draghandles true
+    lappend result [$m contents $token] [expr {[$m contents] eq [list $left $right $entry]}]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 {} 1}
+
 test splitlayout-lifetime-7.1 {object destruction destroys hull and cancels idle work} -setup {
     set m [::sltest::setup]
     $m split [$m root]
@@ -5516,6 +5555,7 @@ foreach {method phrase} {
     tabtitle {Query or set the title of a notebook page}
     undock {Move managed leaf content into a floating window}
     dock {Dock owned floating content}
+    contents {List immediate application widgets in one pane or across the layout}
     split {Turn a leaf into a two-child split}
     move {Move an existing leaf without recreating its content}
     insert {Insert an empty leaf beside a non-root node}

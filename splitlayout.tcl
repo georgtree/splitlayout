@@ -369,6 +369,15 @@ namespace eval ::splitlayout {
         set widgetTree [.layout widgets]
         ```
 
+        Use [contents][splitlayout.contents] to list the direct application children of a pane or the entire
+        layout. The result excludes content frames and splitlayout decorations. A nested manager appears as one
+        widget. Query it separately to inspect its panes.
+
+        ```tcl
+        set paneWidgets [.layout contents $leaf]
+        set allWidgets [.layout contents]
+        ```
+
         For a non-root node identifier, [container][splitlayout.container] returns its parent panedwindow. Its actual
         Tk parent remains `.layout`. With handles enabled, passing the content frame pathname instead returns its pane
         wrapper. `winfo manager` reports the manager name, not the pathname of that geometry container.
@@ -379,7 +388,7 @@ namespace eval ::splitlayout {
         ```tcl
         set leaf [.layout node $contentFrame]
         # For any existing application widget inside a content frame:
-        set applicationWidget [lindex [winfo children $contentFrame] 0]
+        set applicationWidget [lindex [.layout contents $leaf] 0]
         if {$applicationWidget ne {}} {
             set leaf [.layout locate $applicationWidget]
         }
@@ -3193,6 +3202,42 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my Check $id leaf
         return [dict get $Nodes $id widget]
+    }
+    method contents {args} {
+        # Lists immediate application widgets in one pane or across the layout.
+        #  id - Docked leaf ID, floating token, or hidden frame. Omit to include all panes.
+        #
+        # Each pane contributes its direct Tk children in stacking order, including unmapped widgets.
+        # A widget placed with -in from another parent belongs to its actual Tk parent.
+        # Content frames and floating header decorations are excluded. An empty pane contributes no widgets.
+        # A split or unknown identifier raises an error.
+        #
+        # Returns: A flat list of widget paths in tab and pane order, followed by floating and hidden content.
+        # Synopsis: ?id?
+        argparse -pfirst -help {List immediate application widgets in one pane or across the layout} {
+            {id -optional -default {} -help {Docked leaf ID, floating token, or hidden frame}}
+        }
+        if {[llength $args]} {
+            return [my ApplicationWidgets $id [winfo children [my frame $id]]]
+        }
+        set result {}
+        set pages [expr {$Book eq {} ? [list $W] : [my tabs]}]
+        foreach page $pages {
+            set root [dict get $Roots $page]
+            if {$root eq {}} {
+                continue
+            }
+            foreach leaf [my leaves $root] {
+                lappend result {*}[winfo children [my frame $leaf]]
+            }
+        }
+        dict for {token data} $Floating {
+            lappend result {*}[my ApplicationWidgets $token [winfo children [dict get $data frame]]]
+        }
+        foreach frame [my hidden] {
+            lappend result {*}[winfo children $frame]
+        }
+        return $result
     }
     method hasfocus {args} {
         # Tests whether the pane contains the current keyboard focus.
@@ -7732,6 +7777,22 @@ oo::configurable create ::splitlayout::splitlayout {
             return $press
         }
     }
+    method ApplicationWidgets {id widgets} {
+        # Filters the manager's floating header and its space reservation from a widget list.
+        #  id - Pane identifier.
+        #  widgets - Candidate widget paths inside the pane.
+        # Returns: The remaining paths in their original order.
+        if {![dict exists $Floating $id grip]} {
+            return $widgets
+        }
+        set decorations [list [dict get $Floating $id grip] [dict getdef $Floating $id reserve {}]]
+        return [lmap widget $widgets {
+            if {$widget in $decorations} {
+                continue
+            }
+            set widget
+        }]
+    }
     method EmptyPaneClick {frame target phase button x y} {
         # Track only direct gestures on unpopulated content; floating children share the frame's toplevel bindtag.
         if {$target ne $frame} {
@@ -7751,22 +7812,20 @@ oo::configurable create ::splitlayout::splitlayout {
             default {set PanePress {}}
         }
         set id [my node $frame]
-        set decorations {}
         if {$id eq {}} {
             dict for {token data} $Floating {
                 if {[dict get $data frame] eq $frame} {
                     set id $token
-                    set decorations [list [dict getdef $data grip {}] [dict getdef $data reserve {}]]
                     break
                 }
             }
-            if {$id eq {}} {return}
-        }
-        foreach widget [concat [winfo children $frame] [pack slaves $frame] [grid slaves $frame]\
-                                [place slaves $frame]] {
-            if {$widget ni $decorations} {
+            if {$id eq {}} {
                 return
             }
+        }
+        set widgets [concat [winfo children $frame] [pack slaves $frame] [grid slaves $frame] [place slaves $frame]]
+        if {[llength [my ApplicationWidgets $id $widgets]]} {
+            return
         }
         if {$phase eq {press}} {
             set PanePress [list $id empty $frame $x $y]

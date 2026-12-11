@@ -23,6 +23,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ container\fP \fIvalue\fP
 .br
+\fBSPLITLAYOUTOBJ contents\fP \fI?id?\fP
+.br
 \fBSPLITLAYOUTOBJ deletetab\fP \fItab\fP
 .br
 \fBSPLITLAYOUTOBJ dock\fP \fIfloating ?-left target|-right target|-top target|-bottom target|-before target|-after target|-tab page?\fP
@@ -194,6 +196,17 @@ set widgetTree [\&.layout widgets]
 .fi
 .RE
 .PP
+Use \fIcontents\fP to list the direct application children of a pane or the entire
+layout\&. The result excludes content frames and splitlayout decorations\&. A nested manager appears as one
+widget\&. Query it separately to inspect its panes\&.
+.PP
+.RS 4n
+.nf
+set paneWidgets [\&.layout contents $leaf]
+set allWidgets [\&.layout contents]
+.fi
+.RE
+.PP
 For a non-root node identifier, \fIcontainer\fP returns its parent panedwindow\&. Its actual
 Tk parent remains \&.layout\&. With handles enabled, passing the content frame pathname instead returns its pane
 wrapper\&. winfo manager reports the manager name, not the pathname of that geometry container\&.
@@ -206,7 +219,7 @@ find the containing leaf:
 .nf
 set leaf [\&.layout node $contentFrame]
 # For any existing application widget inside a content frame:
-set applicationWidget [lindex [winfo children $contentFrame] 0]
+set applicationWidget [lindex [\&.layout contents $leaf] 0]
 if {$applicationWidget ne {}} {
     set leaf [\&.layout locate $applicationWidget]
 }
@@ -2250,6 +2263,9 @@ Queries or atomically updates restrictions for a node, floating token, or hidden
 container
 Returns the geometry container for a managed node\&. The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
 .TP
+contents
+Lists immediate application widgets in one pane or across the layout\&.
+.TP
 deletetab
 Destroys the page and the docked, hidden and floating content belonging to it\&.
 .TP
@@ -2735,6 +2751,34 @@ enclosing split wrapper when showstructure is enabled\&.
 .PP
 Returns the geometry container for a managed node\&.
 The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
+.PP
+.RS -4n
+\fBcontents\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Lists immediate application widgets in one pane or across the layout\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ contents\fP \fI?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Docked leaf ID, floating token, or hidden frame\&. Omit to include all panes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Each pane contributes its direct Tk children in stacking order, including unmapped widgets\&.
+A widget placed with -in from another parent belongs to its actual Tk parent\&.
+Content frames and floating header decorations are excluded\&. An empty pane contributes no widgets\&.
+A split or unknown identifier raises an error\&.
+.PP
+\fBReturn value\fR
+.PP
+A flat list of widget paths in tab and pane order, followed by floating and hidden content\&.
 .PP
 .RS -4n
 \fBdeletetab\fR (::splitlayout::splitlayout)
