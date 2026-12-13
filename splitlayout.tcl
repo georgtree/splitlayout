@@ -819,6 +819,23 @@ namespace eval ::splitlayout {
         interactive editing is disabled (see [tabtitle][splitlayout.tabtitle]). An empty string clears the label.
         Changing the title preserves the page pathname and its content.
 
+        Set `-tabrenamevalcommand` to a command prefix to check a proposed label. For example, to require
+        distinct tab labels on rename, skip the page being edited when comparing labels.
+
+        ```tcl
+        proc uniqueTabTitle {layout page oldTitle newTitle} {
+            foreach other [$layout tabs] {
+                if {$other ne $page && [$layout tabtitle $other] eq $newTitle} {
+                    return 0
+                }
+            }
+            return 1
+        }
+        $workspace configure -tabrenamevalcommand uniqueTabTitle
+        ```
+
+        Both title validators run before a change. See [Validating titles].
+
         ### Deleting a tab
         `deletetab $page` destroys its docked tree and every hidden or individually floating pane whose remembered home
         is that page (see [deletetab][splitlayout.deletetab]). A pane already moved or redocked into another page
@@ -1597,6 +1614,28 @@ namespace eval ::splitlayout {
         `inherit`. A setter returns the full header settings dictionary.  Centering reserves equal space at both ends
         for either button alignment, keeping the title clear of buttons.
 
+        ### Renaming a pane
+        Set `-panerename true` to double-click the free area of a docked or floating header and edit its title,
+        even when the heading is empty. Buttons keep their own actions. Use `editpane $id` to open the editor
+        on a visible header (see [editpane][splitlayout.editpane]). Return, focus loss or a click elsewhere
+        commits the edit. Escape or setting `-panerename false` discards it. Interactive pane editing defaults
+        to off. The [header][splitlayout.header] command remains available in either mode.
+
+        ### Validating titles
+        Both options accept a Tcl command prefix, empty by default. The manager appends four arguments and
+        calls the prefix at global scope before committing an inline edit or a title setter.
+
+        * `-tabrenamevalcommand` receives `layout page oldTitle newTitle` for [tabtitle][splitlayout.tabtitle].
+        * `-panerenamevalcommand` receives `layout id oldTitle newTitle` for [header][splitlayout.header].
+          The ID is a docked leaf, floating token or hidden frame. Use [frame][splitlayout.frame] to get the
+          associated content frame.
+
+        Return true to accept or false to discard the edit. A rejected setter returns the previous title or
+        header dictionary and leaves all options unchanged. The editor closes in either case. Errors and
+        non-boolean results raise errors. Validators should inspect the layout without modifying it.
+        Initial titles, snapshot restoration and unchanged titles skip validation. Accepted changes send
+        `<<SplitlayoutChanged>>` with operation `tabtitle` or `panetitle` (see [Bindings]).
+
         ### Title alignment and custom button images
         The `-titlealign` header key accepts `left`, `center` (default), or `right`, independently of
         `-buttonside`. Left and right titles use the respective edge of the free header area, with padding. Centered
@@ -1801,6 +1840,7 @@ namespace eval ::splitlayout {
         | [Delete a tab][splitlayout.deletetab] or click its close button                                   | Changed     | deletetab            | page, index, title                       | Removes all owned frames on the page, including hidden and floating content.                                                                   |
         | [Reorder tabs][splitlayout.movetab] by command or drag                                            | Changed     | movetab              | page, oldindex, index                    | None.                                                                                                                                          |
         | [Set a tab title][splitlayout.tabtitle] or commit an inline edit                                  | Changed     | tabtitle             | page, oldtitle, title                    | None.                                                                                                                                          |
+        | [Set a pane title][splitlayout.header] or commit an inline edit                                   | Changed     | panetitle            | node, frame, oldtitle, title             | None.                                                                                                                                          |
         | [Populate an empty page][splitlayout.addleaf]                                                     | Changed     | addleaf              | page                                     | Adds the root pane.                                                                                                                            |
         | [Split a leaf][splitlayout.split]                                                                 | Changed     | split                | page, node, children                     | Adds one pane.                                                                                                                                 |
         | [Insert beside a node][splitlayout.insert]                                                        | Changed     | insert               | page, target, side                       | Adds one pane.                                                                                                                                 |
@@ -1967,6 +2007,9 @@ namespace eval ::splitlayout {
         | `-tabaddbutton`                                                          | `true`          | Creation, configure | Show the add button on the tab strip or in a rootless layout.                                         |
         | `-tabaddcommand`                                                         | Empty prefix    | Creation, configure | Replace the built-in action when the add button is invoked.                                           |
         | `-tabrename`                                                             | `true`          | Creation, configure | Enable interactive tab title editing.                                                                 |
+        | `-tabrenamevalcommand`                                                   | `{}`            | Creation, configure | Validate a proposed tab title before committing it.                                                   |
+        | `-panerename`                                                            | `false`         | Creation, configure | Enable interactive pane title editing.                                                                |
+        | `-panerenamevalcommand`                                                  | `{}`            | Creation, configure | Validate a proposed pane title before committing it.                                                  |
         | `-tabclosebutton`                                                        | `hover`         | Creation, configure | Tab close cross visibility: hover, always or none.                                                    |
         | `-buttonimages`                                                          | Empty values    | Creation, configure | Custom Tk images for pane header and notebook tab buttons.                                            |
         | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width.                                  |
@@ -2087,6 +2130,9 @@ namespace eval ::splitlayout {
         | `-taboverflow`           |                    | `splitlayoutTabOverflow`           | `SplitlayoutTabOverflow`           | `compress`            |
         | `-tabposition`           |                    | `splitlayoutTabPosition`           | `SplitlayoutTabPosition`           | `top`                 |
         | `-tabrename`             |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`                |
+        | `-tabrenamevalcommand`   |                    | `splitlayoutTabRenameValCommand`   | `SplitlayoutTabRenameValCommand`   | `{}`                  |
+        | `-panerename`            |                    | `splitlayoutPaneRename`            | `SplitlayoutPaneRename`            | `false`               |
+        | `-panerenamevalcommand`  |                    | `splitlayoutPaneRenameValCommand`  | `SplitlayoutPaneRenameValCommand`  | `{}`                  |
         | `-tabrotate`             |                    | `splitlayoutTabRotate`             | `SplitlayoutTabRotate`             | `false`               |
         | `-tooltips`              |                    | `splitlayoutTooltips`              | `SplitlayoutTooltips`              | `true`                |
         | `-width`                 |                    | `splitlayoutWidth`                 | `SplitlayoutWidth`                 | `800`                 |
@@ -2146,6 +2192,9 @@ namespace eval ::splitlayout {
         addpanechoicescommand {splitlayoutAddPaneChoicesCommand {}}
         headeractioncommand {splitlayoutHeaderActionCommand {}}
         tabaddcommand {splitlayoutTabAddCommand {}}
+        tabrenamevalcommand {splitlayoutTabRenameValCommand {}}
+        panerename {splitlayoutPaneRename false}
+        panerenamevalcommand {splitlayoutPaneRenameValCommand {}}
         tabrename {splitlayoutTabRename true}
         tabclosebutton {splitlayoutTabCloseButton hover}
         tooltips {splitlayoutTooltips true}
@@ -2244,6 +2293,9 @@ proc ::splitlayout::CreationArguments {} {
         {-headeractioncommand= -help {Command prefix receiving the layout and header action dictionary; return a\
                                               boolean to allow the action}}
         {-tabaddcommand= -help {Command prefix to invoke with the layout when adding a tab}}
+        {-tabrenamevalcommand= -help {Validate a proposed tab title before committing it.}}
+        {-panerename= -type boolean -help {Enable interactive pane title editing.}}
+        {-panerenamevalcommand= -help {Validate a proposed pane title before committing it.}}
         {-tabrename= -type boolean -help {Enable interactive tab renaming}}
         {-tabclosebutton= -enum {hover always none} -help {Visibility of notebook tab close buttons}}
         {-buttonimages= -default {} -help {Application-owned images for add, dock, undock, delete, lock, unlock,\
@@ -2264,6 +2316,7 @@ proc ::splitlayout::CreationHelp {args} {
 }
 
 oo::configurable create ::splitlayout::splitlayout {
+    variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
@@ -2336,6 +2389,15 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -tabaddcommand {
                     Override the built-in add action with a command prefix receiving the layout pathname.
+                }
+                -tabrenamevalcommand {
+                    Validate a proposed tab title before committing it. See [Validating titles].
+                }
+                -panerename {
+                    Enable interactive pane title editing. See [Validating titles].
+                }
+                -panerenamevalcommand {
+                    Validate a proposed pane title before committing it. See [Validating titles].
                 }
                 -tabrename {
                     Enable interactive tab title editing; default `true`.
@@ -2562,6 +2624,29 @@ oo::configurable create ::splitlayout::splitlayout {
         llength $value
         set TabAddCommand $value
     }
+    property tabrenamevalcommand -get {
+        return $TabRenameValCommand
+    } -set {
+        llength $value
+        set TabRenameValCommand $value
+    }
+    property panerenamevalcommand -get {
+        return $PaneRenameValCommand
+    } -set {
+        llength $value
+        set PaneRenameValCommand $value
+    }
+    property panerename -get {
+        return $PaneRename
+    } -set {
+        if {![string is boolean -strict $value]} {
+            return -code error "expected boolean value but got '$value'"
+        }
+        set PaneRename [expr {!!$value}]
+        if {!$PaneRename && ($EditFrame ne {})} {
+            my FinishTitleEdit 0
+        }
+    }
     property tabrename -get {
         return $TabRename
     } -set {
@@ -2759,6 +2844,9 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -addpanechoicescommand prefix - Supply application pane types for each permitted **Add menu** placement.
         #  -headeractioncommand prefix - Pre-action callback for pane header buttons.
         #  -tabaddcommand prefix - Override the built-in tab creation action.
+        #  -tabrenamevalcommand prefix - Validate a proposed tab title before committing it.
+        #  -panerename boolean - Enable interactive pane title editing.
+        #  -panerenamevalcommand prefix - Validate a proposed pane title before committing it.
         #  -tabrename boolean - Enable interactive editing of tab titles; default `true`.
         #  -tabclosebutton mode - Show the notebook tab close cross on `hover`, `always`, or never (`none`).
         #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
@@ -2781,11 +2869,12 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
         # ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode?
+        # ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix?
         # ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?
         foreach var {PanePress HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
                              HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected\
                              TabAddIdle TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag\
-                             Dock Borders Panels Pending Nodes} {
+                             Dock Borders Panels Pending Nodes EditEntry EditFrame} {
             set $var {}
         }
         set TabOffset 0
@@ -2866,7 +2955,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {[info exists TabAddIdle] && $TabAddIdle ne {}} {
             after cancel $TabAddIdle
         }
-        my FinishTabEdit 0
+        my FinishTitleEdit 0
         if {[info exists HeaderRefresh] && ($HeaderRefresh ne {})} {
             after cancel $HeaderRefresh
         }
@@ -3005,6 +3094,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # Queries or sets a notebook tab label.
         #  tab - Page returned by addtab.
         #  text - New label, including empty. Omit to read the current label.
+        # The -tabrenamevalcommand prefix can veto a change. See [Validating titles].
         # Returns: The current tab label.
         # Synopsis: tab ?text?
         # Enable help for the command itself. In the setter, -help is a literal tab label.
@@ -3039,7 +3129,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$EditTab eq $tab} {
             return $entry
         }
-        my FinishTabEdit 1
+        my FinishTitleEdit 1
         my CancelDrag
         if {[my UsesTabViewport]} {
             set RevealTab $tab
@@ -3052,7 +3142,6 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         lassign $bounds x y width height
         set EditTab $tab
-        set EditOwner [winfo toplevel $Book]
         ttk::entry $entry
         $entry insert 0 [$Book tab $tab -text]
         $entry selection range 0 end
@@ -3065,26 +3154,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set y [expr {max($TabOffset,min($y,$TabOffset+[winfo height $W.tabViewport]-$height))}]
         }
         place $entry -x $x -y $y -width $width -height $height
-        raise $entry
-        update idletasks
-        bind $entry <Return> [namespace code {
-            my FinishTabEdit 1
-            break
-        }]
-        bind $entry <Escape> [namespace code {
-            my FinishTabEdit 0
-            break
-        }]
-        bind $entry <FocusOut> [namespace code {
-            # A queued FocusOut may arrive after the editor has regained focus.
-            if {[focus -displayof $Book] ne "$Book.tabEditor"} {
-                my FinishTabEdit 1
-            }
-        }]
-        # A click on a frame need not change keyboard focus.
-        bind $EditOwner <ButtonPress-1> +[namespace code {my TabEditClick %W}]
-        focus $entry
-        return $entry
+        return [my ActivateTitleEditor $entry]
     }
     method deletetab {args} {
         # Destroys the page and the docked, hidden and floating content belonging to it.
@@ -3877,11 +3947,42 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return [list [expr {$w+$inset}] [expr {$h+$inset}]]
     }
+    method editpane {args} {
+        # Opens the inline title editor on a visible docked or floating header.
+        #  id - Docked leaf or floating token.
+        # Returns: The entry widget pathname.
+        # Synopsis: id
+        argparse -pfirst -help {Edit a visible pane title in place} {
+            {id -help {Docked leaf or floating token}}
+        }
+        if {!$PaneRename} {
+            return -code error {interactive pane renaming is disabled}
+        }
+        set frame [my frame $id]
+        set grip [my HeaderGrip $id]
+        if {($grip eq {}) || ![winfo viewable $grip]} {
+            return -code error "pane '$id' has no visible header"
+        }
+        if {$EditFrame eq $frame} {
+            return $EditEntry
+        }
+        my FinishTitleEdit 1
+        my CancelDrag
+        set entry $grip.titleEditor
+        ttk::entry $entry
+        set EditFrame $frame
+        $entry insert 0 [dict get [my HeaderSettings $frame] -title]
+        $entry selection range 0 end
+        $entry icursor end
+        my DrawGrip $grip
+        return [my ActivateTitleEditor $entry]
+    }
     method header {args} {
         # Query or update header settings for a docked leaf, floating token or hidden frame.
         #  id - Content identifier.
         #  option - Single effective option to query.
         # Use inherit to reset one override. Titles are always literal; an empty title clears the heading.
+        # The -panerenamevalcommand prefix may reject the entire update. See [Validating titles].
         # Returns: The effective settings dictionary, or one option value.
         # Synopsis: id ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align?
         # ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?
@@ -4922,6 +5023,26 @@ oo::configurable create ::splitlayout::splitlayout {
             event generate $W <<SplitlayoutTabSelected>> -data [dict create oldpage $old page $page]
         }
     }
+    method ValidateTitle {kind id old title} {
+        # Checks a proposed tab or pane title before changing the model.
+        #  kind - tab or pane.
+        #  id - Page pathname or content identifier.
+        #  old - Committed title.
+        #  title - Proposed title.
+        if {$kind eq {tab}} {
+            set prefix $TabRenameValCommand
+        } else {
+            set prefix $PaneRenameValCommand
+        }
+        if {![llength $prefix]} {
+            return 1
+        }
+        set result [uplevel #0 [list {*}$prefix $W $id $old $title]]
+        if {![string is boolean -strict $result]} {
+            return -code error "-${kind}renamevalcommand must return a boolean"
+        }
+        return $result
+    }
     method SetTabTitle {page title} {
         # Commits a new title from the command or inline editor.
         #  page - Notebook page.
@@ -4930,6 +5051,9 @@ oo::configurable create ::splitlayout::splitlayout {
         # Returns: The resulting title.
         set old [$Book tab $page -text]
         if {$old ne $title} {
+            if {![my ValidateTitle tab $page $old $title]} {
+                return $old
+            }
             $Book tab $page -text $title
             my ScheduleTabAdd
             my Changed tabtitle {} {} page $page oldtitle $old title $title
@@ -5437,38 +5561,82 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         tailcall my TabOrderPress $rootX $rootY
     }
-    method TabEditClick {widget} {
-        # Commits the inline tab editor when a press lands outside it.
+    method ActivateTitleEditor {entry} {
+        # Installs shared keyboard, focus and outside-click handling.
+        #  entry - Positioned tab or pane title editor.
+        set EditEntry $entry
+        set EditOwner [winfo toplevel $entry]
+        raise $entry
+        update idletasks
+        bind $entry <Return> [namespace code {
+            my FinishTitleEdit 1
+            break
+        }]
+        bind $entry <Escape> [namespace code {
+            my FinishTitleEdit 0
+            break
+        }]
+        bind $entry <FocusOut> [namespace code {
+            # A queued FocusOut may arrive after the editor has regained focus.
+            if {[focus -displayof %W] ne $EditEntry} {
+                my FinishTitleEdit 1
+            }
+        }]
+        # A click on a frame need not change keyboard focus.
+        bind $EditOwner <ButtonPress-1> +[namespace code {my TitleEditClick %W}]
+        focus $entry
+        return $entry
+    }
+    method TitleEditClick {widget} {
+        # Commits an edit when a press lands outside the entry.
         #  widget - Widget receiving the click.
-        if {$widget ne "$Book.tabEditor"} {
-            my FinishTabEdit 1
+        if {$widget ne $EditEntry} {
+            my FinishTitleEdit 1
         }
     }
     method FinishTabEdit {commit} {
+        # Handles notebook changes without closing an unrelated pane editor.
+        #  commit - True to apply the entered title.
+        if {$EditTab ne {}} {
+            my FinishTitleEdit $commit
+        }
+    }
+    method FinishTitleEdit {commit} {
         # Closes the inline editor and releases its temporary click binding.
         #  commit - True to apply the entered title.
-        if {![info exists EditTab] || ($EditTab eq {})} {
+        if {![info exists EditEntry] || ($EditEntry eq {})} {
             return
         }
         set tab $EditTab
+        set frame $EditFrame
+        set entry $EditEntry
+        set EditEntry {}
         set EditTab {}
-        set entry $Book.tabEditor
-        set script [namespace code {my TabEditClick %W}]
+        set EditFrame {}
+        set script [namespace code {my TitleEditClick %W}]
         if {[winfo exists $EditOwner]} {
             set lines [split [bind $EditOwner <ButtonPress-1>] \n]
             bind $EditOwner <ButtonPress-1> [join [lsearch -all -inline -not -exact $lines $script] \n]
         }
         unset EditOwner
-        if {[winfo exists $entry]} {
-            if {$commit && [dict exists $Roots $tab]} {
-                set title [$entry get]
-            }
-            if {[focus -displayof $entry] eq $entry} {
-                focus $Book
-            }
-            destroy $entry
-            if {[info exists title]} {
-                my SetTabTitle $tab $title
+        if {![winfo exists $entry]} {
+            return
+        }
+        set parent [winfo parent $entry]
+        set title [$entry get]
+        if {[focus -displayof $entry] eq $entry} {
+            focus $parent
+        }
+        destroy $entry
+        if {!$commit} {
+            return
+        }
+        if {$tab ne {} && [dict exists $Roots $tab]} {
+            my SetTabTitle $tab $title
+        } elseif {$frame ne {} && [dict exists $Headers $parent]} {
+            set id [dict get $Headers $parent]
+            if {[my frame $id] eq $frame} {
+                my ContentAppearance header [dict create id $id title $title]
             }
         }
     }
@@ -7880,6 +8048,16 @@ oo::configurable create ::splitlayout::splitlayout {
                 dict set overrides -$key [my AppearanceValue ${group}opts -$key $value]
             }
         }
+        if {($group eq {header}) && [dict exists $updates title]} {
+            set old [dict get $effective -title]
+            set title [dict get $updates title]
+            if {($old ne $title) && ![my ValidateTitle pane $id $old $title]} {
+                return $effective
+            }
+            if {$EditFrame eq $frame} {
+                my FinishTitleEdit 0
+            }
+        }
         if {[dict size $overrides]} {
             dict set options $frame $overrides
         } else {
@@ -7890,7 +8068,11 @@ oo::configurable create ::splitlayout::splitlayout {
                 my CancelDrag
             }
             my RefreshHeaders [list [my HeaderGrip $id]]
-            return [my HeaderSettings $frame]
+            set result [my HeaderSettings $frame]
+            if {[info exists title] && ($old ne $title)} {
+                my Changed panetitle {} {} node $id frame $frame oldtitle $old title $title
+            }
+            return $result
         }
         if {[dict exists $Floating $id]} {
             my CancelDrag
@@ -8020,6 +8202,7 @@ oo::configurable create ::splitlayout::splitlayout {
         bind $grip <Configure> [namespace code [list my DrawGrip $grip]]
         bind $grip <<ThemeChanged>> [namespace code [list my RefreshHeaders [list $grip]]]
         bind $grip <ButtonPress-1> [namespace code [list my DockPress $id %X %Y]]
+        bind $grip <Double-ButtonPress-1> [namespace code [list my HeaderDoublePress $id %X %Y]]
         bind $grip <B1-Motion> [namespace code {my DockMotion %X %Y}]
         bind $grip <ButtonRelease-1> [namespace code {my DockRelease %X %Y}]
         bind $grip <Escape> [namespace code {my DockEscape}]
@@ -8626,6 +8809,9 @@ oo::configurable create ::splitlayout::splitlayout {
         #  grip - Destroyed header pathname.
         #
         # Returns: Nothing.
+        if {$EditEntry eq "$grip.titleEditor"} {
+            my FinishTitleEdit 0
+        }
         my CancelDock
         my ClearHeaderTips $grip
         dict unset DirtyHeaders $grip
@@ -8768,6 +8954,10 @@ oo::configurable create ::splitlayout::splitlayout {
         set id [dict get $Headers $grip]
         set action [expr {[dict exists $Floating $id] ? {dock} : {undock}}]
         set frame [my frame $id]
+        if {($EditEntry eq "$grip.titleEditor") && ($EditFrame ne $frame)} {
+            # A swap can reuse the same header for different content.
+            my FinishTitleEdit 0
+        }
         set leaf [my LeafSettings $frame]
         set settings [my HeaderSettings $frame]
         set buttons {}
@@ -8833,12 +9023,16 @@ oo::configurable create ::splitlayout::splitlayout {
             return
         }
         set title [dict get $settings -title]
+        set left [expr {$edge+4+([dict get $settings -buttonside] eq {left} ? $buttonsWidth : 0)}]
+        set right [expr {[winfo width $grip]-$edge-4-([dict get $settings -buttonside] eq {right} ? $buttonsWidth : 0)}]
+        if {[winfo exists $grip.titleEditor]} {
+            place $grip.titleEditor -bordermode ignore -x $left -y $top -height $side\
+                    -width [expr {max(1,$right-$left)}]
+        }
         if {$title eq {}} {
             return
         }
         set text [string map [list \n { } \r { } \t { }] $title]
-        set left [expr {$edge+4+([dict get $settings -buttonside] eq {left} ? $buttonsWidth : 0)}]
-        set right [expr {[winfo width $grip]-$edge-4-([dict get $settings -buttonside] eq {right} ? $buttonsWidth : 0)}]
         switch [dict get $settings -titlealign] {
             left {
                 set x $left
@@ -9077,6 +9271,17 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($Dock ne {}) && ([dict get $Dock receiver] eq $grip) && ([focus -displayof $grip] ne $grip)} {
             my CancelDock
         }
+    }
+    method HeaderDoublePress {id x y} {
+        # Edits the heading or preserves ordinary drag handling when editing is disabled.
+        #  id - Docked leaf or floating token.
+        #  x - Pointer screen x coordinate.
+        #  y - Pointer screen y coordinate.
+        if {!$PaneRename || ([grab current $W] ne {})} {
+            tailcall my DockPress $id $x $y
+        }
+        my editpane $id
+        return -code break
     }
     method DockPress {id x y} {
         # Arms a leaf drag and captures pointer events with a local grab.

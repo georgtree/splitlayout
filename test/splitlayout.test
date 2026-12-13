@@ -199,8 +199,8 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
--lockbuttonmode -opaqueresize -padding -protectlastpane -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
--tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
+-lockbuttonmode -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
+-tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrenamevalcommand -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
     set m [::sltest::setup]
@@ -8138,6 +8138,139 @@ test splitlayout-tabbuttons-62.2 {square tab controls fit every edge and respect
     ::sltest::cleanup
     image delete $wide $tall
 } -result {1 1 1 1 1 1 1 1 1}
+
+proc ::sltest::validateTitle {kind layout id old new} {
+    lappend ::sltest::renames [list $kind $layout $id $old $new]
+    return [expr {$new ne "reserved"}]
+}
+
+test splitlayout-rename-63.1 {tab validation precedes both setters and inline commits} -setup {
+    set ::sltest::renames {}
+    set m [::sltest::setup -tabrenamevalcommand {::sltest::validateTitle tab}]
+    set page [$m addtab Alpha]
+    ::sltest::settle $m
+    ::sltest::observe $m
+} -body {
+    $m tabtitle $page Alpha
+    set e [$m edittab $page]
+    $e delete 0 end
+    $e insert 0 reserved
+    ::sltest::await {[focus] eq $e} {tab editor focus}
+    event generate $e <Return>
+    set result [list [$m tabtitle $page] [winfo exists $e] [::sltest::operations]]
+    $m configure -tabrename false
+    lappend result [$m tabtitle $page reserved] [$m tabtitle $page {B [2]}] [::sltest::operations]
+    set reject [list tab $m $page Alpha reserved]
+    lappend result [expr {$::sltest::renames eq [list $reject $reject [list tab $m $page Alpha {B [2]}]]}]
+} -cleanup {::sltest::cleanup} -result {Alpha 0 {} Alpha {B [2]} tabtitle 1}
+
+test splitlayout-rename-63.2 {header updates are atomic and only actual renames notify} -setup {
+    set ::sltest::renames {}
+    set m [::sltest::setup -draghandles true -panerenamevalcommand {::sltest::validateTitle pane}]
+    set id [$m root]
+    set original [$m header $id]
+    ::sltest::observe $m
+} -body {
+    set result [list [$m configure -panerename] [catch {$m editpane $id}]]
+    $m header $id -title reserved -buttons {}
+    lappend result [expr {[$m header $id] eq $original}] [::sltest::operations]
+    $m header $id -title {A B}
+    $m header $id -title {A B}
+    set event [lindex $::sltest::changes 0]
+    lappend result [::sltest::operations] [dict get $event oldtitle] [dict get $event title] \
+            [expr {[dict get $event node] eq $id && [dict get $event frame] eq [$m frame $id]}] \
+            [expr {$::sltest::renames eq [list [list pane $m $id {} reserved] [list pane $m $id {} {A B}]]}]
+} -cleanup {::sltest::cleanup} -result {0 1 1 {} panetitle {} {A B} 1 1}
+
+test splitlayout-rename-63.3 {double-click an empty header, commit, cancel and disable} -setup {
+    set m [::sltest::setup -draghandles true -panerename true]
+    set id [$m root]
+    $m header $id -buttonside left -position bottom
+    set grip [::sltest::grip $m $id]
+    ::sltest::settle $grip
+} -body {
+    set x [expr {[winfo width $grip]/2}]
+    foreach time {1000 1100} {
+        event generate $grip <ButtonPress-1> -x $x -y 6 -time $time
+        event generate $grip <ButtonRelease-1> -x $x -y 6 -time [expr {$time+30}]
+    }
+    set e $grip.titleEditor
+    ::sltest::await {[focus] eq $e} {pane editor focus}
+    set result [list [grab current $m] [winfo ismapped $e] [expr {[$m editpane $id] eq $e}]]
+    $e insert end {New heading}
+    event generate $e <Return>
+    lappend result [$m header $id -title]
+    set e [$m editpane $id]
+    $e insert end { discarded}
+    ::sltest::await {[focus] eq $e} {pane editor focus}
+    event generate $e <Escape>
+    lappend result [winfo exists $e] [$m header $id -title]
+    set e [$m editpane $id]
+    $e insert end { discarded}
+    $m configure -panerename false
+    lappend result [winfo exists $e] [$m header $id -title] [bind .sltest <ButtonPress-1>]
+} -cleanup {::sltest::cleanup} -result {{} 1 1 {New heading} 0 {New heading} 0 {New heading} {}}
+
+test splitlayout-rename-63.4 {floating and hidden titles use current IDs and preserve window title} -setup {
+    set m [::sltest::setup -draghandles true -panerename true]
+    set frame [$m frame [$m root]]
+    set token [$m undock [$m root] -title Native]
+    ::sltest::settle [::sltest::floatgrip $m $token]
+    set ::sltest::renames {}
+    $m configure -panerenamevalcommand {::sltest::validateTitle pane}
+} -body {
+    set e [$m editpane $token]
+    $e insert end reserved
+    event generate $frame <ButtonPress-1>
+    set result [list [winfo exists $e] [$m header $token -title]]
+    $m header $token -title Chart
+    lappend result [dict get [$m floating $token] title]
+    $m hide $token
+    $m header $frame -title Hidden
+    lappend result [catch {$m editpane $frame}] [$m header $frame -title] \
+            [expr {$::sltest::renames eq [list [list pane $m $token {} reserved] \
+                    [list pane $m $token {} Chart] [list pane $m $frame Chart Hidden]]}]
+} -cleanup {::sltest::cleanup} -result {0 {} Native 1 Hidden 1}
+
+test splitlayout-rename-63.5 {invalid results and errors leave titles intact} -setup {
+    set m [::sltest::setup -panerenamevalcommand {apply {{args} {return invalid}}} \
+                   -tabrenamevalcommand {apply {{args} {error rejected}}}]
+    set page [$m addtab Alpha]
+    set id [$m root]
+} -body {
+    list [catch {$m header $id -title Heading} msg] $msg [$m header $id -title] \
+            [catch {$m tabtitle $page Beta} msg] $msg [$m tabtitle $page]
+} -cleanup {::sltest::cleanup} -result {1 {-panerenamevalcommand must return a boolean} {} 1 rejected Alpha}
+
+test splitlayout-rename-63.6 {swapping content discards an editor attached to the previous frame} -setup {
+    set m [::sltest::setup -draghandles true -panerename true]
+    lassign [$m split [$m root]] a b
+    $m header $a -title Alpha
+    $m header $b -title Beta
+    ::sltest::settle [::sltest::grip $m $a]
+} -body {
+    set e [$m editpane $a]
+    $e insert end { discarded}
+    $m swap $a $b
+    list [winfo exists $e] [$m header $a -title] [$m header $b -title] [bind .sltest <ButtonPress-1>]
+} -cleanup {::sltest::cleanup} -result {0 Beta Alpha {}}
+
+test splitlayout-rename-63.7 {focus loss commits once and disabling handles removes a pending editor} -setup {
+    set m [::sltest::setup -draghandles true -panerename true]
+    set id [$m root]
+    ::sltest::settle [::sltest::grip $m $id]
+    ::sltest::observe $m
+} -body {
+    set e [$m editpane $id]
+    ::sltest::await {[focus] eq $e} {pane editor focus}
+    $e insert 0 Plot
+    focus $m
+    ::sltest::await {![winfo exists $e]} {editor dismissal}
+    set e [$m editpane $id]
+    $e insert end { discarded}
+    $m configure -draghandles false
+    list [winfo exists $e] [$m header $id -title] [::sltest::operations] [bind .sltest <ButtonPress-1>]
+} -cleanup {::sltest::cleanup} -result {0 Plot panetitle {}}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

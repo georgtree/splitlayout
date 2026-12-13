@@ -5,9 +5,9 @@
 .SH NAME
 splitlayout - Commands in namespace splitlayout
 .SH SYNOPSIS
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 \fBSPLITLAYOUTOBJ destroy\fP
 .br
@@ -28,6 +28,8 @@ splitlayout - Commands in namespace splitlayout
 \fBSPLITLAYOUTOBJ deletetab\fP \fItab\fP
 .br
 \fBSPLITLAYOUTOBJ dock\fP \fIfloating ?-left target|-right target|-top target|-bottom target|-before target|-after target|-tab page?\fP
+.br
+\fBSPLITLAYOUTOBJ editpane\fP \fIid\fP
 .br
 \fBSPLITLAYOUTOBJ edittab\fP \fItab\fP
 .br
@@ -717,6 +719,25 @@ cancels\&. Use edittab $page to open the same editor from application code (see
 edit\&. Use tabtitle $page to read the committed label or tabtitle $page $text to set it, even when
 interactive editing is disabled (see \fItabtitle\fP)\&. An empty string clears the label\&.
 Changing the title preserves the page pathname and its content\&.
+.PP
+Set -tabrenamevalcommand to a command prefix to check a proposed label\&. For example, to require
+distinct tab labels on rename, skip the page being edited when comparing labels\&.
+.PP
+.RS 4n
+.nf
+proc uniqueTabTitle {layout page oldTitle newTitle} {
+    foreach other [$layout tabs] {
+        if {$other ne $page && [$layout tabtitle $other] eq $newTitle} {
+            return 0
+        }
+    }
+    return 1
+}
+$workspace configure -tabrenamevalcommand uniqueTabTitle
+.fi
+.RE
+.PP
+Both title validators run before a change\&. See \fIValidating titles\fP\&.
 .SS "DELETING A TAB"
 .PP
 deletetab $page destroys its docked tree and every hidden or individually floating pane whose remembered home
@@ -1609,6 +1630,29 @@ undock -title (see \fIundock\fP)\&. Display uses one line, replacing line breaks
 and shortening long headings with an ellipsis\&. The getter returns the original text, including a literal
 inherit\&. A setter returns the full header settings dictionary\&.  Centering reserves equal space at both ends
 for either button alignment, keeping the title clear of buttons\&.
+.SS "RENAMING A PANE"
+.PP
+Set -panerename true to double-click the free area of a docked or floating header and edit its title,
+even when the heading is empty\&. Buttons keep their own actions\&. Use editpane $id to open the editor
+on a visible header (see \fIeditpane\fP)\&. Return, focus loss or a click elsewhere
+commits the edit\&. Escape or setting -panerename false discards it\&. Interactive pane editing defaults
+to off\&. The \fIheader\fP command remains available in either mode\&.
+.SS "VALIDATING TITLES"
+.PP
+Both options accept a Tcl command prefix, empty by default\&. The manager appends four arguments and
+calls the prefix at global scope before committing an inline edit or a title setter\&.
+.TP
+\(bu
+-tabrenamevalcommand receives layout page oldTitle newTitle for \fItabtitle\fP\&.
+.TP
+\(bu
+-panerenamevalcommand receives layout id oldTitle newTitle for \fIheader\fP\&. The ID is a docked leaf, floating token or hidden frame\&. Use \fIframe\fP to get the associated content frame\&.
+.PP
+Return true to accept or false to discard the edit\&. A rejected setter returns the previous title or
+header dictionary and leaves all options unchanged\&. The editor closes in either case\&. Errors and
+non-boolean results raise errors\&. Validators should inspect the layout without modifying it\&.
+Initial titles, snapshot restoration and unchanged titles skip validation\&. Accepted changes send
+<<SplitlayoutChanged>> with operation tabtitle or panetitle (see \fIBindings\fP)\&.
 .SS "TITLE ALIGNMENT AND CUSTOM BUTTON IMAGES"
 .PP
 The -titlealign header key accepts left, center (default), or right, independently of
@@ -1840,6 +1884,8 @@ root is moved, hidden or undocked are excluded\&. The initial root at constructi
 │ or drag                  │             │                    │                          │                             │
 │ Set a tab title or       │ Changed     │ tabtitle           │ page, oldtitle, title    │ None\&.                       │
 │ commit an inline edit    │             │                    │                          │                             │
+│ Set a pane title or      │ Changed     │ panetitle          │ node, frame, oldtitle,   │ None\&.                       │
+│ commit an inline edit    │             │                    │ title                    │                             │
 │ Populate an empty page   │ Changed     │ addleaf            │ page                     │ Adds the root pane\&.         │
 │ Split a leaf             │ Changed     │ split              │ page, node, children     │ Adds one pane\&.              │
 │ Insert beside a node     │ Changed     │ insert             │ page, target, side       │ Adds one pane\&.              │
@@ -2051,6 +2097,11 @@ ordinary new panes should handle restore separately if the caller populates the 
 │ -tabaddcommand           │ Empty prefix    │ Creation, configure │ Replace the built-in action when the add button   │
 │                          │                 │                     │ is invoked\&.                                       │
 │ -tabrename               │ true            │ Creation, configure │ Enable interactive tab title editing\&.             │
+│ -tabrenamevalcommand     │ {}              │ Creation, configure │ Validate a proposed tab title before committing   │
+│                          │                 │                     │ it\&.                                               │
+│ -panerename              │ false           │ Creation, configure │ Enable interactive pane title editing\&.            │
+│ -panerenamevalcommand    │ {}              │ Creation, configure │ Validate a proposed pane title before committing  │
+│                          │                 │                     │ it\&.                                               │
 │ -tabclosebutton          │ hover           │ Creation, configure │ Tab close cross visibility: hover, always or      │
 │                          │                 │                     │ none\&.                                             │
 │ -buttonimages            │ Empty values    │ Creation, configure │ Custom Tk images for pane header and notebook tab │
@@ -2226,6 +2277,11 @@ set docking [$styled configure -dockopts]
 │ -taboverflow           │                  │ splitlayoutTabOverflow   │ SplitlayoutTabOverflow  │ compress            │
 │ -tabposition           │                  │ splitlayoutTabPosition   │ SplitlayoutTabPosition  │ top                 │
 │ -tabrename             │                  │ splitlayoutTabRename     │ SplitlayoutTabRename    │ true                │
+│ -tabrenamevalcommand   │                  │ splitlayoutTabRenameValC │ SplitlayoutTabRenameVal │ {}                  │
+│                        │                  │ ommand                   │ Command                 │                     │
+│ -panerename            │                  │ splitlayoutPaneRename    │ SplitlayoutPaneRename   │ false               │
+│ -panerenamevalcommand  │                  │ splitlayoutPaneRenameVal │ SplitlayoutPaneRenameVa │ {}                  │
+│                        │                  │ Command                  │ lCommand                │                     │
 │ -tabrotate             │                  │ splitlayoutTabRotate     │ SplitlayoutTabRotate    │ false               │
 │ -tooltips              │                  │ splitlayoutTooltips      │ SplitlayoutTooltips     │ true                │
 │ -width                 │                  │ splitlayoutWidth         │ SplitlayoutWidth        │ 800                 │
@@ -2326,6 +2382,9 @@ Destroys the page and the docked, hidden and floating content belonging to it\&.
 .TP
 dock
 Returns owned floating content to a new leaf in the docked layout\&. The new docked leaf identifier\&.
+.TP
+editpane
+Opens the inline title editor on a visible docked or floating header\&.
 .TP
 edittab
 Opens the inline title editor on a visible notebook tab\&.
@@ -2487,6 +2546,12 @@ Readable, writable\&. Boolean enabling live sash resizing; default true\&. Value
 -padding
 Readable, writable\&. Internal hull padding, delegated to the ttk frame\&.
 .TP
+-panerename
+Readable, writable\&. Enable interactive pane title editing\&. See \fIValidating titles\fP\&.
+.TP
+-panerenamevalcommand
+Readable, writable\&. Validate a proposed pane title before committing it\&. See \fIValidating titles\fP\&.
+.TP
 -protectlastpane
 Readable, writable\&. Boolean protecting the last docked pane on each page; default false\&. Changing the value updates header actions immediately\&. See \fIProtecting the last docked pane\fP\&.
 .TP
@@ -2529,6 +2594,9 @@ Readable, writable\&. Notebook edge for tabs and controls\&. Accepts top (defaul
 -tabrename
 Readable, writable\&. Enable interactive tab title editing; default true\&.
 .TP
+-tabrenamevalcommand
+Readable, writable\&. Validate a proposed tab title before committing it\&. See \fIValidating titles\fP\&.
+.TP
 -tabrotate
 Readable, writable\&. Rotate left titles 90 degrees and right titles 270 degrees\&. Default false\&.
 .TP
@@ -2548,9 +2616,9 @@ Readable, writable\&. Requested hull width, delegated to the ttk frame; construc
 .PP
 Creates a split layout with one root leaf by default\&.
 .RS 4n
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 .RE
 .PP
@@ -2590,6 +2658,12 @@ Lock-button side policy all or outer; default all\&.
 -opaqueresize boolean
 Enable live sash resizing; default true\&.
 .TP
+-panerename boolean
+Enable interactive pane title editing\&.
+.TP
+-panerenamevalcommand prefix
+Validate a proposed pane title before committing it\&.
+.TP
 -protectlastpane boolean
 Keep the last docked pane on each populated page; default false\&.
 .TP
@@ -2625,6 +2699,9 @@ Position tabs at the top, bottom, left or right\&.
 .TP
 -tabrename boolean
 Enable interactive editing of tab titles; default true\&.
+.TP
+-tabrenamevalcommand prefix
+Validate a proposed tab title before committing it\&.
 .TP
 -tabrotate boolean
 Rotate tab titles on side strips\&. Default false\&.
@@ -2925,6 +3002,27 @@ Returns owned floating content to a new leaf in the docked layout\&.
 The new docked leaf identifier\&.
 .PP
 .RS -4n
+\fBeditpane\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Opens the inline title editor on a visible docked or floating header\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ editpane\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Docked leaf or floating token\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The entry widget pathname\&.
+.PP
+.RS -4n
 \fBedittab\fR (::splitlayout::splitlayout)
 .RE
 .PP
@@ -3047,6 +3145,7 @@ Single effective option to query\&.
 \fBDescription\fR
 .PP
 Use inherit to reset one override\&. Titles are always literal; an empty title clears the heading\&.
+The -panerenamevalcommand prefix may reject the entire update\&. See \fIValidating titles\fP\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -3802,6 +3901,10 @@ Page returned by addtab\&.
 text
 New label, including empty\&. Omit to read the current label\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+The -tabrenamevalcommand prefix can veto a change\&. See \fIValidating titles\fP\&.
 .PP
 \fBReturn value\fR
 .PP
