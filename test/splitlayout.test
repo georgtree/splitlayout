@@ -471,6 +471,73 @@ test splitlayout-query-6.4 {contents follows tab order and includes floating and
     lappend result [$m contents $token] [expr {[$m contents] eq [list $left $right $entry]}]
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 {} 1}
 
+test splitlayout-query-6.5 {plain layout lists nested leaves even without headers or application widgets} -setup {
+    set m [::sltest::setup -draghandles false]
+    lassign [$m split [$m root]] a b
+    lassign [$m split $a] c d
+    set expected [list $c $d $b]
+} -body {
+    list [expr {[$m panes] eq $expected}] [expr {[$m panes -tab [$m selecttab]] eq $expected}] \
+            [expr {[$m panes -state {docked docked}] eq $expected}] [$m panes -state {}] \
+            [$m panes -state {floating hidden}] [$m contents]
+} -cleanup {::sltest::cleanup} -result {1 1 1 {} {} {}}
+
+test splitlayout-query-6.6 {state filters preserve tab and registration order across duplicate tab titles} -setup {
+    set m [::sltest::setup]
+    set first [$m addtab Plot]
+    set empty [$m addtab Empty -empty]
+    set last [$m addtab Plot]
+    foreach page [list $first $last] name {A B} {
+        lassign [$m split [$m root $page]] left right
+        lassign [$m split $right] middle end
+        foreach id [list $left $middle $end] suffix {1 2 3} {
+            $m header $id -title $name$suffix
+        }
+        set queryDocked($page) $left
+        set queryFloating($page) [$m undock $middle]
+        set queryHidden($page) [$m hide $end]
+    }
+    $m movetab $last -before $first
+    $m selecttab $last
+} -body {
+    set all [$m panes]
+    set result [list [lmap id $all {$m header $id -title}] [$m panes -tab $empty] \
+            [expr {[$m panes -state {hidden floating hidden}] eq \
+                    [list $queryFloating($first) $queryFloating($last) $queryHidden($first) $queryHidden($last)]}]]
+    foreach page [list $first $last] {
+        set expected [list $queryDocked($page) $queryFloating($page) $queryHidden($page)]
+        lappend result [expr {[$m panes -tab $page] eq $expected}] \
+                [expr {[$m panes -state {hidden docked} -tab $page] eq [list $queryDocked($page) $queryHidden($page)]}]
+    }
+    lappend result [expr {[$m selecttab] eq $last && [$m panes -tab {}] eq [$m panes -tab $last]}]
+} -cleanup {
+    unset -nocomplain queryDocked queryFloating queryHidden
+    ::sltest::cleanup
+} -result {{B1 A1 A2 B2 A3 B3} {} 1 1 1 1 1 1}
+
+test splitlayout-query-6.7 {detached content follows its home page even with empty roots} -setup {
+    set m [::sltest::setup -empty]
+    set home [$m addtab Home -empty]
+    set other [$m addtab Other -empty]
+    set id [$m addleaf $home]
+    set frame [$m frame $id]
+} -body {
+    set token [$m undock $id]
+    set result [list [$m root $home] [expr {[$m panes -tab $home] eq [list $token]}] [$m panes -tab $other]]
+    $m hide $token
+    lappend result [expr {[$m panes -tab $home -state hidden] eq [list $frame]}] [$m panes -state floating]
+    set token [$m show $frame -state floating]
+    set leaf [$m dock $token -tab $other]
+    lappend result [$m panes -tab $home] [expr {[$m panes -tab $other] eq [list $leaf]}]
+} -cleanup {::sltest::cleanup} -result {{} 1 {} 1 {} {} 1}
+
+test splitlayout-query-6.8 {empty manager and invalid pane filters} -setup {
+    set m [::sltest::setup -empty]
+} -body {
+    list [$m panes] [catch {$m panes -state {docked invalid}}] [catch {$m panes -tab .missing}] \
+            [catch {$m panes -state "\{"}] [catch {$m panes -unknown 1}]
+} -cleanup {::sltest::cleanup} -result {{} 1 1 1 1}
+
 test splitlayout-lifetime-7.1 {object destruction destroys hull and cancels idle work} -setup {
     set m [::sltest::setup]
     $m split [$m root]
@@ -5639,6 +5706,7 @@ foreach {method phrase} {
     dock {Dock owned floating content}
     state {Return the layout state of a retained content frame}
     show {Restore a hidden content frame}
+    panes {List pane identifiers by state and page}
     contents {List immediate application widgets in one pane or across the layout}
     split {Turn a leaf into a two-child split}
     move {Move an existing leaf without recreating its content}
@@ -5654,7 +5722,8 @@ foreach {method phrase} {
         set grabbed [grab current $m]
     } -body {
         lassign [::sltest::captureHelp [list $m $method -help]] result output
-        list $result [string match "*$phrase*" $output] [expr {[string match {*Parameters:*} $output] == ($method ne {snapshot})}]\
+        set hasParameters [string match {*Parameters:*} $output]
+        list $result [string match "*$phrase*" $output] [expr {$hasParameters == ($method ni {snapshot panes})}]\
                 [expr {[$m tree] eq $before}] [expr {[::sltest::dockstate $m] eq $state}]\
                 [expr {[grab current $m] eq $grabbed}]
     } -cleanup {::sltest::cleanup} -result {{} 1 1 1 1 1}
@@ -8162,7 +8231,7 @@ test splitlayout-rename-63.1 {tab validation precedes both setters and inline co
     lappend result [$m tabtitle $page reserved] [$m tabtitle $page {B [2]}] [::sltest::operations]
     set reject [list tab $m $page Alpha reserved]
     lappend result [expr {$::sltest::renames eq [list $reject $reject [list tab $m $page Alpha {B [2]}]]}]
-} -cleanup {::sltest::cleanup} -result {Alpha 0 {} Alpha {B [2]} tabtitle 1}
+} -cleanup {::sltest::cleanup} -result {Alpha 1 {} Alpha {B [2]} tabtitle 1}
 
 test splitlayout-rename-63.2 {header updates are atomic and only actual renames notify} -setup {
     set ::sltest::renames {}
@@ -8271,6 +8340,54 @@ test splitlayout-rename-63.7 {focus loss commits once and disabling handles remo
     $m configure -draghandles false
     list [winfo exists $e] [$m header $id -title] [::sltest::operations] [bind .sltest <ButtonPress-1>]
 } -cleanup {::sltest::cleanup} -result {0 Plot panetitle {}}
+
+foreach kind {tab pane} {
+    test splitlayout-rename-63.8-$kind {Return keeps rejected input for correction, Escape or outside click} -setup {
+        set ::sltest::renames {}
+        set m [::sltest::setup -draghandles true -panerename true \
+                       -tabrenamevalcommand {::sltest::validateTitle tab} \
+                       -panerenamevalcommand {::sltest::validateTitle pane}]
+        set page [$m addtab Alpha]
+        set id [$m root]
+        $m header $id -title Alpha
+        if {$kind eq {tab}} {
+            set edit [list $m edittab $page]
+            set read [list $m tabtitle $page]
+        } else {
+            set edit [list $m editpane $id]
+            set read [list $m header $id -title]
+        }
+        ::sltest::settle [::sltest::grip $m $id]
+        ::sltest::observe $m
+        set ::sltest::renames {}
+    } -body {
+        set result {}
+        foreach action {escape click correct} {
+            set e [{*}$edit]
+            ::sltest::await {[focus] eq $e} {title editor focus}
+            $e delete 0 end
+            $e insert 0 reserved
+            event generate $e <Return>
+            update
+            lappend result [expr {[focus] eq $e && [$e get] eq "reserved" && [{*}$read] eq "Alpha" &&
+                                  [::sltest::operations] eq {}}]
+            switch $action {
+                escape {
+                    event generate $e <Escape>
+                }
+                click {
+                    event generate $page <ButtonPress-1>
+                }
+                correct {
+                    $e insert end 2
+                    event generate $e <Return>
+                }
+            }
+            lappend result [winfo exists $e] [{*}$read]
+        }
+        lappend result [llength $::sltest::renames] [expr {[::sltest::operations] eq "${kind}title"}]
+    } -cleanup {::sltest::cleanup} -result {1 0 Alpha 1 0 Alpha 1 0 reserved2 4 1}
+}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

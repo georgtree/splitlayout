@@ -171,6 +171,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#movetab"><code class="docutils literal notranslate"><span class="pre">movetab</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#node"><code class="docutils literal notranslate"><span class="pre">node</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#panedwindow"><code class="docutils literal notranslate"><span class="pre">panedwindow</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#panes"><code class="docutils literal notranslate"><span class="pre">panes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#parent"><code class="docutils literal notranslate"><span class="pre">parent</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#proportions"><code class="docutils literal notranslate"><span class="pre">proportions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#ratio"><code class="docutils literal notranslate"><span class="pre">ratio</span></code></a></li>
@@ -330,6 +331,21 @@ Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayou
 <span class="k">set</span><span class="w"> </span>widgetTree<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>widgets<span class="k">]</span>
 </pre></div>
 </div>
+<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanes"><span class="std std-ref">panes</span></a> to list every pane in the manager, including panes without application
+widgets. Docked leaf IDs come first in tab order and depth-first pane order, followed by floating tokens
+and then hidden frame paths, each in registration order. Pass these identifiers directly to
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> to collect titles, or to <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a> for stable frame paths.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>titles<span class="w"> </span><span class="k">[</span><span class="nv">lmap</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>panes<span class="k">]</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nv">.layout</span><span class="w"> </span>header<span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>title
+<span class="k">}]</span>
+<span class="k">set</span><span class="w"> </span>docked<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>panes<span class="w"> </span><span class="o">-</span>state<span class="w"> </span>docked<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>page<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>selecttab<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>onPage<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>panes<span class="w"> </span><span class="o">-</span>tab<span class="w"> </span><span class="nv">$page</span><span class="w"> </span><span class="o">-</span>state<span class="w"> </span><span class="k">{</span><span class="nv">docked</span><span class="w"> </span>floating<span class="k">}]</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">-tab</span></code> filter uses the remembered home page of floating and hidden panes. Omitting it includes all
+pages. An empty page can still own detached panes. The <code class="docutils literal notranslate"><span class="pre">-state</span></code> filter accepts any combination of
+<code class="docutils literal notranslate"><span class="pre">docked</span></code>, <code class="docutils literal notranslate"><span class="pre">floating</span></code> and <code class="docutils literal notranslate"><span class="pre">hidden</span></code> without changing the result order. An empty list matches no panes.</p>
 <p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3acontents"><span class="std std-ref">contents</span></a> to list the direct application children of a pane or the entire
 layout. The result excludes content frames and splitlayout decorations. A nested manager appears as one
 widget. Query it separately to inspect its panes.</p>
@@ -688,7 +704,8 @@ button size and the space reserved for the controls. The application owns the su
 </section>
 <section id="renaming-a-tab">
 <span id="r-splitlayout-renaming-a-tab"></span><span id="r-3a3asplitlayoutqzrenaming20a20tab"></span><h3>Renaming a tab<a class="headerlink" href="#renaming-a-tab" title="Link to this heading"></a></h3>
-<p>Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
+<p>Double-click the tab title to edit it in place. Return accepts a valid title or leaves it open for correction.
+Clicking elsewhere keeps a valid title and discards an invalid one. Escape
 cancels. Use <code class="docutils literal notranslate"><span class="pre">edittab</span> <span class="pre">$page</span></code> to open the same editor from application code (see
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aedittab"><span class="std std-ref">edittab</span></a>). Set <code class="docutils literal notranslate"><span class="pre">-tabrename</span> <span class="pre">false</span></code> to disable interactive editing and discard an open
 edit. Use <code class="docutils literal notranslate"><span class="pre">tabtitle</span> <span class="pre">$page</span></code> to read the committed label or <code class="docutils literal notranslate"><span class="pre">tabtitle</span> <span class="pre">$page</span> <span class="pre">$text</span></code> to set it, even when
@@ -1550,9 +1567,10 @@ for either button alignment, keeping the title clear of buttons.</p>
 <span id="r-splitlayout-renaming-a-pane"></span><span id="r-3a3asplitlayoutqzrenaming20a20pane"></span><h3>Renaming a pane<a class="headerlink" href="#renaming-a-pane" title="Link to this heading"></a></h3>
 <p>Set <code class="docutils literal notranslate"><span class="pre">-panerename</span> <span class="pre">true</span></code> to double-click the free area of a docked or floating header and edit its title,
 even when the heading is empty. Buttons keep their own actions. Use <code class="docutils literal notranslate"><span class="pre">editpane</span> <span class="pre">$id</span></code> to open the editor
-on a visible header (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aeditpane"><span class="std std-ref">editpane</span></a>). Return, focus loss or a click elsewhere
-commits the edit. Escape or setting <code class="docutils literal notranslate"><span class="pre">-panerename</span> <span class="pre">false</span></code> discards it. Interactive pane editing defaults
-to off. The <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> command remains available in either mode.</p>
+on a visible header (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aeditpane"><span class="std std-ref">editpane</span></a>). Return leaves a rejected title open for
+correction. Focus loss or a click elsewhere accepts a valid title and discards an invalid one. Escape
+or setting <code class="docutils literal notranslate"><span class="pre">-panerename</span> <span class="pre">false</span></code> discards the edit. Interactive pane editing defaults to off.
+The <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> command remains available in either mode.</p>
 </section>
 <section id="validating-titles">
 <span id="r-splitlayout-validating-titles"></span><span id="r-3a3asplitlayoutqzvalidating20titles"></span><h3>Validating titles<a class="headerlink" href="#validating-titles" title="Link to this heading"></a></h3>
@@ -1562,8 +1580,10 @@ calls the prefix at global scope before committing an inline edit or a title set
 <li><p><code class="docutils literal notranslate"><span class="pre">-tabrenamevalcommand</span></code> receives <code class="docutils literal notranslate"><span class="pre">layout</span> <span class="pre">page</span> <span class="pre">oldTitle</span> <span class="pre">newTitle</span></code> for <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"><span class="std std-ref">tabtitle</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">-panerenamevalcommand</span></code> receives <code class="docutils literal notranslate"><span class="pre">layout</span> <span class="pre">id</span> <span class="pre">oldTitle</span> <span class="pre">newTitle</span></code> for <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>. The ID is a docked leaf, floating token or hidden frame. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a> to get the associated content frame.</p></li>
 </ul>
-<p>Return true to accept or false to discard the edit. A rejected setter returns the previous title or
-header dictionary and leaves all options unchanged. The editor closes in either case. Errors and
+<p>Return true to accept or false to reject the proposed title. After rejection with Return, the entry
+retains focus and the proposed text. Edit it and press Return again to retry. Escape or clicking away
+discards the rejected text without invoking the validator again. A rejected programmatic setter returns
+the previous title or header dictionary and leaves all options unchanged. Errors and
 non-boolean results raise errors. Validators should inspect the layout without modifying it.
 Initial titles, snapshot restoration and unchanged titles skip validation. Accepted changes send
 <code class="docutils literal notranslate"><span class="pre">&lt;&lt;SplitlayoutChanged&gt;&gt;</span></code> with operation <code class="docutils literal notranslate"><span class="pre">tabtitle</span></code> or <code class="docutils literal notranslate"><span class="pre">panetitle</span></code> (see <a class="reference internal" href="#r-3a3asplitlayoutqzbindings"><span class="std std-ref">Bindings</span></a>).</p>
@@ -2745,6 +2765,8 @@ database; see the namespace resource reference.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanedwindow"><span class="std std-ref">panedwindow</span></a></dt><dd><p>Returns the native panedwindow of a split, independently of structure visibility. The native ttk panedwindow pathname. Leaf identifiers raise an error.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanes"><span class="std std-ref">panes</span></a></dt><dd><p>Lists pane identifiers across all pages or on one page.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aparent"><span class="std std-ref">parent</span></a></dt><dd><p>Returns the logical parent of a node. The parent node identifier, or an empty string for the root.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aproportions"><span class="std std-ref">proportions</span></a></dt><dd><p>Queries or sets all pane proportions of a split.</p>
@@ -3490,8 +3512,28 @@ The native ttk panedwindow pathname. Leaf identifiers raise an error.</p>
 <p>Returns the native panedwindow of a split, independently of structure visibility.
 The native ttk panedwindow pathname. Leaf identifiers raise an error.</p>
 </section>
+<section id="panes">
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanes"></span><span id="index-59"></span><span id="index-58"></span><h4><code class="docutils literal notranslate"><span class="pre">panes</span></code><a class="headerlink" href="#panes" title="Link to this heading"></a></h4>
+<p>Lists pane identifiers across all pages or on one page.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ panes</strong> <em>?-state stateList? ?-tab page?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">stateList</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>States to include. Defaults to all three. An empty list selects none.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-tab</span> <span class="pre">page</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Page returned by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aaddtab"><span class="std std-ref">addtab</span></a>. Empty selects the active page. Omit for all pages.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Floating and hidden panes belong to their remembered home page. Filter order and repeated states
+do not affect the order or number of matches. Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a> to traverse a particular subtree.</p>
+<p class="rubric">Return value</p>
+<p>Docked leaf IDs in tab and depth-first order, then floating tokens and hidden frame paths,
+each in registration order.</p>
+</section>
 <section id="parent">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aparent"></span><span id="index-59"></span><span id="index-58"></span><h4><code class="docutils literal notranslate"><span class="pre">parent</span></code><a class="headerlink" href="#parent" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aparent"></span><span id="index-61"></span><span id="index-60"></span><h4><code class="docutils literal notranslate"><span class="pre">parent</span></code><a class="headerlink" href="#parent" title="Link to this heading"></a></h4>
 <p>Returns the logical parent of a node.
 The parent node identifier, or an empty string for the root.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ parent</strong> <em>id</em></pre>
@@ -3508,7 +3550,7 @@ The parent node identifier, or an empty string for the root.</p>
 The parent node identifier, or an empty string for the root.</p>
 </section>
 <section id="proportions">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aproportions"></span><span id="index-61"></span><span id="index-60"></span><h4><code class="docutils literal notranslate"><span class="pre">proportions</span></code><a class="headerlink" href="#proportions" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aproportions"></span><span id="index-63"></span><span id="index-62"></span><h4><code class="docutils literal notranslate"><span class="pre">proportions</span></code><a class="headerlink" href="#proportions" title="Link to this heading"></a></h4>
 <p>Queries or sets all pane proportions of a split.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ proportions</strong> <em>node ?weights?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3528,7 +3570,7 @@ pending; otherwise it returns the stored proportions.</p>
 <p>The normalized list of pane proportions.</p>
 </section>
 <section id="ratio">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aratio"></span><span id="index-63"></span><span id="index-62"></span><h4><code class="docutils literal notranslate"><span class="pre">ratio</span></code><a class="headerlink" href="#ratio" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aratio"></span><span id="index-65"></span><span id="index-64"></span><h4><code class="docutils literal notranslate"><span class="pre">ratio</span></code><a class="headerlink" href="#ratio" title="Link to this heading"></a></h4>
 <p>Queries or sets the first pane fraction of a two-child split.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ ratio</strong> <em>node ?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3548,7 +3590,7 @@ using the same conditions as proportions.</p>
 <p>The stored first pane fraction.</p>
 </section>
 <section id="remove">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"></span><span id="index-65"></span><span id="index-64"></span><h4><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#remove" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"></span><span id="index-67"></span><span id="index-66"></span><h4><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#remove" title="Link to this heading"></a></h4>
 <p>Removes a docked subtree or destroys owned floating content.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ remove</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -3565,7 +3607,7 @@ weights. If only one child remains, that child replaces the parent split. Surviv
 when removing floating content.</p>
 </section>
 <section id="requiredsize">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3arequiredsize"></span><span id="index-67"></span><span id="index-66"></span><h4><code class="docutils literal notranslate"><span class="pre">requiredsize</span></code><a class="headerlink" href="#requiredsize" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3arequiredsize"></span><span id="index-69"></span><span id="index-68"></span><h4><code class="docutils literal notranslate"><span class="pre">requiredsize</span></code><a class="headerlink" href="#requiredsize" title="Link to this heading"></a></h4>
 <p>Calculates a node’s minimum outer size, including manager-owned decoration.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ requiredsize</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -3582,7 +3624,7 @@ native window decorations, or application widget requests. This query does not r
 <p>A two-element {width height} list in pixels.</p>
 </section>
 <section id="restore">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3arestore"></span><span id="index-69"></span><span id="index-68"></span><h4><code class="docutils literal notranslate"><span class="pre">restore</span></code><a class="headerlink" href="#restore" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3arestore"></span><span id="index-71"></span><span id="index-70"></span><h4><code class="docutils literal notranslate"><span class="pre">restore</span></code><a class="headerlink" href="#restore" title="Link to this heading"></a></h4>
 <p>Restores a snapshot into an empty manager or one with its unused constructor leaf.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ restore</strong> <em>description</em></pre>
 <p class="rubric">Parameters</p>
@@ -3595,7 +3637,7 @@ native window decorations, or application widget requests. This query does not r
 <p>Dictionary mapping every saved frame path to its new, empty content frame.</p>
 </section>
 <section id="retain">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aretain"></span><span id="index-71"></span><span id="index-70"></span><h4><code class="docutils literal notranslate"><span class="pre">retain</span></code><a class="headerlink" href="#retain" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aretain"></span><span id="index-73"></span><span id="index-72"></span><h4><code class="docutils literal notranslate"><span class="pre">retain</span></code><a class="headerlink" href="#retain" title="Link to this heading"></a></h4>
 <p>Keeps a node while removing its siblings and collapsing its parent.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ retain</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -3611,7 +3653,7 @@ parent. Only that parent level is collapsed. Retaining the root makes no changes
 <p>The retained node identifier.</p>
 </section>
 <section id="root">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"></span><span id="index-73"></span><span id="index-72"></span><h4><code class="docutils literal notranslate"><span class="pre">root</span></code><a class="headerlink" href="#root" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aroot"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">root</span></code><a class="headerlink" href="#root" title="Link to this heading"></a></h4>
 <p>Returns the current logical root node.
 The root node identifier, or empty for a page without a tree.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ root</strong> <em>?tab?</em></pre>
@@ -3626,7 +3668,7 @@ The root node identifier, or empty for a page without a tree.</p>
 The root node identifier, or empty for a page without a tree.</p>
 </section>
 <section id="selecttab">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">selecttab</span></code><a class="headerlink" href="#selecttab" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">selecttab</span></code><a class="headerlink" href="#selecttab" title="Link to this heading"></a></h4>
 <p>Selects a tab or queries the current selection.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ selecttab</strong> <em>?page?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3639,7 +3681,7 @@ The root node identifier, or empty for a page without a tree.</p>
 <p>Selected page pathname, or empty for a plain layout.</p>
 </section>
 <section id="show">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h4>
 <p>Restores a hidden pane in its previous state or in the requested state.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ show</strong> <em>frame ?-state docked|floating?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3658,7 +3700,7 @@ and reuses any saved title, geometry and native close policy. A refused show lea
 <p>A new docked leaf ID or a new floating token.</p>
 </section>
 <section id="snapshot">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"></span><span id="index-79"></span><span id="index-78"></span><h4><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>
 <p>Saves all pages and detached panes as a versioned Tcl dictionary.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ snapshot</strong></pre>
 <p class="rubric">Parameters</p>
@@ -3666,7 +3708,7 @@ and reuses any saved title, geometry and native close policy. A refused show lea
 <p>Layout data keyed by logical node IDs and saved content frame paths.</p>
 </section>
 <section id="split">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"></span><span id="index-81"></span><span id="index-80"></span><h4><code class="docutils literal notranslate"><span class="pre">split</span></code><a class="headerlink" href="#split" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asplit"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">split</span></code><a class="headerlink" href="#split" title="Link to this heading"></a></h4>
 <p>Replaces a leaf with a split containing two new leaves.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ split</strong> <em>node ?-orient orientation? ?-ratio fraction? ?-keep child?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3692,7 +3734,7 @@ child starts with an empty frame. Existing pane proportions are captured before 
 <p>The two new leaf identifiers in pane order.</p>
 </section>
 <section id="state">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3astate"></span><span id="index-83"></span><span id="index-82"></span><h4><code class="docutils literal notranslate"><span class="pre">state</span></code><a class="headerlink" href="#state" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3astate"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">state</span></code><a class="headerlink" href="#state" title="Link to this heading"></a></h4>
 <p>Returns the layout state of a retained content frame.
 One of <code class="docutils literal notranslate"><span class="pre">docked</span></code>, <code class="docutils literal notranslate"><span class="pre">floating</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ state</strong> <em>frame</em></pre>
@@ -3710,7 +3752,7 @@ owned by another manager raise an error.</p>
 One of <code class="docutils literal notranslate"><span class="pre">docked</span></code>, <code class="docutils literal notranslate"><span class="pre">floating</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p>
 </section>
 <section id="swap">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"></span><span id="index-85"></span><span id="index-84"></span><h4><code class="docutils literal notranslate"><span class="pre">swap</span></code><a class="headerlink" href="#swap" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aswap"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">swap</span></code><a class="headerlink" href="#swap" title="Link to this heading"></a></h4>
 <p>Exchanges the content frames assigned to two leaves.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ swap</strong> <em>a b</em></pre>
 <p class="rubric">Parameters</p>
@@ -3730,7 +3772,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>Nothing.</p>
 </section>
 <section id="tabs">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"></span><span id="index-87"></span><span id="index-86"></span><h4><code class="docutils literal notranslate"><span class="pre">tabs</span></code><a class="headerlink" href="#tabs" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabs"></span><span id="index-89"></span><span id="index-88"></span><h4><code class="docutils literal notranslate"><span class="pre">tabs</span></code><a class="headerlink" href="#tabs" title="Link to this heading"></a></h4>
 <p>Lists tab pathnames in notebook order. Empty for a plain layout.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tabs</strong></pre>
 <p class="rubric">Parameters</p>
@@ -3738,7 +3780,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>List of tab pathnames.</p>
 </section>
 <section id="tabscroll">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabscroll"></span><span id="index-89"></span><span id="index-88"></span><h4><code class="docutils literal notranslate"><span class="pre">tabscroll</span></code><a class="headerlink" href="#tabscroll" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabscroll"></span><span id="index-91"></span><span id="index-90"></span><h4><code class="docutils literal notranslate"><span class="pre">tabscroll</span></code><a class="headerlink" href="#tabscroll" title="Link to this heading"></a></h4>
 <p>Scrolls the tab labels one viewport toward the beginning or end of the strip.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tabscroll</strong> <em>left|right|up|down</em></pre>
 <p class="rubric">Parameters</p>
@@ -3751,7 +3793,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>Pixel offset from the start of the strip; zero when all tabs fit.</p>
 </section>
 <section id="tabtitle">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"></span><span id="index-91"></span><span id="index-90"></span><h4><code class="docutils literal notranslate"><span class="pre">tabtitle</span></code><a class="headerlink" href="#tabtitle" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atabtitle"></span><span id="index-93"></span><span id="index-92"></span><h4><code class="docutils literal notranslate"><span class="pre">tabtitle</span></code><a class="headerlink" href="#tabtitle" title="Link to this heading"></a></h4>
 <p>Queries or sets a notebook tab label.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tabtitle</strong> <em>tab ?text? Enable help for the command itself. In the setter, -help is a literal tab label.</em></pre>
 <p class="rubric">Parameters</p>
@@ -3769,7 +3811,7 @@ widget pathnames remain unchanged. Equal identifiers do nothing.</p>
 <p>The current tab label.</p>
 </section>
 <section id="tree">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"></span><span id="index-93"></span><span id="index-92"></span><h4><code class="docutils literal notranslate"><span class="pre">tree</span></code><a class="headerlink" href="#tree" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"></span><span id="index-95"></span><span id="index-94"></span><h4><code class="docutils literal notranslate"><span class="pre">tree</span></code><a class="headerlink" href="#tree" title="Link to this heading"></a></h4>
 <p>Returns a recursive snapshot of the logical layout hierarchy.
 A nested dictionary describing the requested logical subtree, or empty for a rootless page.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ tree</strong> <em>?id?</em></pre>
@@ -3791,7 +3833,7 @@ always names the native split widget. Split children are nested node dictionarie
 A nested dictionary describing the requested logical subtree, or empty for a rootless page.</p>
 </section>
 <section id="type">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atype"></span><span id="index-95"></span><span id="index-94"></span><h4><code class="docutils literal notranslate"><span class="pre">type</span></code><a class="headerlink" href="#type" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3atype"></span><span id="index-97"></span><span id="index-96"></span><h4><code class="docutils literal notranslate"><span class="pre">type</span></code><a class="headerlink" href="#type" title="Link to this heading"></a></h4>
 <p>Returns the type of a logical node.
 The string leaf or split.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ type</strong> <em>id</em></pre>
@@ -3806,7 +3848,7 @@ The string leaf or split.</p>
 The string leaf or split.</p>
 </section>
 <section id="undock">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"></span><span id="index-97"></span><span id="index-96"></span><h4><code class="docutils literal notranslate"><span class="pre">undock</span></code><a class="headerlink" href="#undock" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"></span><span id="index-99"></span><span id="index-98"></span><h4><code class="docutils literal notranslate"><span class="pre">undock</span></code><a class="headerlink" href="#undock" title="Link to this heading"></a></h4>
 <p>Removes a leaf from the layout and promotes its retained content to a floating window.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ undock</strong> <em>leaf ?-title title? ?-geometry geometry? ?-onclose action?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3832,7 +3874,7 @@ The floating frame keeps its actual parent, so destroying the hull also destroys
 <p>An opaque floating token, accepted by dock, floating, frame, and remove.</p>
 </section>
 <section id="widget">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"></span><span id="index-99"></span><span id="index-98"></span><h4><code class="docutils literal notranslate"><span class="pre">widget</span></code><a class="headerlink" href="#widget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidget"></span><span id="index-101"></span><span id="index-100"></span><h4><code class="docutils literal notranslate"><span class="pre">widget</span></code><a class="headerlink" href="#widget" title="Link to this heading"></a></h4>
 <p>Returns the widget associated with a logical node.
 The outer geometry widget: a leaf wrapper when handles, a border or the focus outline are enabled, a
 split wrapper with showstructure, or the content frame/native panedwindow otherwise. Use panedwindow to access
@@ -3851,7 +3893,7 @@ split wrapper with showstructure, or the content frame/native panedwindow otherw
 a split’s native widget.</p>
 </section>
 <section id="widgets">
-<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"></span><span id="index-101"></span><span id="index-100"></span><h4><code class="docutils literal notranslate"><span class="pre">widgets</span></code><a class="headerlink" href="#widgets" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"></span><span id="index-103"></span><span id="index-102"></span><h4><code class="docutils literal notranslate"><span class="pre">widgets</span></code><a class="headerlink" href="#widgets" title="Link to this heading"></a></h4>
 <p>Returns a recursive snapshot of the actual Tk widget hierarchy.
 A nested widget dictionary with path, parent, class, manager, container, and children.</p>
 <pre class="literal-block"><strong>SPLITLAYOUTOBJ widgets</strong> <em>?path?</em></pre>

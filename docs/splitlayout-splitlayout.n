@@ -63,6 +63,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ panedwindow\fP \fIid\fP
 .br
+\fBSPLITLAYOUTOBJ panes\fP \fI?-state stateList? ?-tab page?\fP
+.br
 \fBSPLITLAYOUTOBJ parent\fP \fIid\fP
 .br
 \fBSPLITLAYOUTOBJ proportions\fP \fInode ?weights?\fP
@@ -213,6 +215,26 @@ set layoutTree [\&.layout tree]
 set widgetTree [\&.layout widgets]
 .fi
 .RE
+.PP
+Use \fIpanes\fP to list every pane in the manager, including panes without application
+widgets\&. Docked leaf IDs come first in tab order and depth-first pane order, followed by floating tokens
+and then hidden frame paths, each in registration order\&. Pass these identifiers directly to
+\fIheader\fP to collect titles, or to \fIframe\fP for stable frame paths\&.
+.PP
+.RS 4n
+.nf
+set titles [lmap id [\&.layout panes] {
+    \&.layout header $id -title
+}]
+set docked [\&.layout panes -state docked]
+set page [\&.layout selecttab]
+set onPage [\&.layout panes -tab $page -state {docked floating}]
+.fi
+.RE
+.PP
+The -tab filter uses the remembered home page of floating and hidden panes\&. Omitting it includes all
+pages\&. An empty page can still own detached panes\&. The -state filter accepts any combination of
+docked, floating and hidden without changing the result order\&. An empty list matches no panes\&.
 .PP
 Use \fIcontents\fP to list the direct application children of a pane or the entire
 layout\&. The result excludes content frames and splitlayout decorations\&. A nested manager appears as one
@@ -713,7 +735,8 @@ reserves the dimensions of the corresponding close image\&. Larger add or scroll
 button size and the space reserved for the controls\&. The application owns the supplied images\&.
 .SS "RENAMING A TAB"
 .PP
-Double-click the tab title to edit it in place\&. Return or a click elsewhere commits the text\&. Escape
+Double-click the tab title to edit it in place\&. Return accepts a valid title or leaves it open for correction\&.
+Clicking elsewhere keeps a valid title and discards an invalid one\&. Escape
 cancels\&. Use edittab $page to open the same editor from application code (see
 \fIedittab\fP)\&. Set -tabrename false to disable interactive editing and discard an open
 edit\&. Use tabtitle $page to read the committed label or tabtitle $page $text to set it, even when
@@ -1634,9 +1657,10 @@ for either button alignment, keeping the title clear of buttons\&.
 .PP
 Set -panerename true to double-click the free area of a docked or floating header and edit its title,
 even when the heading is empty\&. Buttons keep their own actions\&. Use editpane $id to open the editor
-on a visible header (see \fIeditpane\fP)\&. Return, focus loss or a click elsewhere
-commits the edit\&. Escape or setting -panerename false discards it\&. Interactive pane editing defaults
-to off\&. The \fIheader\fP command remains available in either mode\&.
+on a visible header (see \fIeditpane\fP)\&. Return leaves a rejected title open for
+correction\&. Focus loss or a click elsewhere accepts a valid title and discards an invalid one\&. Escape
+or setting -panerename false discards the edit\&. Interactive pane editing defaults to off\&.
+The \fIheader\fP command remains available in either mode\&.
 .SS "VALIDATING TITLES"
 .PP
 Both options accept a Tcl command prefix, empty by default\&. The manager appends four arguments and
@@ -1648,8 +1672,10 @@ calls the prefix at global scope before committing an inline edit or a title set
 \(bu
 -panerenamevalcommand receives layout id oldTitle newTitle for \fIheader\fP\&. The ID is a docked leaf, floating token or hidden frame\&. Use \fIframe\fP to get the associated content frame\&.
 .PP
-Return true to accept or false to discard the edit\&. A rejected setter returns the previous title or
-header dictionary and leaves all options unchanged\&. The editor closes in either case\&. Errors and
+Return true to accept or false to reject the proposed title\&. After rejection with Return, the entry
+retains focus and the proposed text\&. Edit it and press Return again to retry\&. Escape or clicking away
+discards the rejected text without invoking the validator again\&. A rejected programmatic setter returns
+the previous title or header dictionary and leaves all options unchanged\&. Errors and
 non-boolean results raise errors\&. Validators should inspect the layout without modifying it\&.
 Initial titles, snapshot restoration and unchanged titles skip validation\&. Accepted changes send
 <<SplitlayoutChanged>> with operation tabtitle or panetitle (see \fIBindings\fP)\&.
@@ -2433,6 +2459,9 @@ Finds the logical node associated with an exact widget pathname\&.
 .TP
 panedwindow
 Returns the native panedwindow of a split, independently of structure visibility\&. The native ttk panedwindow pathname\&. Leaf identifiers raise an error\&.
+.TP
+panes
+Lists pane identifiers across all pages or on one page\&.
 .TP
 parent
 Returns the logical parent of a node\&. The parent node identifier, or an empty string for the root\&.
@@ -3469,6 +3498,36 @@ Existing split identifier\&.
 .PP
 Returns the native panedwindow of a split, independently of structure visibility\&.
 The native ttk panedwindow pathname\&. Leaf identifiers raise an error\&.
+.PP
+.RS -4n
+\fBpanes\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Lists pane identifiers across all pages or on one page\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ panes\fP \fI?-state stateList? ?-tab page?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-state stateList
+States to include\&. Defaults to all three\&. An empty list selects none\&.
+.TP
+-tab page
+Page returned by \fIaddtab\fP\&. Empty selects the active page\&. Omit for all pages\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Floating and hidden panes belong to their remembered home page\&. Filter order and repeated states
+do not affect the order or number of matches\&. Use \fIleaves\fP to traverse a particular subtree\&.
+.PP
+\fBReturn value\fR
+.PP
+Docked leaf IDs in tab and depth-first order, then floating tokens and hidden frame paths,
+each in registration order\&.
 .PP
 .RS -4n
 \fBparent\fR (::splitlayout::splitlayout)

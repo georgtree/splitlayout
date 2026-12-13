@@ -381,6 +381,24 @@ namespace eval ::splitlayout {
         set widgetTree [.layout widgets]
         ```
 
+        Use [panes][splitlayout.panes] to list every pane in the manager, including panes without application
+        widgets. Docked leaf IDs come first in tab order and depth-first pane order, followed by floating tokens
+        and then hidden frame paths, each in registration order. Pass these identifiers directly to
+        [header][splitlayout.header] to collect titles, or to [frame][splitlayout.frame] for stable frame paths.
+
+        ```tcl
+        set titles [lmap id [.layout panes] {
+            .layout header $id -title
+        }]
+        set docked [.layout panes -state docked]
+        set page [.layout selecttab]
+        set onPage [.layout panes -tab $page -state {docked floating}]
+        ```
+
+        The `-tab` filter uses the remembered home page of floating and hidden panes. Omitting it includes all
+        pages. An empty page can still own detached panes. The `-state` filter accepts any combination of
+        `docked`, `floating` and `hidden` without changing the result order. An empty list matches no panes.
+
         Use [contents][splitlayout.contents] to list the direct application children of a pane or the entire
         layout. The result excludes content frames and splitlayout decorations. A nested manager appears as one
         widget. Query it separately to inspect its panes.
@@ -812,7 +830,8 @@ namespace eval ::splitlayout {
         button size and the space reserved for the controls. The application owns the supplied images.
 
         ### Renaming a tab
-        Double-click the tab title to edit it in place. Return or a click elsewhere commits the text. Escape
+        Double-click the tab title to edit it in place. Return accepts a valid title or leaves it open for correction.
+        Clicking elsewhere keeps a valid title and discards an invalid one. Escape
         cancels. Use `edittab $page` to open the same editor from application code (see
         [edittab][splitlayout.edittab]). Set `-tabrename false` to disable interactive editing and discard an open
         edit. Use `tabtitle $page` to read the committed label or `tabtitle $page $text` to set it, even when
@@ -1617,9 +1636,10 @@ namespace eval ::splitlayout {
         ### Renaming a pane
         Set `-panerename true` to double-click the free area of a docked or floating header and edit its title,
         even when the heading is empty. Buttons keep their own actions. Use `editpane $id` to open the editor
-        on a visible header (see [editpane][splitlayout.editpane]). Return, focus loss or a click elsewhere
-        commits the edit. Escape or setting `-panerename false` discards it. Interactive pane editing defaults
-        to off. The [header][splitlayout.header] command remains available in either mode.
+        on a visible header (see [editpane][splitlayout.editpane]). Return leaves a rejected title open for
+        correction. Focus loss or a click elsewhere accepts a valid title and discards an invalid one. Escape
+        or setting `-panerename false` discards the edit. Interactive pane editing defaults to off.
+        The [header][splitlayout.header] command remains available in either mode.
 
         ### Validating titles
         Both options accept a Tcl command prefix, empty by default. The manager appends four arguments and
@@ -1630,8 +1650,10 @@ namespace eval ::splitlayout {
           The ID is a docked leaf, floating token or hidden frame. Use [frame][splitlayout.frame] to get the
           associated content frame.
 
-        Return true to accept or false to discard the edit. A rejected setter returns the previous title or
-        header dictionary and leaves all options unchanged. The editor closes in either case. Errors and
+        Return true to accept or false to reject the proposed title. After rejection with Return, the entry
+        retains focus and the proposed text. Edit it and press Return again to retry. Escape or clicking away
+        discards the rejected text without invoking the validator again. A rejected programmatic setter returns
+        the previous title or header dictionary and leaves all options unchanged. Errors and
         non-boolean results raise errors. Validators should inspect the layout without modifying it.
         Initial titles, snapshot restoration and unchanged titles skip validation. Accepted changes send
         `<<SplitlayoutChanged>>` with operation `tabtitle` or `panetitle` (see [Bindings]).
@@ -2316,7 +2338,7 @@ proc ::splitlayout::CreationHelp {args} {
 }
 
 oo::configurable create ::splitlayout::splitlayout {
-    variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame
+    variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame RejectedTitle CheckingTitle
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
@@ -3367,6 +3389,68 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return -code error "unknown content frame '$frame'"
     }
+    method panes {args} {
+        # Lists pane identifiers across all pages or on one page.
+        #  -state stateList - States to include. Defaults to all three. An empty list selects none.
+        #  -tab page - Page returned by [addtab]. Empty selects the active page. Omit for all pages.
+        #
+        # Floating and hidden panes belong to their remembered home page. Filter order and repeated states
+        # do not affect the order or number of matches. Use [leaves] to traverse a particular subtree.
+        #
+        # Returns: Docked leaf IDs in tab and depth-first order, then floating tokens and hidden frame paths,
+        # each in registration order.
+        # Synopsis: ?-state stateList? ?-tab page?
+        set opts [argparse -inline -pfirst -help {List pane identifiers by state and page} {
+            {-state= -default {docked floating hidden} -help {List of states to include: docked, floating, hidden}}
+            {-tab= -help {Restrict results to one home page; empty selects the active page}}
+        }]
+        set states [dict get $opts state]
+        foreach state $states {
+            if {$state ni {docked floating hidden}} {
+                return -code error "unknown pane state '$state': expected docked, floating or hidden"
+            }
+        }
+        set page {}
+        if {[dict exists $opts tab]} {
+            set page [dict get $opts tab]
+            if {$page eq {}} {
+                set page [my ActivePage]
+            } else {
+                my CheckTab $page
+            }
+        }
+        set result {}
+        if {{docked} in $states} {
+            if {$page ne {}} {
+                set pages [list $page]
+            } elseif {$Book eq {}} {
+                set pages [list $W]
+            } else {
+                set pages [my tabs]
+            }
+            foreach tab $pages {
+                set root [dict get $Roots $tab]
+                if {$root ne {}} {
+                    lappend result {*}[my leaves $root]
+                }
+            }
+        }
+        if {{floating} in $states} {
+            dict for {token data} $Floating {
+                if {($page eq {}) || ([dict get $data placement page] eq $page)} {
+                    lappend result $token
+                }
+            }
+        }
+        if {{hidden} in $states} {
+            dict for {frame placement} $Hidden {
+                if {($page eq {}) || ([dict get $placement page] eq $page)} {
+                    lappend result $frame
+                }
+            }
+        }
+        return $result
+    }
     method contents {args} {
         # Lists immediate application widgets in one pane or across the layout.
         #  id - Docked leaf ID, floating token, or hidden frame. Omit to include all panes.
@@ -3382,24 +3466,13 @@ oo::configurable create ::splitlayout::splitlayout {
             {id -optional -default {} -help {Docked leaf ID, floating token, or hidden frame}}
         }
         if {[llength $args]} {
-            return [my ApplicationWidgets $id [winfo children [my frame $id]]]
+            set ids [list $id]
+        } else {
+            set ids [my panes]
         }
         set result {}
-        set pages [expr {$Book eq {} ? [list $W] : [my tabs]}]
-        foreach page $pages {
-            set root [dict get $Roots $page]
-            if {$root eq {}} {
-                continue
-            }
-            foreach leaf [my leaves $root] {
-                lappend result {*}[winfo children [my frame $leaf]]
-            }
-        }
-        dict for {token data} $Floating {
-            lappend result {*}[my ApplicationWidgets $token [winfo children [dict get $data frame]]]
-        }
-        foreach frame [my hidden] {
-            lappend result {*}[winfo children $frame]
+        foreach pane $ids {
+            lappend result {*}[my ApplicationWidgets $pane [winfo children [my frame $pane]]]
         }
         return $result
     }
@@ -5050,10 +5123,13 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # Returns: The resulting title.
         set old [$Book tab $page -text]
+        if {($old ne $title) && ![my ValidateTitle tab $page $old $title]} {
+            return $old
+        }
+        if {$EditTab eq $page} {
+            my FinishTitleEdit 0
+        }
         if {$old ne $title} {
-            if {![my ValidateTitle tab $page $old $title]} {
-                return $old
-            }
             $Book tab $page -text $title
             my ScheduleTabAdd
             my Changed tabtitle {} {} page $page oldtitle $old title $title
@@ -5565,11 +5641,13 @@ oo::configurable create ::splitlayout::splitlayout {
         # Installs shared keyboard, focus and outside-click handling.
         #  entry - Positioned tab or pane title editor.
         set EditEntry $entry
+        set CheckingTitle 0
+        unset -nocomplain RejectedTitle
         set EditOwner [winfo toplevel $entry]
         raise $entry
         update idletasks
         bind $entry <Return> [namespace code {
-            my FinishTitleEdit 1
+            my SubmitTitleEdit
             break
         }]
         bind $entry <Escape> [namespace code {
@@ -5601,10 +5679,32 @@ oo::configurable create ::splitlayout::splitlayout {
             my FinishTitleEdit $commit
         }
     }
+    method SubmitTitleEdit {} {
+        # Return validates before closing. Both setters dismiss the editor on acceptance.
+        if {$CheckingTitle} {
+            return
+        }
+        set entry $EditEntry
+        set title [$entry get]
+        set CheckingTitle 1
+        try {
+            my CommitTitleEdit $EditTab $EditFrame [winfo parent $entry] $title
+        } finally {
+            set CheckingTitle 0
+        }
+        if {$EditEntry eq $entry} {
+            set RejectedTitle $title
+            focus $entry
+        }
+    }
     method FinishTitleEdit {commit} {
         # Closes the inline editor and releases its temporary click binding.
         #  commit - True to apply the entered title.
         if {![info exists EditEntry] || ($EditEntry eq {})} {
+            return
+        }
+        # A validator may temporarily move focus to a dialog.
+        if {$commit && $CheckingTitle} {
             return
         }
         set tab $EditTab
@@ -5624,6 +5724,10 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set parent [winfo parent $entry]
         set title [$entry get]
+        if {[info exists RejectedTitle] && ($title eq $RejectedTitle)} {
+            set commit 0
+        }
+        unset -nocomplain RejectedTitle
         if {[focus -displayof $entry] eq $entry} {
             focus $parent
         }
@@ -5631,6 +5735,14 @@ oo::configurable create ::splitlayout::splitlayout {
         if {!$commit} {
             return
         }
+        my CommitTitleEdit $tab $frame $parent $title
+    }
+    method CommitTitleEdit {tab frame parent title} {
+        # Routes the edit to its setter only if the original target still owns the editor.
+        #  tab - Edited page, or empty for a pane.
+        #  frame - Edited content frame, or empty for a tab.
+        #  parent - Notebook or header canvas.
+        #  title - Proposed text.
         if {$tab ne {} && [dict exists $Roots $tab]} {
             my SetTabTitle $tab $title
         } elseif {$frame ne {} && [dict exists $Headers $parent]} {
