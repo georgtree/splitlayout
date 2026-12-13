@@ -756,10 +756,21 @@ reuses a matching parent orientation, converts a leaf target into a split when n
 target in a new parent. Existing pane shares are divided equally at the insertion point.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">hide</span> <span class="pre">leaf</span></code> to release the pane’s space while retaining its content frame and widgets (see
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahide"><span class="std std-ref">hide</span></a>). The returned frame pathname doubles as its hidden token. Use
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahidden"><span class="std std-ref">hidden</span></a> to list these frames and <code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">frame</span></code> to restore one at its remembered position
-(see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a>). Hidden content is outside the logical tree. Hiding and showing respect subtree
-limits. A refused show can be retried. Use <code class="docutils literal notranslate"><span class="pre">remove</span> <span class="pre">frame</span></code> to discard hidden content (see
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">remove</span></a>).</p>
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahidden"><span class="std std-ref">hidden</span></a> to list these frames. By default, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a> restores the
+state at the time of hiding. A docked pane returns to its remembered position. A floating pane reopens
+directly with its saved title, geometry and native close policy. Its docking position is kept for later.
+Minimized or withdrawn windows reopen normally so the user can see them.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>frame<span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">hide</span><span class="w"> </span><span class="nv">$token</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>newToken<span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="nv">$frame</span><span class="k">]</span>
+<span class="nv">$layout</span><span class="w"> </span><span class="nv">hide</span><span class="w"> </span><span class="nv">$newToken</span>
+<span class="k">set</span><span class="w"> </span>leaf<span class="w"> </span><span class="k">[</span><span class="nv">$layout</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="nv">$frame</span><span class="w"> </span><span class="o">-</span>state<span class="w"> </span>docked<span class="k">]</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">docked</span></code> to force docking or <code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">floating</span></code> to open a separate window. A pane hidden
+while docked uses the default window title and close policy of <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aundock"><span class="std std-ref">undock</span></a> when
+opened as a window. The <code class="docutils literal notranslate"><span class="pre">-noundock</span></code> constraint prevents this conversion. Docking checks the destination
+subtree limits. A refused show leaves the pane hidden for retry. Use <code class="docutils literal notranslate"><span class="pre">remove</span> <span class="pre">frame</span></code> to discard hidden
+content (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aremove"><span class="std std-ref">remove</span></a>).</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">header</span> <span class="pre">leaf</span> <span class="pre">-closeaction</span> <span class="pre">hide</span></code> to make its header cross hide the content, <code class="docutils literal notranslate"><span class="pre">destroy</span></code> (the default) to
 delete it, or <code class="docutils literal notranslate"><span class="pre">none</span></code> to disable the button (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>). The setting follows the
 content. The separate <code class="docutils literal notranslate"><span class="pre">-nohide</span></code> flag blocks hiding from either the header or the command. A pane protected only
@@ -1847,7 +1858,9 @@ denotes the absence of a notebook selection. Adding the first tab or deleting th
 both events. A custom tab-add command produces the events for the operations it performs.</p>
 <p>Indices are zero-based. For a move, <code class="docutils literal notranslate"><span class="pre">side</span></code> names the destination option without its leading dash and
 <code class="docutils literal notranslate"><span class="pre">target</span></code> identifies its node or page. For a swap, <code class="docutils literal notranslate"><span class="pre">frames</span></code> gives the frames of <code class="docutils literal notranslate"><span class="pre">leaves</span></code> in their original
-order. For dock and show, <code class="docutils literal notranslate"><span class="pre">token</span></code> is the old floating token or hidden frame and <code class="docutils literal notranslate"><span class="pre">leaf</span></code> is the new ID.
+order. When docking or showing docked content, <code class="docutils literal notranslate"><span class="pre">token</span></code> is the old floating token or hidden frame
+and <code class="docutils literal notranslate"><span class="pre">leaf</span></code> is the new ID. When showing floating content, <code class="docutils literal notranslate"><span class="pre">leaf</span></code> is empty and <code class="docutils literal notranslate"><span class="pre">token</span></code> is the new
+floating token. Both page fields identify the remembered home page. Only one show event is sent.
 The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">proc</span><span class="w"> </span>layoutChanged<span class="w"> </span><span class="k">{</span><span class="nv">manager</span><span class="w"> </span>change<span class="k">}</span><span class="w"> </span><span class="k">{</span>
 <span class="w">    </span><span class="c"># The caller populates restored frames from its saved application data.</span>
@@ -1944,7 +1957,8 @@ aborts the default and propagates to the invoking command. Cancelled or replaced
 order and selection, node IDs, child order, orientations, normalized sash proportions, frame minimum sizes,
 constraints and explicit per-frame header and leaf settings. Each hidden or floating pane retains its return
 page, sibling anchors and share. Floating windows also retain their title, geometry, native state and close
-policy.</p>
+policy. A hidden pane with a saved <code class="docutils literal notranslate"><span class="pre">window</span></code> record stays hidden until <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a> reopens it.
+Hidden panes in older snapshots without this record default to docked.</p>
 <p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3arestore"><span class="std std-ref">restore</span></a> accepts a manager created with <code class="docutils literal notranslate"><span class="pre">-empty</span></code> or one that still has its unused
 constructor leaf. It creates empty frames and returns a dictionary mapping <strong>saved frame pathnames to new frame
 pathnames</strong>, including hidden and floating content. The caller can restore its own widgets and data using this
@@ -2669,7 +2683,7 @@ database; see the namespace resource reference.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aselecttab"><span class="std std-ref">selecttab</span></a></dt><dd><p>Selects a tab or queries the current selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a></dt><dd><p>Restores hidden content using the same placement and share rules as implicit docking.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a></dt><dd><p>Restores a hidden pane in its previous state or in the requested state.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"><span class="std std-ref">snapshot</span></a></dt><dd><p>Saves all pages and detached panes as a versioned Tcl dictionary.</p>
 </dd>
@@ -3171,7 +3185,8 @@ An unknown identifier or a split raises the same error as <a class="reference in
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>The leaf ID or floating token expires. The frame pathname remains valid.</p>
+<p>The leaf ID or floating token expires. The frame pathname remains valid. Hiding a floating
+pane saves its window settings for <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"><span class="std std-ref">show</span></a>.</p>
 <p class="rubric">Return value</p>
 <p>The retained frame pathname for use with show.</p>
 </section>
@@ -3513,16 +3528,22 @@ The root node identifier, or empty for a page without a tree.</p>
 </section>
 <section id="show">
 <span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3ashow"></span><span id="index-75"></span><span id="index-74"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#show" title="Link to this heading"></a></h4>
-<p>Restores hidden content using the same placement and share rules as implicit docking.</p>
-<pre class="literal-block"><strong>SPLITLAYOUTOBJ show</strong> <em>frame</em></pre>
+<p>Restores a hidden pane in its previous state or in the requested state.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ show</strong> <em>frame ?-state docked|floating?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">frame</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Retained content frame returned by hide or listed by hidden.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">state</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Force docked or floating. Omit to restore the state at hiding.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">frame</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Retained content frame returned by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahide"><span class="std std-ref">hide</span></a> or listed by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ahidden"><span class="std std-ref">hidden</span></a>.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Docking uses the remembered placement and share. A floating window keeps its docking anchors
+and reuses any saved title, geometry and native close policy. A refused show leaves the frame hidden.</p>
 <p class="rubric">Return value</p>
-<p>The new docked leaf identifier. A refused restoration leaves the frame hidden.</p>
+<p>A new docked leaf ID or a new floating token.</p>
 </section>
 <section id="snapshot">
 <span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3asnapshot"></span><span id="index-77"></span><span id="index-76"></span><h4><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h4>

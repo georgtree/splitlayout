@@ -5638,6 +5638,7 @@ foreach {method phrase} {
     undock {Move managed leaf content into a floating window}
     dock {Dock owned floating content}
     state {Return the layout state of a retained content frame}
+    show {Restore a hidden content frame}
     contents {List immediate application widgets in one pane or across the layout}
     split {Turn a leaf into a two-child split}
     move {Move an existing leaf without recreating its content}
@@ -5716,7 +5717,7 @@ test splitlayout-state-40.1 {state follows a retained frame through floating, hi
     lappend result [$m state $f]
     $m hide $token
     lappend result [$m state $f]
-    set leaf [$m show $f]
+    set leaf [$m show $f -state docked]
     lappend result [$m state $f]
     set token [$m undock $leaf]
     set leaf [$m dock $token]
@@ -5791,9 +5792,10 @@ test splitlayout-hide-40.3 {hidden content survives failed restoration and float
 } -body {
     [::sltest::floatgrip $m $token].delete invoke
     $m constraints [$m root] -maxleaves 1
-    set result [list [$m floating] [::sltest::blocked $m [list $m show $frame] -maxleaves] [expr {$frame in [$m hidden]}]]
+    set result [list [$m floating] [::sltest::blocked $m [list $m show $frame -state docked] -maxleaves]\
+            [expr {$frame in [$m hidden]}]]
     $m constraints [$m root] -maxleaves 2
-    set leaf [$m show $frame]
+    set leaf [$m show $frame -state docked]
     lappend result [expr {[$m frame $leaf] eq $frame}] [$m header $leaf -closeaction]
 } -cleanup {::sltest::cleanup} -result {{} 1 1 1 hide}
 
@@ -6093,7 +6095,7 @@ test splitlayout-header-43.3 {omitted buttons reserve no space and stay absent o
             [expr {[lindex [$m requiredsize $token] 0] < $width}]]
     set hidden [$m hide $token]
     $m header $hidden -buttons {dock}
-    set leaf [$m show $hidden]
+    set leaf [$m show $hidden -state docked]
     $m constraints $leaf -noundock 1
     set g [::sltest::grip $m $leaf]
     lappend result [$g.toggle instate disabled] [winfo exists $g.delete] [$m header $leaf -title]
@@ -6802,7 +6804,7 @@ test splitlayout-contentstyle-51.1 {alignments and outline follow content across
     $m header $frame -buttonside inherit
     $m leaf $frame -borderwidth inherit
     $m configure -headeropts {-buttonside right -titlealign center} -leafopts {-borderwidth 6}
-    set restored [$m show $frame]
+    set restored [$m show $frame -state docked]
     set grip [::sltest::grip $m $restored]
     ::sltest::settle $grip
     lappend result [$m header $restored -titlealign] [expr {[dict get [place info $grip.toggle] -relx] == 1}]\
@@ -7276,6 +7278,107 @@ test splitlayout-bindings-53.9 {removing a populated return slot reports its fra
     list [::sltest::operations] [expr {[dict get $slotChange removed] eq [list $path]}]\
             [expr {[dict get $hiddenChange removed] eq [list $hidden]}]
 } -cleanup {::sltest::cleanup} -result {{remove remove} 1 1}
+
+test splitlayout-show-54.7 {floating header hide and show preserve the window and emit only show} -setup {
+    set m [::sltest::setup -draghandles true]
+    lassign [$m split [$m root]] a b
+    set left [$m frame $a]
+    set f [$m frame $b]
+    pack [entry $f.e]
+    $f.e insert 0 retained
+    $m header $b -closeaction hide
+    set old [$m undock $b -geometry 380x230+470+150 -title {Test window} -onclose destroy]
+    ::sltest::settle $f.e
+    set geometry [wm geometry $f]
+    [::sltest::floatgrip $m $old].delete invoke
+    $m constraints $a -maxleaves 1
+    ::sltest::observe $m
+} -body {
+    set token [$m show $f]
+    ::sltest::settle $f.e
+    set window [$m floating $token]
+    set change [lindex $::sltest::changes 0]
+    set result [list [::sltest::operations] [$m state $f] [expr {$token ne $old}] \
+            [expr {[dict get $change token] eq $token && [dict get $change frame] eq $f}] \
+            [dict get $change leaf] [dict get $window title] [dict get $window onclose] \
+            [expr {[wm geometry $f] eq $geometry}] [$f.e get] [expr {[$m root] eq $a}] [$m hidden]]
+    $m constraints $a -maxleaves 2
+    set leaf [$m dock $token]
+    lappend result [expr {[$m children [$m root]] eq [list [$m node $left] $leaf]}]
+} -cleanup {::sltest::cleanup} -result {show floating 1 1 {} {Test window} destroy 1 retained 1 {} 1}
+
+test splitlayout-show-54.8 {force floating on an empty page, validate policy and retry the same frame} -setup {
+    set m [::sltest::setup -empty]
+    set leaf [$m addleaf]
+    $m constraints $leaf -noundock true
+    set f [$m hide $leaf]
+    ::sltest::observe $m
+} -body {
+    set result [list [catch {$m show $f -state invalid}] \
+            [::sltest::blocked $m [list $m show $f -state floating] -noundock] [$m state $f]]
+    $m constraints $f -noundock false
+    set token [$m show $f -state floating]
+    ::sltest::settle $f
+    lappend result [$m root] [$m state $f] [dict get [$m floating $token] onclose] [::sltest::operations]
+    $m hide $token
+    set leaf [$m show $f -state docked]
+    lappend result [expr {[$m root] eq $leaf}] [$m state $f]
+} -cleanup {::sltest::cleanup} -result {1 1 hidden {} floating dock show 1 docked}
+
+test splitlayout-show-54.9 {hidden floating snapshot preserves window metadata and home page across managers} -setup {
+    set m [::sltest::setup]
+    set home [$m addtab Home]
+    set other [$m addtab Other]
+    set root [$m root $home]
+    lassign [$m split $root] a b
+    set c [$m insert $b]
+    set token [$m undock $b -title Saved -onclose destroy -geometry 350x220+400+180]
+    set f [$m frame $token]
+    ::sltest::settle $f
+    set geometry [wm geometry $f]
+    $m hide $token
+    $m selecttab $other
+    set data [$m snapshot]
+    $m destroy
+    set n [splitlayout .sltest.new -empty]
+    pack $n -expand 1 -fill both
+} -body {
+    set invalid $data
+    dict set invalid panes $f window geometry bad
+    set result [list [catch {$n restore $invalid}] [$n tabs]]
+    set new [dict get [$n restore $data] $f]
+    lappend result [$n state $new] [$n floating]
+    set token [$n show $new]
+    ::sltest::settle $new
+    set window [$n floating $token]
+    lappend result [dict get $window title] [dict get $window onclose] [expr {[wm geometry $new] eq $geometry}]
+    set leaf [$n dock $token]
+    lappend result [expr {[$n children $root] eq [list $a $leaf $c]}] [$n tabtitle [$n selecttab]]
+} -cleanup {::sltest::cleanup} -result {1 {} hidden {} Saved destroy 1 1 Other}
+
+test splitlayout-show-54.10 {failed promotion leaves a withdrawn pane hidden and ready for retry} -setup {
+    set m [::sltest::setup -draghandles true]
+    set leaf [$m root]
+    set f [$m frame $leaf]
+    set token [$m undock $leaf -title Retry]
+    ::sltest::settle $f
+    wm withdraw $f
+    $m hide $token
+    ::sltest::observe $m
+    oo::objdefine $m {
+        ::oo::objdefine::method SetFloatingState {frame state} {
+            error {test promotion failure}
+        }
+    }
+} -body {
+    set failed [catch {$m show $f} msg]
+    set result [list $failed $msg [$m state $f] [$m floating] [::sltest::operations] \
+            [expr {[winfo toplevel $f] eq [winfo toplevel $m]}]]
+    oo::objdefine $m {::oo::objdefine::deletemethod SetFloatingState}
+    set token [$m show $f]
+    ::sltest::settle $f
+    lappend result [$m state $f] [wm title $f] [::sltest::operations]
+} -cleanup {::sltest::cleanup} -result {1 {test promotion failure} hidden {} {} 1 floating Retry show}
 
 test splitlayout-snapshot-54.1 {restore preserves node IDs, sash shares and frame metadata independently of Tk paths}\
         -setup {

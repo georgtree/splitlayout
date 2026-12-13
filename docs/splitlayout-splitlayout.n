@@ -79,7 +79,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ selecttab\fP \fI?page?\fP
 .br
-\fBSPLITLAYOUTOBJ show\fP \fIframe\fP
+\fBSPLITLAYOUTOBJ show\fP \fIframe ?-state docked|floating?\fP
 .br
 \fBSPLITLAYOUTOBJ snapshot\fP \fI\fP
 .br
@@ -800,10 +800,25 @@ target in a new parent\&. Existing pane shares are divided equally at the insert
 .PP
 Use hide leaf to release the pane's space while retaining its content frame and widgets (see
 \fIhide\fP)\&. The returned frame pathname doubles as its hidden token\&. Use
-\fIhidden\fP to list these frames and show frame to restore one at its remembered position
-(see \fIshow\fP)\&. Hidden content is outside the logical tree\&. Hiding and showing respect subtree
-limits\&. A refused show can be retried\&. Use remove frame to discard hidden content (see
-\fIremove\fP)\&.
+\fIhidden\fP to list these frames\&. By default, \fIshow\fP restores the
+state at the time of hiding\&. A docked pane returns to its remembered position\&. A floating pane reopens
+directly with its saved title, geometry and native close policy\&. Its docking position is kept for later\&.
+Minimized or withdrawn windows reopen normally so the user can see them\&.
+.PP
+.RS 4n
+.nf
+set frame [$layout hide $token]
+set newToken [$layout show $frame]
+$layout hide $newToken
+set leaf [$layout show $frame -state docked]
+.fi
+.RE
+.PP
+Use -state docked to force docking or -state floating to open a separate window\&. A pane hidden
+while docked uses the default window title and close policy of \fIundock\fP when
+opened as a window\&. The -noundock constraint prevents this conversion\&. Docking checks the destination
+subtree limits\&. A refused show leaves the pane hidden for retry\&. Use remove frame to discard hidden
+content (see \fIremove\fP)\&.
 .PP
 Use header leaf -closeaction hide to make its header cross hide the content, destroy (the default) to
 delete it, or none to disable the button (see \fIheader\fP)\&. The setting follows the
@@ -1871,7 +1886,9 @@ both events\&. A custom tab-add command produces the events for the operations i
 .PP
 Indices are zero-based\&. For a move, side names the destination option without its leading dash and
 target identifies its node or page\&. For a swap, frames gives the frames of leaves in their original
-order\&. For dock and show, token is the old floating token or hidden frame and leaf is the new ID\&.
+order\&. When docking or showing docked content, token is the old floating token or hidden frame
+and leaf is the new ID\&. When showing floating content, leaf is empty and token is the new
+floating token\&. Both page fields identify the remembered home page\&. Only one show event is sent\&.
 The proportions list follows child order\&. Sash motion and ordinary window resizes produce no change event\&.
 .PP
 .RS 4n
@@ -1965,7 +1982,8 @@ $manager configure -headeractioncommand confirmClose
 order and selection, node IDs, child order, orientations, normalized sash proportions, frame minimum sizes,
 constraints and explicit per-frame header and leaf settings\&. Each hidden or floating pane retains its return
 page, sibling anchors and share\&. Floating windows also retain their title, geometry, native state and close
-policy\&.
+policy\&. A hidden pane with a saved window record stays hidden until \fIshow\fP reopens it\&.
+Hidden panes in older snapshots without this record default to docked\&.
 .PP
 \fIrestore\fP accepts a manager created with -empty or one that still has its unused
 constructor leaf\&. It creates empty frames and returns a dictionary mapping \fBsaved frame pathnames to new frame
@@ -2385,7 +2403,7 @@ selecttab
 Selects a tab or queries the current selection\&.
 .TP
 show
-Restores hidden content using the same placement and share rules as implicit docking\&.
+Restores a hidden pane in its previous state or in the requested state\&.
 .TP
 snapshot
 Saves all pages and detached panes as a versioned Tcl dictionary\&.
@@ -3071,7 +3089,8 @@ Docked leaf ID, floating token, or already hidden frame\&.
 .PP
 \fBDescription\fR
 .PP
-The leaf ID or floating token expires\&. The frame pathname remains valid\&.
+The leaf ID or floating token expires\&. The frame pathname remains valid\&. Hiding a floating
+pane saves its window settings for \fIshow\fP\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -3588,22 +3607,30 @@ Selected page pathname, or empty for a plain layout\&.
 \fBshow\fR (::splitlayout::splitlayout)
 .RE
 .PP
-Restores hidden content using the same placement and share rules as implicit docking\&.
+Restores a hidden pane in its previous state or in the requested state\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ show\fP \fIframe\fP
+\fBSPLITLAYOUTOBJ show\fP \fIframe ?-state docked|floating?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
+-state state
+Force docked or floating\&. Omit to restore the state at hiding\&.
+.TP
 frame
-Retained content frame returned by hide or listed by hidden\&.
+Retained content frame returned by \fIhide\fP or listed by \fIhidden\fP\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Docking uses the remembered placement and share\&. A floating window keeps its docking anchors
+and reuses any saved title, geometry and native close policy\&. A refused show leaves the frame hidden\&.
 .PP
 \fBReturn value\fR
 .PP
-The new docked leaf identifier\&. A refused restoration leaves the frame hidden\&.
+A new docked leaf ID or a new floating token\&.
 .PP
 .RS -4n
 \fBsnapshot\fR (::splitlayout::splitlayout)

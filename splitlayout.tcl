@@ -892,10 +892,23 @@ namespace eval ::splitlayout {
 
         Use `hide leaf` to release the pane's space while retaining its content frame and widgets (see
         [hide][splitlayout.hide]). The returned frame pathname doubles as its hidden token. Use
-        [hidden][splitlayout.hidden] to list these frames and `show frame` to restore one at its remembered position
-        (see [show][splitlayout.show]). Hidden content is outside the logical tree. Hiding and showing respect subtree
-        limits. A refused show can be retried. Use `remove frame` to discard hidden content (see
-        [remove][splitlayout.remove]).
+        [hidden][splitlayout.hidden] to list these frames. By default, [show][splitlayout.show] restores the
+        state at the time of hiding. A docked pane returns to its remembered position. A floating pane reopens
+        directly with its saved title, geometry and native close policy. Its docking position is kept for later.
+        Minimized or withdrawn windows reopen normally so the user can see them.
+
+        ```tcl
+        set frame [$layout hide $token]
+        set newToken [$layout show $frame]
+        $layout hide $newToken
+        set leaf [$layout show $frame -state docked]
+        ```
+
+        Use `-state docked` to force docking or `-state floating` to open a separate window. A pane hidden
+        while docked uses the default window title and close policy of [undock][splitlayout.undock] when
+        opened as a window. The `-noundock` constraint prevents this conversion. Docking checks the destination
+        subtree limits. A refused show leaves the pane hidden for retry. Use `remove frame` to discard hidden
+        content (see [remove][splitlayout.remove]).
 
         Use `header leaf -closeaction hide` to make its header cross hide the content, `destroy` (the default) to
         delete it, or `none` to disable the button (see [header][splitlayout.header]). The setting follows the
@@ -1812,7 +1825,9 @@ namespace eval ::splitlayout {
 
         Indices are zero-based. For a move, `side` names the destination option without its leading dash and
         `target` identifies its node or page. For a swap, `frames` gives the frames of `leaves` in their original
-        order. For dock and show, `token` is the old floating token or hidden frame and `leaf` is the new ID.
+        order. When docking or showing docked content, `token` is the old floating token or hidden frame
+        and `leaf` is the new ID. When showing floating content, `leaf` is empty and `token` is the new
+        floating token. Both page fields identify the remembered home page. Only one show event is sent.
         The proportions list follows child order. Sash motion and ordinary window resizes produce no change event.
 
         ```tcl
@@ -1893,7 +1908,8 @@ namespace eval ::splitlayout {
         order and selection, node IDs, child order, orientations, normalized sash proportions, frame minimum sizes,
         constraints and explicit per-frame header and leaf settings. Each hidden or floating pane retains its return
         page, sibling anchors and share. Floating windows also retain their title, geometry, native state and close
-        policy.
+        policy. A hidden pane with a saved `window` record stays hidden until [show][splitlayout.show] reopens it.
+        Hidden panes in older snapshots without this record default to docked.
 
         [restore][splitlayout.restore] accepts a manager created with `-empty` or one that still has its unused
         constructor leaf. It creates empty frames and returns a dictionary mapping **saved frame pathnames to new frame
@@ -3492,7 +3508,10 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set nodes $id $record
         }
         dict for {frame placement} $Hidden {
-            dict set panes $frame [dict create state hidden placement $placement]
+            dict set panes $frame [dict create state hidden placement [dict remove $placement window]]
+            if {[dict exists $placement window]} {
+                dict set panes $frame window [dict get $placement window]
+            }
         }
         dict for {token data} $Floating {
             set frame [dict get $data frame]
@@ -4337,12 +4356,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set frame [my frame $id]
         set parent [my parent $id]
         my ValidateOperation undock $id
-        set width [expr {max(1,[winfo width $frame])}]
-        set height [expr {max(1,[winfo height $frame])}]
-        set geometry ${width}x${height}+[winfo rootx $frame]+[winfo rooty $frame]
-        if {[dict exists $opts geometry]} {
-            set geometry [dict get $opts geometry]
-        }
+        set geometry [dict getdef $opts geometry [my FloatingGeometry $frame]]
         my CancelDrag
         set page [my NodePage $id]
         my CaptureAll [list $page]
@@ -4410,7 +4424,8 @@ oo::configurable create ::splitlayout::splitlayout {
     method hide {args} {
         # Unmaps a leaf or floating window and retains its application widgets.
         #  id - Docked leaf ID, floating token, or already hidden frame.
-        # The leaf ID or floating token expires. The frame pathname remains valid.
+        # The leaf ID or floating token expires. The frame pathname remains valid. Hiding a floating
+        # pane saves its window settings for [show].
         # Returns: The retained frame pathname for use with show.
         # Synopsis: id
         argparse -pfirst -help {Hide content and return its retained frame pathname} {
@@ -4424,6 +4439,7 @@ oo::configurable create ::splitlayout::splitlayout {
         my CancelDrag
         if {[dict exists $Floating $id]} {
             set placement [dict get $Floating $id placement]
+            dict set placement window [dict remove [my floating $id] id frame]
             my UnmanageFloating $id $frame
             dict unset Floating $id
         } else {
@@ -4439,20 +4455,69 @@ oo::configurable create ::splitlayout::splitlayout {
         return $frame
     }
     method show {args} {
-        # Restores hidden content using the same placement and share rules as implicit docking.
-        #  frame - Retained content frame returned by hide or listed by hidden.
-        # Returns: The new docked leaf identifier. A refused restoration leaves the frame hidden.
-        # Synopsis: frame
-        argparse -pfirst -help {Restore a hidden content frame and return its new leaf ID} {
+        # Restores a hidden pane in its previous state or in the requested state.
+        #  frame - Retained content frame returned by [hide] or listed by [hidden].
+        #  -state state - Force docked or floating. Omit to restore the state at hiding.
+        #
+        # Docking uses the remembered placement and share. A floating window keeps its docking anchors
+        # and reuses any saved title, geometry and native close policy. A refused show leaves the frame hidden.
+        # Returns: A new docked leaf ID or a new floating token.
+        # Synopsis: frame ?-state docked|floating?
+        set opts [argparse -inline -pfirst -help {Restore a hidden content frame and return its leaf ID or floating token} {
             {frame -help {Hidden content frame pathname}}
-        }
+            {-state= -enum {docked floating} -help {Override the remembered docked or floating state}}
+        }]
+        set frame [dict get $opts frame]
         if {![dict exists $Hidden $frame]} {
             return -code error "unknown hidden content '$frame'"
         }
-        return [my RestoreContent $frame {} [dict get $Hidden $frame] 0]
+        set placement [dict get $Hidden $frame]
+        set wasFloating [dict exists $placement window]
+        set state [dict getdef $opts state [expr {$wasFloating ? {floating} : {docked}}]]
+        if {$state eq {docked}} {
+            return [my RestoreContent $frame {} $placement 0]
+        }
+        if {$wasFloating} {
+            set window [dict get $placement window]
+            dict unset placement window
+        } else {
+            if {[my constraints $frame -noundock]} {
+                my ConstraintError $frame -noundock {undocking is disabled}
+            }
+            set window [dict create title splitlayout geometry [my FloatingGeometry $frame] onclose dock state normal]
+        }
+        return [my ShowFloating $frame $placement $window]
     }
 
     ### Detached content management
+    method ShowFloating {frame placement window} {
+        # Promotes hidden content directly, retaining its docking placement if promotion fails.
+        #  frame - Hidden content frame.
+        #  placement - Remembered return page, anchors and share.
+        #  window - Native window settings to apply.
+        # Returns: New floating token.
+        my CancelDrag
+        set page [dict get $placement page]
+        set state [expr {[dict get $window state] eq {zoomed} ? {zoomed} : {normal}}]
+        try {
+            set token [my MakeFloating $frame $placement [dict get $window title] [dict get $window geometry]\
+                               [dict get $window onclose]]
+            my SetFloatingState $frame $state
+        } on error {message options} {
+            if {[info exists token]} {
+                my UnmanageFloating $token $frame
+                dict unset Floating $token
+            } elseif {[winfo exists $frame] && [winfo toplevel $frame] eq $frame} {
+                wm forget $frame
+            }
+            return -options $options $message
+        }
+        dict unset Hidden $frame
+        my RefreshMinimums
+        my RefreshNestedOwners $frame
+        my Changed show {} {} oldpage $page page $page leaf {} frame $frame token $token
+        return $token
+    }
     method ReleaseLeaf {id parent page} {
         # Removes an already detached leaf from the tree and promotes a sole survivor.
         my ForgetNode $id
@@ -4737,7 +4802,7 @@ oo::configurable create ::splitlayout::splitlayout {
                     return -code error {invalid docking anchor}
                 }
             }
-            if {$state eq {floating}} {
+            if {$state eq {floating} || [dict exists $pane window]} {
                 set win [dict get $pane window]
                 dict get $win title
                 if {([dict get $win onclose] ni {dock destroy}) ||\
@@ -4808,12 +4873,15 @@ oo::configurable create ::splitlayout::splitlayout {
                 continue
             }
             set frame [dict get $frames $old]
-            set placement [dict get $pane placement]
+            set placement [dict remove [dict get $pane placement] window]
             dict set placement page [dict get $pageMap [dict get $placement page]]
             if {[dict exists $placement division]} {
                 dict set placement division [my Normalize [dict get $placement division] 2]
             }
             if {$state eq {hidden}} {
+                if {[dict exists $pane window]} {
+                    dict set placement window [dict get $pane window]
+                }
                 dict set Hidden $frame $placement
             } else {
                 set win [dict get $pane window]
@@ -7250,6 +7318,14 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
         return {}
+    }
+    method FloatingGeometry {frame} {
+        # Builds a default window geometry from the retained content frame.
+        #  frame - Content frame to promote.
+        # Returns: Tk geometry string including the screen position.
+        set width [expr {max(1,[winfo width $frame])}]
+        set height [expr {max(1,[winfo height $frame])}]
+        return ${width}x${height}+[winfo rootx $frame]+[winfo rooty $frame]
     }
     method MakeFloating {frame placement title geometry onclose} {
         # Promotes a content frame and registers it with the layout manager.
