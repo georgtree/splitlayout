@@ -5637,6 +5637,7 @@ foreach {method phrase} {
     tabtitle {Query or set the title of a notebook page}
     undock {Move managed leaf content into a floating window}
     dock {Dock owned floating content}
+    state {Return the layout state of a retained content frame}
     contents {List immediate application widgets in one pane or across the layout}
     split {Turn a leaf into a two-child split}
     move {Move an existing leaf without recreating its content}
@@ -5703,6 +5704,44 @@ test splitlayout-help-42.4 {per-option details include defaults enums and destin
             [string match {*Child retaining the existing content frame*} $output]\
             [string match {*Place before a non-root target*} $movement] $result $result2
 } -cleanup {::sltest::cleanup} -result {1 1 1 1 {} {}}
+
+test splitlayout-state-40.1 {state follows a retained frame through floating, hiding and docking} -setup {
+    set m [::sltest::setup -draghandles true]
+    lassign [$m split [$m root]] a b
+    set f [$m frame $a]
+    $m header $a -closeaction hide
+} -body {
+    set result [list [$m state $f]]
+    set token [$m undock $a]
+    lappend result [$m state $f]
+    $m hide $token
+    lappend result [$m state $f]
+    set leaf [$m show $f]
+    lappend result [$m state $f]
+    set token [$m undock $leaf]
+    set leaf [$m dock $token]
+    lappend result [$m state $f]
+    set grip [::sltest::grip $m $leaf]
+    $grip.delete invoke
+    lappend result [$m state $f]
+    $m remove $f
+    lappend result [catch {$m state $f}]
+} -cleanup {::sltest::cleanup} -result {docked floating hidden docked docked hidden 1}
+
+test splitlayout-state-40.2 {state checks frame ownership independently of the selected tab} -setup {
+    set m [::sltest::setup -draghandles true]
+    set page [$m addtab Main]
+    set root [$m root $page]
+    lassign [$m split $root] a b
+    set f [$m frame $a]
+    set inner [splitlayout $f.inner]
+    set other [$m addtab Other]
+    $m selecttab $other
+} -body {
+    list [$m state $f] [$inner state [$inner frame [$inner root]]] \
+            [catch {$m state [$inner frame [$inner root]]}] [catch {$m state [$m widget $a]}] \
+            [catch {$m state [$m panedwindow $root]}] [catch {$m state $inner}] [catch {$m state $a}]
+} -cleanup {::sltest::cleanup} -result {docked docked 1 1 1 1 1}
 
 test splitlayout-hide-40.1 {header hides protected content and show restores its state and share} -setup {
     set m [::sltest::setup]

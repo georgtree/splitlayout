@@ -353,6 +353,18 @@ namespace eval ::splitlayout {
         [requiredsize][splitlayout.requiredsize]. Use the page pathname returned by [addtab][splitlayout.addtab] for
         tab commands such as [tabtitle][splitlayout.tabtitle].
 
+        Keep the content frame pathname to query the pane with [state][splitlayout.state] across changes
+        of leaf ID or floating token. For example, a View menu can refresh its checkbutton variable in its
+        `-postcommand` after the user closes a pane with `-closeaction hide`.
+
+        ```tcl
+        set consoleFrame [.layout frame $consoleLeaf]
+        .layout header $consoleLeaf -closeaction hide
+        set consoleVisible [expr {[.layout state $consoleFrame] ne "hidden"}]
+        ```
+
+        A pane on an unselected tab is still `docked`. A minimized floating window is still `floating`.
+
         ### Inspecting the layout
         Use [type][splitlayout.type] to distinguish a leaf from a split, [parent][splitlayout.parent] and
         [children][splitlayout.children] to walk the tree, and [leaves][splitlayout.leaves] to list its leaves.
@@ -3243,6 +3255,31 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my Check $id leaf
         return [dict get $Nodes $id widget]
+    }
+    method state {args} {
+        # Returns the layout state of a retained content frame.
+        #  frame - Exact content frame pathname returned by [frame].
+        #
+        # The state follows the pane across tab changes, docking and hiding. Unknown frames and frames
+        # owned by another manager raise an error.
+        #
+        # Returns: One of `docked`, `floating` or `hidden`.
+        # Synopsis: frame
+        argparse -pfirst -help {Return the layout state of a retained content frame} {
+            {frame -help {Content frame pathname returned by the frame command}}
+        }
+        if {[dict exists $Hidden $frame]} {
+            return hidden
+        }
+        if {[my FloatingToken $frame] ne {}} {
+            return floating
+        }
+        dict for {id data} $Nodes {
+            if {[dict get $data type] eq {leaf} && [dict get $data widget] eq $frame} {
+                return docked
+            }
+        }
+        return -code error "unknown content frame '$frame'"
     }
     method contents {args} {
         # Lists immediate application widgets in one pane or across the layout.
@@ -7075,6 +7112,17 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return [list $side $target $replace $division]
     }
+    method FloatingToken {frame} {
+        # Finds the floating token associated with a retained frame.
+        #  frame - Exact content frame pathname.
+        # Returns: The token, or an empty string when the frame is not floating.
+        dict for {token data} $Floating {
+            if {[dict get $data frame] eq $frame} {
+                return $token
+            }
+        }
+        return {}
+    }
     method FloatingFrame {id} {
         # Validates a floating token and returns its retained content frame.
         #  id - Floating token owned by this manager.
@@ -7270,11 +7318,9 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$Closing} {
             return
         }
-        dict for {id data} $Floating {
-            if {[dict get $data frame] eq $path} {
-                dict unset Floating $id
-                return
-            }
+        set token [my FloatingToken $path]
+        if {$token ne {}} {
+            dict unset Floating $token
         }
     }
     method FloatingPosition {frame geometry} {
@@ -7864,12 +7910,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set id [my node $frame]
         if {$id eq {}} {
-            dict for {token data} $Floating {
-                if {[dict get $data frame] eq $frame} {
-                    set id $token
-                    break
-                }
-            }
+            set id [my FloatingToken $frame]
             if {$id eq {}} {
                 return
             }

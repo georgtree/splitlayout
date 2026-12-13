@@ -85,6 +85,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ split\fP \fInode ?-orient orientation? ?-ratio fraction? ?-keep child?\fP
 .br
+\fBSPLITLAYOUTOBJ state\fP \fIframe\fP
+.br
 \fBSPLITLAYOUTOBJ swap\fP \fIa b\fP
 .br
 \fBSPLITLAYOUTOBJ tabs\fP \fI\fP
@@ -176,6 +178,20 @@ pane's current state\&.
 A split ID also works with \fIconstraints\fP and
 \fIrequiredsize\fP\&. Use the page pathname returned by \fIaddtab\fP for
 tab commands such as \fItabtitle\fP\&.
+.PP
+Keep the content frame pathname to query the pane with \fIstate\fP across changes
+of leaf ID or floating token\&. For example, a View menu can refresh its checkbutton variable in its
+-postcommand after the user closes a pane with -closeaction hide\&.
+.PP
+.RS 4n
+.nf
+set consoleFrame [\&.layout frame $consoleLeaf]
+\&.layout header $consoleLeaf -closeaction hide
+set consoleVisible [expr {[\&.layout state $consoleFrame] ne "hidden"}]
+.fi
+.RE
+.PP
+A pane on an unselected tab is still docked\&. A minimized floating window is still floating\&.
 .SS "INSPECTING THE LAYOUT"
 .PP
 Use \fItype\fP to distinguish a leaf from a split, \fIparent\fP and
@@ -2377,6 +2393,9 @@ Saves all pages and detached panes as a versioned Tcl dictionary\&.
 \fIsplit\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Replaces a leaf with a split containing two new leaves\&.
 .TP
+state
+Returns the layout state of a retained content frame\&. One of docked, floating or hidden\&.
+.TP
 swap
 Exchanges the content frames assigned to two leaves\&.
 .TP
@@ -3639,6 +3658,34 @@ child starts with an empty frame\&. Existing pane proportions are captured befor
 \fBReturn value\fR
 .PP
 The two new leaf identifiers in pane order\&.
+.PP
+.RS -4n
+\fBstate\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Returns the layout state of a retained content frame\&.
+One of docked, floating or hidden\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ state\fP \fIframe\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Exact content frame pathname returned by \fIframe\fP\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The state follows the pane across tab changes, docking and hiding\&. Unknown frames and frames
+owned by another manager raise an error\&.
+.PP
+\fBReturn value\fR
+.PP
+Returns the layout state of a retained content frame\&.
+One of docked, floating or hidden\&.
 .PP
 .RS -4n
 \fBswap\fR (::splitlayout::splitlayout)
