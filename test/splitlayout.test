@@ -199,7 +199,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
--lockbuttonmode -opaqueresize -padding -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
+-lockbuttonmode -opaqueresize -padding -protectlastpane -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
 -tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
@@ -4311,6 +4311,88 @@ test splitlayout-constraints-29.25 {limits on moved subtree and destination ance
     list $rejected [$m constraints $a -maxdepth] [llength [$m leaves]]
 } -cleanup {::sltest::cleanup} -result {1 0 3}
 
+
+test splitlayout-protectlastpane-29.26 {protection follows the surviving pane and updates header actions} -setup {
+    set m [::sltest::setup -draghandles true]
+    set root [$m root]
+    set f [$m frame $root]
+    pack [entry $f.e]
+    ::sltest::settle $f.e
+} -body {
+    set g [::sltest::grip $m $root]
+    set result [list [$m configure -protectlastpane] [$g.delete instate !disabled]]
+    $m configure -protectlastpane true
+    lappend result [$g.delete instate disabled] [$g.toggle instate disabled]
+    foreach op {remove hide undock} {
+        lappend result [::sltest::blocked $m [list $m $op $root] -protectlastpane]
+    }
+    lassign [$m split $root] a b
+    set g [::sltest::grip $m $a]
+    lappend result [$g.delete instate !disabled] [$g.toggle instate !disabled]
+    $m remove $b
+    $m header $a -closeaction hide
+    set g [::sltest::grip $m $a]
+    lappend result [$g.delete instate disabled] [$g.toggle instate disabled] [winfo exists $f.e]
+    lappend result [catch {$m configure -protectlastpane invalid}] [$m configure -protectlastpane]
+    $m configure -protectlastpane false
+    lappend result [$g.delete instate !disabled] [$g.toggle instate !disabled]
+    $m remove $a
+    lappend result [winfo exists $f.e]
+} -cleanup {::sltest::cleanup} -result {0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0}
+
+test splitlayout-protectlastpane-29.27 {floating and hidden panes do not count or acquire protection} -setup {
+    set m [::sltest::setup -protectlastpane true -draghandles true]
+    lassign [$m split [$m root]] a b
+    set token [$m undock $b]
+    lassign [$m split $a] first second
+    set hidden [$m hide $second]
+} -body {
+    set g [::sltest::grip $m $first]
+    set fg [::sltest::floatgrip $m $token]
+    set result [list [$g.delete instate disabled] [$g.toggle instate disabled] [$fg.delete instate !disabled] \
+            [::sltest::blocked $m [list $m remove $first] -protectlastpane]]
+    $m remove $token
+    $m remove $hidden
+    lappend result [$m floating] [$m hidden] [expr {[$m root] eq $first}]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 {} {} 1}
+
+test splitlayout-protectlastpane-29.28 {protection is per page and permits deletion of a whole tab} -setup {
+    set m [::sltest::setup -protectlastpane true]
+    set p [$m addtab First]
+    set a [$m root $p]
+    set q [$m addtab Second]
+    set b [$m root $q]
+    set empty [$m addtab Empty -empty]
+} -body {
+    set result [list [$m root $empty]]
+    foreach cmd [list [list $m move $a -right $b] [list $m move $a -tab $empty] [list $m remove $a]] {
+        lappend result [::sltest::blocked $m $cmd -protectlastpane]
+    }
+    lassign [$m split $a] x y
+    lappend result [::sltest::blocked $m [list $m remove $a] -protectlastpane]
+    $m selecttab $p
+    lappend result [::sltest::blocked $m [list $m clear] -protectlastpane]
+    $m move $x -tab $empty
+    lappend result [::sltest::blocked $m [list $m hide $x] -protectlastpane]
+    $m deletetab $p
+    lappend result [expr {[$m tabs] eq [list $q $empty]}] [expr {[$m root $empty] eq $x}]
+} -cleanup {::sltest::cleanup} -result {{} 1 1 1 1 1 1 1 1}
+
+test splitlayout-protectlastpane-29.29 {option database protection rejects an outside drop without a preview} -setup {
+    option add *splitlayoutProtectLastPane true userDefault
+    set m [::sltest::setup -draghandles true]
+    set a [$m root]
+    set dest [list [expr {[winfo rootx $m]+[winfo width $m]+30}] [winfo rooty $m]]
+} -body {
+    set g [::sltest::dockstart $m $a $dest]
+    set target [dict get [::sltest::dockstate $m] target]
+    ::sltest::dockevent $g <ButtonRelease-1> $dest
+    update
+    list [$m configure -protectlastpane] $target [$m floating] [expr {[$m root] eq $a}] [grab current $m]
+} -cleanup {
+    option add *splitlayoutProtectLastPane false userDefault
+    ::sltest::cleanup
+} -result {1 {} {} 1 {}}
 
 test splitlayout-locked-30.1 {locking is explicit and relaxing either movement flag releases boundary protection}\
         -setup {

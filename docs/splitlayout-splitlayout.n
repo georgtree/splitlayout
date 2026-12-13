@@ -5,9 +5,9 @@
 .SH NAME
 splitlayout - Commands in namespace splitlayout
 .SH SYNOPSIS
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 \fBSPLITLAYOUTOBJ destroy\fP
 .br
@@ -1022,6 +1022,24 @@ pane, or changing geometry in a way that invalidates the gesture also cancels it
 Preview motion is coalesced at idle\&. window can reduce content exposures on composited desktops, but
 appearance depends on Tk and the window manager; it does not guarantee atomic repainting of application
 widgets\&.
+.SS "PROTECTING THE LAST DOCKED PANE"
+.PP
+Set -protectlastpane true to keep at least one existing docked pane on each populated page\&. The
+default is false\&. Floating and hidden panes do not count\&. A page created with -empty may start
+empty\&. Protection begins when it receives its first pane\&.
+.PP
+.RS 4n
+.nf
+set plots [splitlayout \&.plots -draghandles true -protectlastpane true]
+.fi
+.RE
+.PP
+The last pane's close and undock buttons are disabled\&. \fIremove\fP,
+\fIhide\fP, \fIundock\fP and a cross-page \fImove\fP
+cannot take the last pane away\&. \fIclear\fP and removal of the entire root also
+discard every docked pane and are blocked\&. These operations raise a
+SPLITLAYOUT CONSTRAINT -protectlastpane error\&. Splitting or adding a pane restores the usual
+actions, subject to other constraints\&. \fIdeletetab\fP can still delete the whole page\&.
 .SS "PER-NODE CONSTRAINTS"
 .PP
 Use constraints id to query settings including defaults, constraints id option to query one value, and
@@ -1985,6 +2003,7 @@ ordinary new panes should handle restore separately if the caller populates the 
 │ -height                  │ 600             │ Creation, configure │ Nonnegative requested hull height in pixels\&.      │
 │ -opaqueresize            │ true            │ Creation, configure │ Resize pane content continuously while dragging a │
 │                          │                 │                     │ sash\&.                                             │
+│ -protectlastpane         │ false           │ Creation, configure │ Keep the last docked pane on each populated page\&. │
 │ -sashpreview             │ window          │ Creation, configure │ Deferred preview mode: window, inline, or none\&.   │
 │ -lockbuttonmode          │ all             │ Creation, configure │ Lock all edges (all) or only immediate parent     │
 │                          │                 │                     │ split boundaries (outer)\&.                         │
@@ -2146,6 +2165,8 @@ set docking [$styled configure -dockopts]
 │ -lockbuttonmode        │                  │ splitlayoutLockButtonMod │ SplitlayoutLockButtonMo │ all                 │
 │                        │                  │ e                        │ de                      │                     │
 │ -opaqueresize          │                  │ splitlayoutOpaqueResize  │ SplitlayoutOpaqueResize │ true                │
+│ -protectlastpane       │                  │ splitlayoutProtectLastPa │ SplitlayoutProtectLastP │ false               │
+│                        │                  │ ne                       │ ane                     │                     │
 │ -sashpreview           │                  │ splitlayoutSashPreview   │ SplitlayoutSashPreview  │ window              │
 │ -sashpreviewopts       │ -color           │ splitlayoutSashPreviewCo │ SplitlayoutSashPreviewC │ #606060             │
 │                        │                  │ lor                      │ olor                    │                     │
@@ -2429,6 +2450,9 @@ Readable, writable\&. Boolean enabling live sash resizing; default true\&. Value
 -padding
 Readable, writable\&. Internal hull padding, delegated to the ttk frame\&.
 .TP
+-protectlastpane
+Readable, writable\&. Boolean protecting the last docked pane on each page; default false\&. Changing the value updates header actions immediately\&. See \fIProtecting the last docked pane\fP\&.
+.TP
 -relief
 Readable, writable\&. Hull relief, delegated to the ttk frame\&.
 .TP
@@ -2487,9 +2511,9 @@ Readable, writable\&. Requested hull width, delegated to the ttk frame; construc
 .PP
 Creates a split layout with one root leaf by default\&.
 .RS 4n
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 .RE
 .PP
@@ -2528,6 +2552,9 @@ Lock-button side policy all or outer; default all\&.
 .TP
 -opaqueresize boolean
 Enable live sash resizing; default true\&.
+.TP
+-protectlastpane boolean
+Keep the last docked pane on each populated page; default false\&.
 .TP
 -sashpreview mode
 Deferred preview mode: window, inline, or none; default window\&.

@@ -1094,6 +1094,22 @@ namespace eval ::splitlayout {
         appearance depends on Tk and the window manager; it does not guarantee atomic repainting of application
         widgets.
 
+        ### Protecting the last docked pane
+        Set `-protectlastpane true` to keep at least one existing docked pane on each populated page. The
+        default is `false`. Floating and hidden panes do not count. A page created with `-empty` may start
+        empty. Protection begins when it receives its first pane.
+
+        ```tcl
+        set plots [splitlayout .plots -draghandles true -protectlastpane true]
+        ```
+
+        The last pane's close and undock buttons are disabled. [remove][splitlayout.remove],
+        [hide][splitlayout.hide], [undock][splitlayout.undock] and a cross-page [move][splitlayout.move]
+        cannot take the last pane away. [clear][splitlayout.clear] and removal of the entire root also
+        discard every docked pane and are blocked. These operations raise a
+        `SPLITLAYOUT CONSTRAINT -protectlastpane` error. Splitting or adding a pane restores the usual
+        actions, subject to other constraints. [deletetab][splitlayout.deletetab] can still delete the whole page.
+
         ### Per-node constraints
         Use `constraints id` to query settings including defaults, `constraints id option` to query one value, and
         `constraints id option value ...` to change several settings atomically (see
@@ -1913,6 +1929,7 @@ namespace eval ::splitlayout {
         | `-width`                                                                 | `800`           | Creation, configure | Nonnegative requested hull width in pixels.                                                           |
         | `-height`                                                                | `600`           | Creation, configure | Nonnegative requested hull height in pixels.                                                          |
         | `-opaqueresize`                                                          | `true`          | Creation, configure | Resize pane content continuously while dragging a sash.                                               |
+        | `-protectlastpane`                                                       | `false`         | Creation, configure | Keep the last docked pane on each populated page.                                                     |
         | `-sashpreview`                                                           | `window`        | Creation, configure | Deferred preview mode: `window`, `inline`, or `none`.                                                 |
         | `-lockbuttonmode`                                                        | `all`           | Creation, configure | Lock all edges (`all`) or only immediate parent split boundaries (`outer`).                           |
         | `-tabrotate`                                                             | `false`         | Creation, configure | Rotate titles on left and right strips.                                                               |
@@ -2026,6 +2043,7 @@ namespace eval ::splitlayout {
         | `-leafopts`              | `-focuswidth`      | `splitlayoutLeafFocusWidth`        | `SplitlayoutLeafFocusWidth`        | `2`                   |
         | `-lockbuttonmode`        |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
         | `-opaqueresize`          |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
+        | `-protectlastpane`       |                    | `splitlayoutProtectLastPane`       | `SplitlayoutProtectLastPane`       | `false`               |
         | `-sashpreview`           |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
         | `-sashpreviewopts`       | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
         | `-sashpreviewopts`       | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
@@ -2087,6 +2105,7 @@ namespace eval ::splitlayout {
     # Names are package-specific; native ttk resources and styles are untouched.
     variable managerResources {
         opaqueresize {splitlayoutOpaqueResize true}
+        protectlastpane {splitlayoutProtectLastPane false}
         sashpreview {splitlayoutSashPreview window}
         draghandles {splitlayoutDragHandles false}
         showstructure {splitlayoutShowStructure false}
@@ -2204,6 +2223,7 @@ proc ::splitlayout::CreationArguments {} {
                                                    tabscrollup and tabscrolldown}}
         {-tooltips= -type boolean -help {Enable header and button tooltips when Tklib tooltip is available}}
         {-opaqueresize= -type boolean -help {Resize panes continuously while moving a sash}}
+        {-protectlastpane= -type boolean -help {Keep the last docked pane on each populated page}}
         {-sashpreview= -enum {window inline none} -help {Preview style when opaque resizing is disabled}}
     }
 }
@@ -2221,7 +2241,7 @@ oo::configurable create ::splitlayout::splitlayout {
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
             TabCloseSpecs DirtyTabClose Serial Pending Tag Closing Owned Opaque Drag Preview Owner Handles Panels Dock\
             Structure Borders Settings Hidden Floating Vacancies Icons LockButtonMode Tooltips TooltipReady Headers\
-            LeafOptions HeaderOptions HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress
+            LeafOptions HeaderOptions HeaderRefresh DirtyHeaders Minimums NodeRules ContentRules LivePress ProtectLastPane
     classmethod _ruffClassHook {} {
         # Supplies class and property documentation to Ruff.
         #
@@ -2243,6 +2263,10 @@ oo::configurable create ::splitlayout::splitlayout {
                 -opaqueresize {
                     Boolean enabling live sash resizing; default `true`. Values are normalized to `0` or `1`.
                     Changing the value cancels an active deferred drag without committing its target.
+                }
+                -protectlastpane {
+                    Boolean protecting the last docked pane on each page; default `false`. Changing the value
+                    updates header actions immediately. See [Protecting the last docked pane].
                 }
                 -sashpreview {
                     Deferred sash preview: `window`, `inline`, or `none`; default `window`.
@@ -2376,6 +2400,21 @@ oo::configurable create ::splitlayout::splitlayout {
         if {![info exists Opaque] || ($value != $Opaque)} {
             my CancelDrag
             set Opaque $value
+        }
+    }
+    property protectlastpane -get {
+        return $ProtectLastPane
+    } -set {
+        if {![string is boolean -strict $value]} {
+            return -code error "expected boolean value but got '$value'"
+        }
+        set value [expr {!!$value}]
+        if {![info exists ProtectLastPane] || ($value != $ProtectLastPane)} {
+            my CancelDrag
+            set ProtectLastPane $value
+            if {[dict size $Headers]} {
+                my RefreshHeaders
+            }
         }
     }
     property sashpreview -get {
@@ -2678,6 +2717,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  path - New, non-root Tk widget pathname.
         #  -width width - Nonnegative requested hull width in pixels; default `800`.
         #  -height height - Nonnegative requested hull height in pixels; default `600`.
+        #  -protectlastpane boolean - Keep the last docked pane on each populated page; default `false`.
         #  -opaqueresize boolean - Enable live sash resizing; default `true`.
         #  -sashpreview mode - Deferred preview mode: `window`, `inline`, or `none`; default `window`.
         #  -draghandles boolean - Enable rectangular docking headers on all leaves; default `false`.
@@ -2708,7 +2748,8 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # Returns: Nothing.
         # Synopsis: path ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode?
-        # ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary?
+        # ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean?
+        # ?-dockopts dictionary? ?-structureopts dictionary?
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
         # ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode?
@@ -6583,12 +6624,22 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method ValidateOperation {operation args} {
         # Preflights a canonical operation using an isolated logical model.
-        #  operation - split, insert, move, swap, remove, retain, clear, undock, or dock.
+        #  operation - split, add, insert, move, swap, remove, retain, clear, hide, undock, or dock.
         #  args - Validated operation operands; dock uses token, side, target, and placeholder-replacement boolean.
         #
         # No widgets, IDs, bindings, proportions, callbacks, or gesture state are mutated. Surviving content paths
         # distinguish deletion from leaf-to-split conversion and undocking. The final model validates all ancestors.
         # Returns: Nothing, or a structured constraint error.
+        # A root removal or transfer would discard all docked content on its page, even when
+        # VacateRoot would supply a new placeholder. Detached identifiers have no node record.
+        if {$ProtectLastPane && $operation in {remove hide undock move clear}} {
+            set source [expr {$operation eq {clear} ? [my root] : [lindex $args 0]}]
+            if {[dict exists $Nodes $source] && [dict get $Nodes $source parent] eq {}} {
+                if {$operation ne {move} || $source ne [lindex $args 2]} {
+                    my ConstraintError $source -protectlastpane {cannot remove the last docked pane from its page}
+                }
+            }
+        }
         if {![dict size $NodeRules] && ![dict size $ContentRules]} {
             return
         }
