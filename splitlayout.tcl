@@ -1539,13 +1539,55 @@ namespace eval ::splitlayout {
         [constraints][splitlayout.constraints] semantics, existing flags, or an active drag. The mode belongs to each
         manager independently, including nested managers.
 
+        ### Styling panes and tab controls
+        Use ttk styles to give docked and floating panes the same appearance. Define the styles in each theme
+        you support. Changing the active theme refreshes existing headers, outlines and built-in SVG icons.
+        Content frames keep their paths and application-supplied images keep their colors.
+
+        | Style                          | Options                               | Applies to                                 |
+        |--------------------------------|---------------------------------------|--------------------------------------------|
+        | `Splitlayout.TFrame`           | `-background`                         | Manager hull and unbordered pane wrappers. |
+        | `SplitlayoutHeader.TLabel`     | `-background`, `-foreground`, `-font` | Header canvas and title.                   |
+        | `SplitlayoutHeader.Toolbutton` | `-foreground`                         | Header controls and their built-in icons.  |
+        | `SplitlayoutTabAdd.Toolbutton` | `-foreground`                         | Tab add and scroll controls.               |
+        | `SplitlayoutLeaf.TFrame`       | `-bordercolor`, `-focuscolor`         | Leaf border and keyboard focus ring.       |
+        | `SplitlayoutHeader.TSeparator` | `-background`                         | Flat separator facing the pane content.    |
+
+        The following example configures the current theme. Repeat the settings with a different palette inside
+        `ttk::style theme settings` for another theme. Enable the outlines on each manager that needs them.
+
+        ```tcl
+        ttk::style configure Splitlayout.TFrame -background #f5f6f7
+        ttk::style configure SplitlayoutHeader.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
+        ttk::style configure SplitlayoutLeaf.TFrame -bordercolor #cdd3dd -focuscolor #5294e2
+        ttk::style configure SplitlayoutHeader.TSeparator -background #cdd3dd
+        ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground #525c6c
+        $manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
+        ```
+
+        Header icons follow the title foreground unless you set a foreground directly on
+        `SplitlayoutHeader.Toolbutton`. The buttons use the active theme's `Toolbutton` layout. The tab add and
+        scroll controls share a centered image layout. Their style replaces `SplitlayoutTabAdd.TButton`.
+        The hull defaults to `Splitlayout.TFrame`. Its `-style` property can select another frame style.
+
+        Set border, focus and separator colors directly on the named styles above. This keeps a theme's generic
+        frame border and background settings from adding lines to every pane. Without these styles the default
+        border uses solid relief, the base color is `#909090`, the focus color is `#448aff` and a flat header
+        has no separator. Setting `-bordercolor` selects flat relief for the default leaf border.
+
+        Per-pane [leaf][splitlayout.leaf] and [header][splitlayout.header] overrides take precedence over manager
+        settings, which take precedence over option database values and then theme defaults. Use `inherit` on a
+        pane to restore the manager setting. At manager level, set `-leafopts` keys `-color`, `-focuscolor`,
+        `-relief` or the `-headeropts` key `-separatorcolor` to `theme` to resume tracking the theme. Queries
+        return the current effective values.
+
         ### Leaf outlines
         Use `-leafopts {-border true}` to surround each leaf's header and content with one independent outline.
 
         The header and content share the same inner left and right edges. Floating windows use the same settings. With
         leaf outlines enabled, the header draws only the separator facing the content, below a top header or above a
-        bottom header. `-headeropts -borderwidth` sets its thickness and `-headeropts -relief` its native relief. Flat
-        or zero thickness hides the separator. Disabling leaf outlines restores the header's complete rectangle. The
+        bottom header. `-headeropts -borderwidth` sets its thickness. Zero hides the separator. With flat relief,
+        `-separatorcolor` sets the line color even when the leaf outline is off. Other reliefs use Tk's edges. The
         outline remains when `-draghandles false`; `-showstructure` continues to describe split groups separately. No
         application widgets are recreated or reparented. Geometry managers reserve the border's thickness.
 
@@ -1554,10 +1596,9 @@ namespace eval ::splitlayout {
         $manager configure -leafopts {-color #808080}
         ```
 
-        `-leafopts -border` defaults to false, `-leafopts -borderwidth` to 1, and `-leafopts -relief` to solid. Relief
-        accepts flat, solid, raised, sunken, ridge, and groove. Flat or zero width hides the visible line.  `-leafopts`
-        accepts `-color`, the classic border's base color (default #909090); raised relief shades derive from that
-        color, while solid relief uses Tk's solid-border rendering. It does not override ttk styles.  Set the option
+        `-leafopts -border` defaults to false and `-leafopts -borderwidth` to 1. Use `-relief flat` for an exact
+        `-color` border. Zero width hides the line. Raised, sunken, ridge and groove derive shades from the base
+        color. Solid relief uses Tk's native solid border. See [Styling panes and tab controls]. Set the option
         database resource `*splitlayoutLeafColor` (class `SplitlayoutLeafColor`) before construction to change the
         default. Dictionary updates are validated atomically and retain unspecified keys.  Changes cancel active
         gestures and preserve content, titles, and logical split proportions.  Floating borders temporarily use the
@@ -1580,7 +1621,7 @@ namespace eval ::splitlayout {
         $manager leaf $leaf -focuscolor orange
         ```
 
-        The outline defaults to off, its color to `#448aff` and its width to two pixels. Each enabled pane reserves
+        The focus outline defaults to off, with a two-pixel width and a theme color. Each enabled pane reserves
         that width on all four edges in addition to its ordinary border. Moving focus changes only the color. A zero
         width hides the ring. Use [leaf][splitlayout.leaf] to override a key for one pane or set it to `inherit` to
         resume following the manager default.
@@ -1623,7 +1664,8 @@ namespace eval ::splitlayout {
 
         `-headeropts -relief` accepts `flat` (default), `raised`, `sunken`, `ridge`, `groove`, and `solid`.
         `-headeropts -borderwidth` is a nonnegative integer pixel count (default `1`). A zero-width border is invisible.
-        Changing either property cancels an active drag and applies to existing docked and floating headers.
+        With flat relief, set `-separatorcolor` to a Tk color or to an empty string to hide the separator.
+        These settings apply to existing docked and floating headers. See [Styling panes and tab controls].
 
         `header id -title ?text?` accepts a docked leaf ID, floating token, or hidden frame (see
         [header][splitlayout.header]). Titles default to empty and follow their content through swaps, moves,
@@ -2034,7 +2076,7 @@ namespace eval ::splitlayout {
         | `-panerenamevalcommand`                                                  | `{}`            | Creation, configure | Validate a proposed pane title before committing it.                                                  |
         | `-tabclosebutton`                                                        | `hover`         | Creation, configure | Tab close cross visibility: hover, always or none.                                                    |
         | `-buttonimages`                                                          | Empty values    | Creation, configure | Custom Tk images for pane header and notebook tab buttons.                                            |
-        | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief and width.                                  |
+        | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief, width and separator color.                 |
         | `-leafopts`                                                              | Option database | Creation, configure | Leaf border, focus outline and click focus.                                                          |
         | `-tooltips`                                                              | `true`          | Creation, configure | Use Tklib tooltips when available.                                                                    |
         | `-draghandles`                                                           | `false`         | Creation, configure | Show docking grips on all current and future leaves.                                                  |
@@ -2122,17 +2164,18 @@ namespace eval ::splitlayout {
         | `-headeropts`            | `-buttonside`      | `splitlayoutHeaderButtonSide`      | `SplitlayoutHeaderButtonSide`      | `right`               |
         | `-headeropts`            | `-relief`          | `splitlayoutHeaderRelief`          | `SplitlayoutHeaderRelief`          | `flat`                |
         | `-headeropts`            | `-borderwidth`     | `splitlayoutHeaderBorderWidth`     | `SplitlayoutHeaderBorderWidth`     | `1`                   |
+        | `-headeropts`            | `-separatorcolor`  | `splitlayoutHeaderSeparatorColor`  | `SplitlayoutHeaderSeparatorColor`  | `theme`               |
         | `-headeropts`            | `-buttons`         | `splitlayoutHeaderButtons`         | `SplitlayoutHeaderButtons`         | `add lock dock close` |
         | `-headeropts`            | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`                  |
         | `-headeropts`            | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`             |
         | `-height`                |                    | `splitlayoutHeight`                | `SplitlayoutHeight`                | `600`                 |
         | `-leafopts`              | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`                   |
         | `-leafopts`              | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
-        | `-leafopts`              | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `solid`               |
-        | `-leafopts`              | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `#909090`             |
+        | `-leafopts`              | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `theme`               |
+        | `-leafopts`              | `-color`           | `splitlayoutLeafColor`             | `SplitlayoutLeafColor`             | `theme`               |
         | `-leafopts`              | `-focusonclick`    | `splitlayoutLeafFocusOnClick`      | `SplitlayoutLeafFocusOnClick`      | `0`                   |
         | `-leafopts`              | `-focusoutline`    | `splitlayoutLeafFocusOutline`      | `SplitlayoutLeafFocusOutline`      | `0`                   |
-        | `-leafopts`              | `-focuscolor`      | `splitlayoutLeafFocusColor`        | `SplitlayoutLeafFocusColor`        | `#448aff`             |
+        | `-leafopts`              | `-focuscolor`      | `splitlayoutLeafFocusColor`        | `SplitlayoutLeafFocusColor`        | `theme`               |
         | `-leafopts`              | `-focuswidth`      | `splitlayoutLeafFocusWidth`        | `SplitlayoutLeafFocusWidth`        | `2`                   |
         | `-lockbuttonmode`        |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
         | `-opaqueresize`          |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
@@ -2261,6 +2304,7 @@ namespace eval ::splitlayout {
             -buttonside {splitlayoutHeaderButtonSide enum right {left right}}
             -relief {splitlayoutHeaderRelief enum flat {flat raised sunken ridge groove solid}}
             -borderwidth {splitlayoutHeaderBorderWidth nonnegative 1}
+            -separatorcolor {splitlayoutHeaderSeparatorColor optionalcolor theme}
             -buttons {splitlayoutHeaderButtons buttons {add lock dock close}}
             -adddepth {splitlayoutHeaderAddDepth depth {}}
             -closeaction {splitlayoutHeaderCloseAction enum destroy {destroy hide none}}
@@ -2268,12 +2312,12 @@ namespace eval ::splitlayout {
         leafopts {
             -border {splitlayoutLeafBorder boolean 0}
             -borderwidth {splitlayoutLeafBorderWidth nonnegative 1}
-            -relief {splitlayoutLeafRelief enum solid {flat raised sunken ridge groove solid}}
+            -relief {splitlayoutLeafRelief enum theme {flat raised sunken ridge groove solid}}
             -focusonclick {splitlayoutLeafFocusOnClick boolean 0}
             -focusoutline {splitlayoutLeafFocusOutline boolean 0}
-            -focuscolor {splitlayoutLeafFocusColor color #448aff}
+            -focuscolor {splitlayoutLeafFocusColor color theme}
             -focuswidth {splitlayoutLeafFocusWidth nonnegative 2}
-            -color {splitlayoutLeafColor color #909090}
+            -color {splitlayoutLeafColor color theme}
         }
         sashpreviewopts {
             -color {splitlayoutSashPreviewColor color #606060}
@@ -2296,7 +2340,7 @@ proc ::splitlayout::CreationArguments {} {
         {-empty -boolean -help {Start without a root leaf and allow the initial layout to return to zero leaves}}
         {-dockopts= -default {} -help {Drag preview colors, line width, detection areas, and activation threshold}}
         {-structureopts= -default {} -help {Split outline colors, border width, and spacing}}
-        {-headeropts= -default {} -help {Header position, alignment, relief, border width, buttons and close action}}
+        {-headeropts= -default {} -help {Header placement, relief, width, separator color, buttons and close action}}
         {-leafopts= -default {} -help {Leaf border, focus outline and click focus}}
         {-sashpreviewopts= -default {} -help {Deferred sash preview color and width}}
         {-width= -type integer -help {Nonnegative requested hull width in pixels}}
@@ -2438,12 +2482,13 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -headeropts {
                     Manager header defaults: `-position` (`top` or `bottom`), `-titlealign`, `-buttonside`, `-relief`,
-                    `-borderwidth`, `-buttons`, `-adddepth` and `-closeaction`. Partial updates retain other keys.
+                    `-borderwidth`, `-separatorcolor`, `-buttons`, `-adddepth` and `-closeaction`.
+                    Partial updates retain other keys. See [Styling panes and tab controls].
                 }
                 -leafopts {
-                    Leaf outline `-border`, `-borderwidth`, `-relief` and `-color`; defaults are `false`, `1`, `solid`
-                    and `#909090`.  Reads `splitlayoutLeafColor` / `SplitlayoutLeafColor` from the option
-                    database. Configure the keyboard focus ring with `-focusoutline`, `-focuscolor` and `-focuswidth`
+                    Leaf outline `-border`, `-borderwidth`, `-relief` and `-color`. Outlines default to off with
+                    a one-pixel width. See [Styling panes and tab controls] for color and relief defaults.
+                    Configure the keyboard focus ring with `-focusoutline`, `-focuscolor` and `-focuswidth`
                     and enable click focus with `-focusonclick` (see [Keyboard focus outline]). Changes update docked and
                     floating leaves.
                 }
@@ -2698,12 +2743,12 @@ oo::configurable create ::splitlayout::splitlayout {
         my SetAppearance buttonimages $value
     }
     property headeropts -get {
-        return [dict get $Settings headeropts]
+        return [my AppearanceDefaults headeropts]
     } -set {
         my SetAppearance headeropts $value
     }
     property leafopts -get {
-        return [dict get $Settings leafopts]
+        return [my AppearanceDefaults leafopts]
     } -set {
         my SetAppearance leafopts $value
     }
@@ -2872,7 +2917,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabrename boolean - Enable interactive editing of tab titles; default `true`.
         #  -tabclosebutton mode - Show the notebook tab close cross on `hover`, `always`, or never (`none`).
         #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
-        #  -headeropts dictionary - Default header position, alignment, buttons, close action and border appearance.
+        #  -headeropts dictionary - Header position, alignment, buttons, close action, border and separator color.
         #  -leafopts dictionary - Leaf border, focus outline and click focus.
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default `true`.
         #  -showstructure boolean - Outline and inset all split regions; default `false`.
@@ -2915,7 +2960,7 @@ oo::configurable create ::splitlayout::splitlayout {
             return -code error "window or command '$W' already exists"
         }
         set Hull [info object namespace [self]]::hull
-        ttk::frame $W
+        ttk::frame $W -style Splitlayout.TFrame
         set Owned 1
         rename ::$W $Hull
         dict for {key spec} $::splitlayout::managerResources {
@@ -2943,6 +2988,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         bind ${Tag}LeafClickFocus <<SplitlayoutFocusPane>> [namespace code {my FocusClickedPane %W}]
         bind ${Tag}Floating <Destroy> [namespace code {my FloatingDestroyed %W}]
+        bind $Tag <<ThemeChanged>> [namespace code {my RefreshTheme}]
         bind $Tag <Map> [namespace code {my SyncOwner}]
         bind $Tag <Unmap> [namespace code {
             my CancelDrag
@@ -4054,11 +4100,13 @@ oo::configurable create ::splitlayout::splitlayout {
         # Query or update header settings for a docked leaf, floating token or hidden frame.
         #  id - Content identifier.
         #  option - Single effective option to query.
-        # Use inherit to reset one override. Titles are always literal; an empty title clears the heading.
+        # Use inherit to reset one override. For flat separators see [Styling panes and tab controls].
+        # Titles are always literal; an empty title clears the heading.
         # The -panerenamevalcommand prefix may reject the entire update. See [Validating titles].
         # Returns: The effective settings dictionary, or one option value.
         # Synopsis: id ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align?
         # ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?
+        # ?-separatorcolor color?
         if {([llength $args] == 2) && ([lindex $args 1] ne {-help})} {
             set args [linsert $args 1 --]
         }
@@ -4069,6 +4117,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set parsed [argparse -inline -pfirst {*}$help {
             {id -help {Docked leaf, floating token or hidden frame}}
             {option -optional -help {Single effective header option}}
+            {-separatorcolor= -help {Flat separator color, empty to hide, or inherit}}
             {-title= -help {Literal pane heading; empty clears it}}
             {-buttons= -help {Visible buttons, or inherit}}
             {-adddepth= -help {Maximum ancestor levels in the add menu, empty for unlimited, or inherit}}
@@ -5286,7 +5335,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set button $W.tabAdd
         if {![winfo exists $button]} {
             # A short, symmetric image stays centered even when the tab is shorter than a line of text.
-            ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1\
+            ttk::button $button -style SplitlayoutTabAdd.Toolbutton -width 2 -compound text -padding 1\
                     -command [namespace code {my InvokeTabAdd}]
             bind $button <Destroy> [namespace code {
                 if {!$Closing && [dict exists $Icons tabadd]} {
@@ -5302,7 +5351,7 @@ oo::configurable create ::splitlayout::splitlayout {
     method StyleTabAdd {button {imageKey tabadd}} {
         # Centers the SVG on the whole button face and refreshes it for the current theme.
         set style [$button cget -style]
-        set layout [concat [ttk::style layout TButton] {image -sticky {}}]
+        set layout [concat [ttk::style layout Toolbutton] {image -sticky {}}]
         if {[ttk::style layout $style] ne $layout} {
             ttk::style layout $style $layout
         }
@@ -5494,7 +5543,7 @@ oo::configurable create ::splitlayout::splitlayout {
             foreach slot {left right} direction $directions {
                 set button $Book.scroll$slot
                 if {![winfo exists $button]} {
-                    ttk::button $button -style SplitlayoutTabAdd.TButton -width 2 -compound text -padding 1
+                    ttk::button $button -style SplitlayoutTabAdd.Toolbutton -width 2 -compound text -padding 1
                 }
                 $button configure -command [namespace code [list my tabscroll $direction]]
                 my StyleTabAdd $button tabscroll$direction
@@ -7705,7 +7754,11 @@ oo::configurable create ::splitlayout::splitlayout {
         # Validate one key using the same schema for resource and explicit values.
         lassign [dict get $::splitlayout::appearanceResources $group $key] resource type fallback choices
         switch $type {
+            optionalcolor -
             color {
+                if {($type eq {optionalcolor}) && ($value eq {})} {
+                    return {}
+                }
                 if {[catch {winfo rgb $W $value}]} {
                     return -code error "invalid color for -$group $key: '$value'"
                 }
@@ -7749,6 +7802,64 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return $value
     }
+    method AppearanceDefaults {group} {
+        # Resolves theme-dependent defaults without storing theme colors in pane overrides.
+        #  group - headeropts or leafopts.
+        # Returns: Current effective manager defaults for the group.
+        set result [dict get $Settings $group]
+        if {$group eq {headeropts}} {
+            if {[dict get $result -separatorcolor] eq {theme}} {
+                dict set result -separatorcolor [ttk::style configure SplitlayoutHeader.TSeparator -background]
+            }
+            return $result
+        }
+        # Only opt in to colored borders on this specific style. Some themes set a global border color.
+        set border [ttk::style configure SplitlayoutLeaf.TFrame -bordercolor]
+        if {[dict get $result -relief] eq {theme}} {
+            dict set result -relief [expr {$border eq {} ? "solid" : "flat"}]
+        }
+        if {[dict get $result -color] eq {theme}} {
+            if {$border eq {}} {
+                set border #909090
+            }
+            dict set result -color $border
+        }
+        if {[dict get $result -focuscolor] eq {theme}} {
+            set focus [ttk::style configure SplitlayoutLeaf.TFrame -focuscolor]
+            if {$focus eq {}} {
+                set focus #448aff
+            }
+            dict set result -focuscolor $focus
+        }
+        return $result
+    }
+    method RefreshTheme {} {
+        # Refresh classic pane decorations in place, including floating and headerless panes.
+        if {$Closing} {
+            return
+        }
+        dict for {id panel} $Panels {
+            set pane [dict get $panel pane]
+            set leaf [my LeafSettings [my frame $id]]
+            if {![dict get $leaf -border]} {
+                $pane configure -background [my HullBackground]
+            }
+            my ApplyLeafBorder $pane $leaf
+        }
+        dict for {token data} $Floating {
+            set frame [dict get $data frame]
+            my ApplyLeafBorder $frame [my LeafSettings $frame]
+        }
+        my RefreshHeaders
+    }
+    method HullBackground {} {
+        # Returns the current hull background for classic wrapper frames.
+        set style [$Hull cget -style]
+        if {$style eq {}} {
+            set style TFrame
+        }
+        return [ttk::style lookup $style -background {} #d9d9d9]
+    }
     method SetAppearance {group value} {
         # Validates and applies an appearance dictionary without creating option instances.
         #  group - Appearance dictionary name.
@@ -7783,6 +7894,9 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set candidate $key $setting
         }
         dict for {key setting} $candidate {
+            if {($setting eq {theme}) && ([lindex [dict get $schema $key] 2] eq {theme})} {
+                continue
+            }
             dict set candidate $key [my AppearanceValue $group $key $setting]
         }
         if {[dict exists $Settings $group] && ($candidate eq [dict get $Settings $group])} {
@@ -8011,7 +8125,7 @@ oo::configurable create ::splitlayout::splitlayout {
             tabscrollup -
             tabscrolldown -
             tabadd {
-                set color [ttk::style lookup SplitlayoutTabAdd.TButton -foreground {} black]
+                set color [ttk::style lookup SplitlayoutTabAdd.Toolbutton -foreground {} black]
             }
             tabclose {
                 set color [ttk::style lookup TNotebook.Tab -foreground {} black]
@@ -8020,7 +8134,10 @@ oo::configurable create ::splitlayout::splitlayout {
                 set color [ttk::style lookup TNotebook.Tab -foreground disabled #888888]
             }
             default {
-                set color [ttk::style lookup TLabel -foreground {} #606060]
+                set color [ttk::style configure SplitlayoutHeader.Toolbutton -foreground]
+                if {$color eq {}} {
+                    set color [ttk::style lookup SplitlayoutHeader.TLabel -foreground {} #606060]
+                }
             }
         }
         # Tk accepts platform color names as well as RGB specifications. SVG needs a concrete color.
@@ -8105,7 +8222,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  frame - Application content frame.
         #
         # Returns: Dictionary of effective header options.
-        set defaults [dict merge {-title {}} [dict get $Settings headeropts]]
+        set defaults [dict merge {-title {}} [my AppearanceDefaults headeropts]]
         if {[dict exists $HeaderOptions $frame]} {
             return [dict merge $defaults [dict get $HeaderOptions $frame]]
         }
@@ -8116,7 +8233,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  frame - Application content frame.
         #
         # Returns: Dictionary of effective leaf options.
-        set defaults [dict get $Settings leafopts]
+        set defaults [my AppearanceDefaults leafopts]
         if {[dict exists $LeafOptions $frame]} {
             return [dict merge $defaults [dict get $LeafOptions $frame]]
         }
@@ -8312,7 +8429,6 @@ oo::configurable create ::splitlayout::splitlayout {
         dict set Headers $grip $id
         bind $grip <<ContextMenu>> [namespace code [list my PaneClick $id header context %b %X %Y]]
         bind $grip <Configure> [namespace code [list my DrawGrip $grip]]
-        bind $grip <<ThemeChanged>> [namespace code [list my RefreshHeaders [list $grip]]]
         bind $grip <ButtonPress-1> [namespace code [list my DockPress $id %X %Y]]
         bind $grip <Double-ButtonPress-1> [namespace code [list my HeaderDoublePress $id %X %Y]]
         bind $grip <B1-Motion> [namespace code {my DockMotion %X %Y}]
@@ -8719,7 +8835,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  grip - Header canvas path, or empty when no header is mapped.
         #
         # Returns: Total header height and inner square side in pixels. Borders lie outside the buttons.
-        set font [ttk::style lookup TLabel -font]
+        set font [ttk::style lookup SplitlayoutHeader.TLabel -font]
         if {$font eq {}} {
             set font TkDefaultFont
         }
@@ -8962,11 +9078,7 @@ oo::configurable create ::splitlayout::splitlayout {
             }]
         }
         set pane [dict get $Panels $id pane]
-        set bg [ttk::style lookup TFrame -background]
-        if {$bg eq {}} {
-            set bg #d9d9d9
-        }
-        $pane configure -background $bg -highlightthickness 0
+        $pane configure -background [my HullBackground] -highlightthickness 0
         my ApplyLeafBorder $pane $leaf
         set grip [dict get $Panels $id grip]
         if {$Handles} {
@@ -9005,20 +9117,23 @@ oo::configurable create ::splitlayout::splitlayout {
             my Schedule $parent
         }
     }
-    method HeaderSeparator {grip background outlined width relief atBottom} {
-        # Displays only the content-facing relief edge when the leaf supplies the outer border.
+    method HeaderSeparator {grip background outlined settings atBottom} {
+        # Displays a flat color strip or the content-facing edge of a native relief.
         #  grip - Existing header canvas.
         #  background - Theme background used to derive native relief colors.
         #  outlined - Whether the leaf supplies the outer border.
-        #  width - Separator thickness in pixels.
-        #  relief - Native frame relief.
+        #  settings - Effective header width, relief and optional flat separator color.
         #  atBottom - True to expose the top edge of a bottom header.
         #
         # A clipping frame exposes one horizontal edge of a larger classic frame.
         # Both pieces forward pointer gestures to the header. No application geometry is changed.
         # Returns: Nothing.
         set clip $grip.separator
-        if {!$outlined || !$width || ($relief eq {flat})} {
+        set width [dict get $settings -borderwidth]
+        set relief [dict get $settings -relief]
+        set color [dict get $settings -separatorcolor]
+        set visible [expr {$relief eq "flat" ? ($color ne {}) : $outlined}]
+        if {!$width || !$visible} {
             if {[winfo exists $clip]} {
                 place forget $clip
             }
@@ -9028,10 +9143,13 @@ oo::configurable create ::splitlayout::splitlayout {
             ::frame $clip -borderwidth 0 -highlightthickness 0 -takefocus 0 -cursor {}
             ::frame $clip.edge -highlightthickness 0 -takefocus 0 -cursor {}
             foreach path [list $clip $clip.edge] {
-                foreach event {<ButtonPress-1> <B1-Motion> <ButtonRelease-1> <<ContextMenu>>} {
+                foreach event {<ButtonPress-1> <Double-ButtonPress-1> <B1-Motion> <ButtonRelease-1> <<ContextMenu>>} {
                     bind $path $event [bind $grip $event]
                 }
             }
+        }
+        if {$relief eq {flat}} {
+            set background $color
         }
         $clip configure -background $background
         $clip.edge configure -background $background -borderwidth $width -relief $relief
@@ -9051,9 +9169,9 @@ oo::configurable create ::splitlayout::splitlayout {
         if {![winfo exists $grip]} {
             return
         }
-        set bg [ttk::style lookup TFrame -background]
-        set fg [ttk::style lookup TLabel -foreground]
-        set font [ttk::style lookup TLabel -font]
+        set bg [ttk::style lookup SplitlayoutHeader.TLabel -background]
+        set fg [ttk::style lookup SplitlayoutHeader.TLabel -foreground]
+        set font [ttk::style lookup SplitlayoutHeader.TLabel -font]
         if {$bg eq {}} {
             set bg #d9d9d9
         }
@@ -9082,7 +9200,8 @@ oo::configurable create ::splitlayout::splitlayout {
                 continue
             }
             if {![winfo exists $grip.$name]} {
-                ttk::button $grip.$name -width 0 -padding 1 -takefocus 1 -cursor arrow\
+                ttk::button $grip.$name -style SplitlayoutHeader.Toolbutton -width 0 -padding 1\
+                        -takefocus 1 -cursor arrow\
                         -command [namespace code [list my GripAction $id $button]]
             }
             set operation [expr {$kind eq {delete} ? [dict get $settings -closeaction] : $kind}]
@@ -9104,7 +9223,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set bottom [expr {$atBottom ? $edge : $border}]
         $grip configure -background $bg -relief [dict get $settings -relief] -borderwidth $edge\
                 -height [expr {$height-2*$edge}]
-        my HeaderSeparator $grip $bg [dict get $leaf -border] $border [dict get $settings -relief] $atBottom
+        my HeaderSeparator $grip $bg [dict get $leaf -border] $settings $atBottom
         if {![dict exists $Floating $id]} {
             if {([winfo manager $grip] ne {pack}) || ([dict get [pack info $grip] -side] ne $position)} {
                 pack $grip -side $position -fill x

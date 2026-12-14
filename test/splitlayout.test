@@ -1815,10 +1815,15 @@ test splitlayout-resources-17.2 {resource table maps every key and fallback surv
     dict for {group schema} $::splitlayout::appearanceResources {
         set defaults [$m configure -$group]
         dict for {key spec} $schema {
-            if {[dict get $defaults $key] ne [lindex $spec 2]} {
+            set fallback [lindex $spec 2]
+            if {$fallback eq {theme}} {
+                set fallback [dict get {-color #909090 -focuscolor #448aff -relief solid -separatorcolor {}} $key]
+            }
+            if {[dict get $defaults $key] ne $fallback} {
                 set ok 0
             }
             switch [lindex $spec 1] {
+                optionalcolor -
                 color {set setting navy}
                 boolean {set setting 1}
                 enum {set setting [lindex $spec 3 end]}
@@ -8388,6 +8393,166 @@ foreach kind {tab pane} {
         lappend result [llength $::sltest::renames] [expr {[::sltest::operations] eq "${kind}title"}]
     } -cleanup {::sltest::cleanup} -result {1 0 Alpha 1 0 Alpha 1 0 reserved2 4 1}
 }
+
+namespace eval ::sltest {
+    proc usePaneTheme {name} {
+        if {$name ni [ttk::style theme names]} {
+            ttk::style theme create $name -parent default
+        }
+        ttk::style theme use $name
+        if {$name eq {slLight}} {
+            set palette {white navy gray blue orange TkDefaultFont}
+        } else {
+            set palette {black gold purple cyan green TkHeadingFont}
+        }
+        lassign $palette bg fg border focus separator font
+        ttk::style configure Splitlayout.TFrame -background $bg
+        ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg -font $font
+        ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $border -focuscolor $focus
+        ttk::style configure SplitlayoutHeader.TSeparator -background $separator
+        ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
+        update
+    }
+    proc restorePaneTheme {theme} {
+        cleanup
+        resetResources
+        ttk::style theme use $theme
+        update
+    }
+}
+
+test splitlayout-theme-64.1 {live colors, fonts and toolbar SVGs preserve the pane, tab and content} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set m [::sltest::setup -draghandles true -leafopts {-border true} -taboverflow scroll]
+    set page [$m addtab Chart]
+    set book [winfo parent $page]
+    set id [$m root]
+    $m header $id -title Waveforms
+    set frame [$m frame $id]
+    set grip [::sltest::grip $m $id]
+    ::sltest::settle $grip
+    ::sltest::observe $m
+} -body {
+    set icon [lindex [$grip.add cget -image] 0]
+    set plus [lindex [$m.tabAdd cget -image] 0]
+    set original [$icon get 7 3]
+    set result [list [$m configure -style] [$grip.add cget -style] [$m.tabAdd cget -style] \
+                    [$book.scrollleft cget -style] [$grip cget -background] [$grip.separator cget -background]]
+    ::sltest::usePaneTheme slDark
+    lappend result [$grip cget -background] [$grip itemcget heading -fill] [$grip itemcget heading -font] \
+            [$grip.separator cget -background] [[$m widget $id] cget -background] [[$m widget $id] cget -relief] \
+            [expr {[$icon get 7 3] ne $original && [$icon get 7 3] eq [$plus get 7 3]}] \
+            [expr {[$m frame $id] eq $frame && [$m selecttab] eq $page}] [::sltest::operations]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {Splitlayout.TFrame SplitlayoutHeader.Toolbutton SplitlayoutTabAdd.Toolbutton SplitlayoutTabAdd.Toolbutton\
+white orange black gold TkHeadingFont green purple flat 1 1 {}}
+
+test splitlayout-theme-64.2 {floating bottom separator, explicit colors, inheritance and custom image ownership} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set photo [image create photo -width 13 -height 13]
+    set m [::sltest::setup -draghandles true -leafopts {-border true -color pink} \
+                   -headeropts {-position bottom -separatorcolor red} -buttonimages [list delete $photo]]
+    set token [$m undock [$m root]]
+    set frame [$m frame $token]
+    set grip [::sltest::floatgrip $m $token]
+    ::sltest::settle $grip
+} -body {
+    $m header $token -separatorcolor blue
+    $m leaf $token -color orange
+    ::sltest::usePaneTheme slDark
+    set result [list [$frame cget -background] [$grip cget -background] [$grip.separator cget -background] \
+                    [winfo y $grip.separator] [expr {[lindex [$grip.delete cget -image] 0] eq $photo}]]
+    $m header $token -separatorcolor inherit
+    $m leaf $token -color inherit
+    lappend result [$m header $token -separatorcolor] [$frame cget -background]
+    $m configure -headeropts {-separatorcolor theme} -leafopts {-color theme}
+    update
+    lappend result [$grip.separator cget -background] [$frame cget -background]
+    $m header $token -separatorcolor {}
+    update
+    lappend result [winfo ismapped $grip.separator] [catch {$m header $token -separatorcolor bogusColor}]
+    $m destroy
+    lappend result [image type $photo]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+    image delete $photo
+} -result {orange black blue 0 1 red pink green purple 0 1 photo}
+
+test splitlayout-theme-64.3 {headerless focused pane updates the ring and respects resource overrides} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    option add *splitlayoutLeafColor pink userDefault
+    set m [::sltest::setup -leafopts {-border true -focusoutline true} -draghandles false]
+    set id [$m root]
+    set pane [$m widget $id]
+    set e [entry [$m frame $id].entry]
+    pack $e
+    ::sltest::settle $e
+    focus -force $e
+    ::sltest::await {[$pane cget -highlightbackground] eq "blue"}
+} -body {
+    ::sltest::usePaneTheme slDark
+    set result [list [$pane cget -highlightbackground] [$pane cget -background]]
+    $m leaf $id -focuscolor orange -relief raised
+    ::sltest::usePaneTheme slLight
+    lappend result [$pane cget -highlightbackground] [$pane cget -relief] [$m hasfocus $id]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {cyan pink orange raised 1}
+
+test splitlayout-theme-64.4 {flat separator without leaf outline, snapshot overrides and theme fallback} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    $m header $id -separatorcolor brown
+    set n [splitlayout .sltest.copy -empty -draghandles true]
+    pack $n
+    $n restore [$m snapshot]
+    set g [::sltest::grip $n $id]
+} -body {
+    set result [list [$g.separator cget -background]]
+    $n header $id -separatorcolor inherit
+    ttk::style theme use default
+    update
+    lappend result [$n header $id -separatorcolor] [winfo ismapped $g.separator] [$n leaf $id -color] \
+            [$n leaf $id -relief] [$n leaf $id -focuscolor]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {brown {} 0 #909090 solid #448aff}
+
+test splitlayout-theme-64.5 {style edits propagate to nested managers and update SVG foregrounds} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set outer [::sltest::setup -draghandles true -leafopts {-border true}]
+    set host [$outer frame [$outer root]]
+    set inner [splitlayout $host.inner -draghandles true -leafopts {-border true}]
+    pack $inner -expand 1 -fill both
+    set a [::sltest::grip $outer [$outer root]]
+    set b [::sltest::grip $inner [$inner root]]
+    ::sltest::settle $b
+} -body {
+    ttk::style configure SplitlayoutHeader.Toolbutton -foreground #127834
+    ttk::style configure SplitlayoutHeader.TLabel -background ivory
+    ttk::style configure SplitlayoutLeaf.TFrame -bordercolor brown
+    update
+    set result {}
+    foreach m [list $outer $inner] g [list $a $b] {
+        set icon [lindex [$g.add cget -image] 0]
+        lappend result [$icon get 7 3] [$g cget -background] [[$m widget [$m root]] cget -background]
+    }
+    set result
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {{18 120 52} ivory brown {18 120 52} ivory brown}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

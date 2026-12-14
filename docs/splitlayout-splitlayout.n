@@ -39,7 +39,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ hasfocus\fP \fIid\fP
 .br
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels? ?-separatorcolor color?\fP
 .br
 \fBSPLITLAYOUTOBJ hidden\fP \fI\fP
 .br
@@ -1551,14 +1551,64 @@ list\&. Sides are captured at click time: later insertion, collapse, docking, or
 them\&. To recalculate, unlock and lock again\&. Changing the mode does not change direct
 \fIconstraints\fP semantics, existing flags, or an active drag\&. The mode belongs to each
 manager independently, including nested managers\&.
+.SS "STYLING PANES AND TAB CONTROLS"
+.PP
+Use ttk styles to give docked and floating panes the same appearance\&. Define the styles in each theme
+you support\&. Changing the active theme refreshes existing headers, outlines and built-in SVG icons\&.
+Content frames keep their paths and application-supplied images keep their colors\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────────┬─────────────────────────────────┬────────────────────────────────────────────┐
+│ Style                        │ Options                         │ Applies to                                 │
+├──────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────┤
+│ Splitlayout\&.TFrame           │ -background                     │ Manager hull and unbordered pane wrappers\&. │
+│ SplitlayoutHeader\&.TLabel     │ -background, -foreground, -font │ Header canvas and title\&.                   │
+│ SplitlayoutHeader\&.Toolbutton │ -foreground                     │ Header controls and their built-in icons\&.  │
+│ SplitlayoutTabAdd\&.Toolbutton │ -foreground                     │ Tab add and scroll controls\&.               │
+│ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.       │
+│ SplitlayoutHeader\&.TSeparator │ -background                     │ Flat separator facing the pane content\&.    │
+└──────────────────────────────┴─────────────────────────────────┴────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The following example configures the current theme\&. Repeat the settings with a different palette inside
+ttk::style theme settings for another theme\&. Enable the outlines on each manager that needs them\&.
+.PP
+.RS 4n
+.nf
+ttk::style configure Splitlayout\&.TFrame -background #f5f6f7
+ttk::style configure SplitlayoutHeader\&.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
+ttk::style configure SplitlayoutLeaf\&.TFrame -bordercolor #cdd3dd -focuscolor #5294e2
+ttk::style configure SplitlayoutHeader\&.TSeparator -background #cdd3dd
+ttk::style configure SplitlayoutTabAdd\&.Toolbutton -foreground #525c6c
+$manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
+.fi
+.RE
+.PP
+Header icons follow the title foreground unless you set a foreground directly on
+SplitlayoutHeader\&.Toolbutton\&. The buttons use the active theme's Toolbutton layout\&. The tab add and
+scroll controls share a centered image layout\&. Their style replaces SplitlayoutTabAdd\&.TButton\&.
+The hull defaults to Splitlayout\&.TFrame\&. Its -style property can select another frame style\&.
+.PP
+Set border, focus and separator colors directly on the named styles above\&. This keeps a theme's generic
+frame border and background settings from adding lines to every pane\&. Without these styles the default
+border uses solid relief, the base color is #909090, the focus color is #448aff and a flat header
+has no separator\&. Setting -bordercolor selects flat relief for the default leaf border\&.
+.PP
+Per-pane \fIleaf\fP and \fIheader\fP overrides take precedence over manager
+settings, which take precedence over option database values and then theme defaults\&. Use inherit on a
+pane to restore the manager setting\&. At manager level, set -leafopts keys -color, -focuscolor,
+-relief or the -headeropts key -separatorcolor to theme to resume tracking the theme\&. Queries
+return the current effective values\&.
 .SS "LEAF OUTLINES"
 .PP
 Use -leafopts {-border true} to surround each leaf's header and content with one independent outline\&.
 .PP
 The header and content share the same inner left and right edges\&. Floating windows use the same settings\&. With
 leaf outlines enabled, the header draws only the separator facing the content, below a top header or above a
-bottom header\&. -headeropts -borderwidth sets its thickness and -headeropts -relief its native relief\&. Flat
-or zero thickness hides the separator\&. Disabling leaf outlines restores the header's complete rectangle\&. The
+bottom header\&. -headeropts -borderwidth sets its thickness\&. Zero hides the separator\&. With flat relief,
+-separatorcolor sets the line color even when the leaf outline is off\&. Other reliefs use Tk's edges\&. The
 outline remains when -draghandles false; -showstructure continues to describe split groups separately\&. No
 application widgets are recreated or reparented\&. Geometry managers reserve the border's thickness\&.
 .PP
@@ -1569,10 +1619,9 @@ $manager configure -leafopts {-color #808080}
 .fi
 .RE
 .PP
--leafopts -border defaults to false, -leafopts -borderwidth to 1, and -leafopts -relief to solid\&. Relief
-accepts flat, solid, raised, sunken, ridge, and groove\&. Flat or zero width hides the visible line\&.  -leafopts
-accepts -color, the classic border's base color (default #909090); raised relief shades derive from that
-color, while solid relief uses Tk's solid-border rendering\&. It does not override ttk styles\&.  Set the option
+-leafopts -border defaults to false and -leafopts -borderwidth to 1\&. Use -relief flat for an exact
+-color border\&. Zero width hides the line\&. Raised, sunken, ridge and groove derive shades from the base
+color\&. Solid relief uses Tk's native solid border\&. See \fIStyling panes and tab controls\fP\&. Set the option
 database resource *splitlayoutLeafColor (class SplitlayoutLeafColor) before construction to change the
 default\&. Dictionary updates are validated atomically and retain unspecified keys\&.  Changes cancel active
 gestures and preserve content, titles, and logical split proportions\&.  Floating borders temporarily use the
@@ -1597,7 +1646,7 @@ $manager leaf $leaf -focuscolor orange
 .fi
 .RE
 .PP
-The outline defaults to off, its color to #448aff and its width to two pixels\&. Each enabled pane reserves
+The focus outline defaults to off, with a two-pixel width and a theme color\&. Each enabled pane reserves
 that width on all four edges in addition to its ordinary border\&. Moving focus changes only the color\&. A zero
 width hides the ring\&. Use \fIleaf\fP to override a key for one pane or set it to inherit to
 resume following the manager default\&.
@@ -1644,7 +1693,8 @@ $manager header $leaf -title "" ;# Remove the heading\&.
 .PP
 -headeropts -relief accepts flat (default), raised, sunken, ridge, groove, and solid\&.
 -headeropts -borderwidth is a nonnegative integer pixel count (default 1)\&. A zero-width border is invisible\&.
-Changing either property cancels an active drag and applies to existing docked and floating headers\&.
+With flat relief, set -separatorcolor to a Tk color or to an empty string to hide the separator\&.
+These settings apply to existing docked and floating headers\&. See \fIStyling panes and tab controls\fP\&.
 .PP
 header id -title ?text? accepts a docked leaf ID, floating token, or hidden frame (see
 \fIheader\fP)\&. Titles default to empty and follow their content through swaps, moves,
@@ -2133,7 +2183,7 @@ ordinary new panes should handle restore separately if the caller populates the 
 │ -buttonimages            │ Empty values    │ Creation, configure │ Custom Tk images for pane header and notebook tab │
 │                          │                 │                     │ buttons\&.                                          │
 │ -headeropts              │ Option database │ Creation, configure │ Header position, alignment, buttons, close        │
-│                          │                 │                     │ action, relief and width\&.                         │
+│                          │                 │                     │ action, relief, width and separator color\&.        │
 │ -leafopts                │ Option database │ Creation, configure │ Leaf border, focus outline and click focus\&.       │
 │ -tooltips                │ true            │ Creation, configure │ Use Tklib tooltips when available\&.                │
 │ -draghandles             │ false           │ Creation, configure │ Show docking grips on all current and future      │
@@ -2253,6 +2303,8 @@ set docking [$styled configure -dockopts]
 │ -headeropts            │ -relief          │ splitlayoutHeaderRelief  │ SplitlayoutHeaderRelief │ flat                │
 │ -headeropts            │ -borderwidth     │ splitlayoutHeaderBorderW │ SplitlayoutHeaderBorder │ 1                   │
 │                        │                  │ idth                     │ Width                   │                     │
+│ -headeropts            │ -separatorcolor  │ splitlayoutHeaderSeparat │ SplitlayoutHeaderSepara │ theme               │
+│                        │                  │ orColor                  │ torColor                │                     │
 │ -headeropts            │ -buttons         │ splitlayoutHeaderButtons │ SplitlayoutHeaderButton │ add lock dock close │
 │                        │                  │                          │ s                       │                     │
 │ -headeropts            │ -adddepth        │ splitlayoutHeaderAddDept │ SplitlayoutHeaderAddDep │ {}                  │
@@ -2263,13 +2315,13 @@ set docking [$styled configure -dockopts]
 │ -leafopts              │ -border          │ splitlayoutLeafBorder    │ SplitlayoutLeafBorder   │ 0                   │
 │ -leafopts              │ -borderwidth     │ splitlayoutLeafBorderWid │ SplitlayoutLeafBorderWi │ 1                   │
 │                        │                  │ th                       │ dth                     │                     │
-│ -leafopts              │ -relief          │ splitlayoutLeafRelief    │ SplitlayoutLeafRelief   │ solid               │
-│ -leafopts              │ -color           │ splitlayoutLeafColor     │ SplitlayoutLeafColor    │ #909090             │
+│ -leafopts              │ -relief          │ splitlayoutLeafRelief    │ SplitlayoutLeafRelief   │ theme               │
+│ -leafopts              │ -color           │ splitlayoutLeafColor     │ SplitlayoutLeafColor    │ theme               │
 │ -leafopts              │ -focusonclick    │ splitlayoutLeafFocusOnCl │ SplitlayoutLeafFocusOnC │ 0                   │
 │                        │                  │ ick                      │ lick                    │                     │
 │ -leafopts              │ -focusoutline    │ splitlayoutLeafFocusOutl │ SplitlayoutLeafFocusOut │ 0                   │
 │                        │                  │ ine                      │ line                    │                     │
-│ -leafopts              │ -focuscolor      │ splitlayoutLeafFocusColo │ SplitlayoutLeafFocusCol │ #448aff             │
+│ -leafopts              │ -focuscolor      │ splitlayoutLeafFocusColo │ SplitlayoutLeafFocusCol │ theme               │
 │                        │                  │ r                        │ or                      │                     │
 │ -leafopts              │ -focuswidth      │ splitlayoutLeafFocusWidt │ SplitlayoutLeafFocusWid │ 2                   │
 │                        │                  │ h                        │ th                      │                     │
@@ -2558,13 +2610,13 @@ Readable, writable\&. Boolean enabling manager-owned rectangular headers for eve
 Readable, writable\&. Command prefix called before an enabled header button acts\&. See \fIBindings\fP\&.
 .TP
 -headeropts
-Readable, writable\&. Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief, -borderwidth, -buttons, -adddepth and -closeaction\&. Partial updates retain other keys\&.
+Readable, writable\&. Manager header defaults: -position (top or bottom), -titlealign, -buttonside, -relief, -borderwidth, -separatorcolor, -buttons, -adddepth and -closeaction\&. Partial updates retain other keys\&. See \fIStyling panes and tab controls\fP\&.
 .TP
 -height
 Readable, writable\&. Requested hull height, delegated to the ttk frame; constructor default 600\&.
 .TP
 -leafopts
-Readable, writable\&. Leaf outline -border, -borderwidth, -relief and -color; defaults are false, 1, solid and #909090\&. Reads splitlayoutLeafColor / SplitlayoutLeafColor from the option database\&. Configure the keyboard focus ring with -focusoutline, -focuscolor and -focuswidth and enable click focus with -focusonclick (see \fIKeyboard focus outline\fP)\&. Changes update docked and floating leaves\&.
+Readable, writable\&. Leaf outline -border, -borderwidth, -relief and -color\&. Outlines default to off with a one-pixel width\&. See \fIStyling panes and tab controls\fP for color and relief defaults\&. Configure the keyboard focus ring with -focusoutline, -focuscolor and -focuswidth and enable click focus with -focusonclick (see \fIKeyboard focus outline\fP)\&. Changes update docked and floating leaves\&.
 .TP
 -lockbuttonmode
 Readable, writable\&. Lock-button policy: all or outer; default all\&. All blocks all four edges\&. Outer computes edges on the immediate parent split boundary when clicked\&. Root leaves and floating content use all four edges\&. Changing the mode does not rewrite existing constraints or affect direct commands\&.
@@ -2673,7 +2725,7 @@ Start with zero leaves\&. The first notebook page inherits this setting\&.
 Pre-action callback for pane header buttons\&.
 .TP
 -headeropts dictionary
-Default header position, alignment, buttons, close action and border appearance\&.
+Header position, alignment, buttons, close action, border and separator color\&.
 .TP
 -height height
 Nonnegative requested hull height in pixels; default 600\&.
@@ -3157,7 +3209,7 @@ An unknown identifier or a split raises the same error as \fIframe\fP\&.
 .PP
 Query or update header settings for a docked leaf, floating token or hidden frame\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels?\fP
+\fBSPLITLAYOUTOBJ header\fP \fIid ?option? | id ?-title text? ?-buttons list? ?-closeaction action? ?-titlealign align? ?-position position? ?-buttonside side? ?-borderwidth pixels? ?-relief relief? ?-adddepth levels? ?-separatorcolor color?\fP
 .br
 .RE
 .PP
@@ -3173,7 +3225,8 @@ Single effective option to query\&.
 .PP
 \fBDescription\fR
 .PP
-Use inherit to reset one override\&. Titles are always literal; an empty title clears the heading\&.
+Use inherit to reset one override\&. For flat separators see \fIStyling panes and tab controls\fP\&.
+Titles are always literal; an empty title clears the heading\&.
 The -panerenamevalcommand prefix may reject the entire update\&. See \fIValidating titles\fP\&.
 .PP
 \fBReturn value\fR
