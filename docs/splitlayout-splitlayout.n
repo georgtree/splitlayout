@@ -1567,6 +1567,8 @@ Content frames keep their paths and application-supplied images keep their color
 │ SplitlayoutHeader\&.Toolbutton │ -foreground                     │ Header controls and their built-in icons\&.  │
 │ SplitlayoutTabAdd\&.Toolbutton │ -foreground                     │ Tab add and scroll controls\&.               │
 │ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.       │
+│ SplitlayoutStructure\&.TFrame  │ -background, -bordercolor       │ Split padding and normal outline\&.          │
+│ SplitlayoutStructure\&.TFrame  │ -activecolor                    │ Receiving group outline during docking\&.    │
 │ SplitlayoutHeader\&.TSeparator │ -background                     │ Flat separator facing the pane content\&.    │
 └──────────────────────────────┴─────────────────────────────────┴────────────────────────────────────────────┘
 .fi
@@ -1891,10 +1893,26 @@ splitlayout \&.outlined -draghandles true -showstructure true
 .RE
 .PP
 By default, each split receives a one-pixel gray outline and two pixels of inner spacing, giving a three-pixel
-inset on each side\&. Customize these dimensions and colors with -structureopts or the option database
-described below\&. Flat siblings share one enclosing outline; a nested split has an additional inset outline
+inset on each side\&. The space inside the outline follows the hull background by default\&. To customize
+it independently, set -background on SplitlayoutStructure\&.TFrame\&. Set -bordercolor for the normal
+outline and -activecolor for the receiving group during docking\&. Their fallbacks are #909090 and
+#448aff\&. See \fIStyling panes and tab controls\fP\&.
+.PP
+.RS 4n
+.nf
+ttk::style configure SplitlayoutStructure\&.TFrame -background #464646 -bordercolor #292929 -activecolor #63a4e8
+\&.layout configure -showstructure true -structureopts {-borderwidth 1 -padding 2}
+.fi
+.RE
+.PP
+Each manager can override these colors with -structureopts keys -background, -color and
+-activecolor\&. Explicit settings take precedence over the option database and the theme\&. Set any of
+these keys to theme to follow the active style again\&. A theme change repaints existing groups in place
+and keeps the current docking highlight\&. The native sash uses its standard ttk styles\&.
+.PP
+Flat siblings share one enclosing outline; a nested split has an additional inset outline
 around its children\&. A sole root leaf has no split outline\&. The setting is independent of drag handles and
-applies to future splits\&. During docking, the receiving group outline turns blue alongside the existing
+applies to future splits\&. During docking, the receiving group uses the active outline color alongside the
 destination preview\&. For a local edge move that creates a new split, the highlighted outline is the current
 enclosing group\&. Escape, an invalid destination, and release restore the normal outline color\&.
 .PP
@@ -2196,7 +2214,8 @@ ordinary new panes should handle restore separately if the caller populates the 
 │                          │                 │                     │ action\&.                                           │
 │ -dockopts                │ Option database │ Creation, configure │ Docking preview colors, dimensions, detection     │
 │                          │                 │                     │ zones and drag threshold\&.                         │
-│ -structureopts           │ Option database │ Creation, configure │ Split outline colors, width and padding\&.          │
+│ -structureopts           │ Option database │ Creation, configure │ Split outline colors, padding background, width   │
+│                          │                 │                     │ and padding\&.                                      │
 │ -sashpreviewopts         │ Option database │ Creation, configure │ Deferred sash preview color and width\&.            │
 │ -padding, -borderwidth,  │ ttk frame       │ Configure only      │ Delegate to the hull\&. Query each property for its │
 │ -relief, -cursor,        │                 │                     │ current value\&.                                    │
@@ -2337,9 +2356,11 @@ set docking [$styled configure -dockopts]
 │                        │                  │ dth                      │ idth                    │                     │
 │ -showstructure         │                  │ splitlayoutShowStructure │ SplitlayoutShowStructur │ false               │
 │                        │                  │                          │ e                       │                     │
-│ -structureopts         │ -color           │ splitlayoutStructureColo │ SplitlayoutStructureCol │ #909090             │
+│ -structureopts         │ -background      │ splitlayoutStructureBack │ SplitlayoutStructureBac │ theme               │
+│                        │                  │ ground                   │ kground                 │                     │
+│ -structureopts         │ -color           │ splitlayoutStructureColo │ SplitlayoutStructureCol │ theme               │
 │                        │                  │ r                        │ or                      │                     │
-│ -structureopts         │ -activecolor     │ splitlayoutStructureActi │ SplitlayoutStructureAct │ #448aff             │
+│ -structureopts         │ -activecolor     │ splitlayoutStructureActi │ SplitlayoutStructureAct │ theme               │
 │                        │                  │ veColor                  │ iveColor                │                     │
 │ -structureopts         │ -borderwidth     │ splitlayoutStructureBord │ SplitlayoutStructureBor │ 1                   │
 │                        │                  │ erWidth                  │ derWidth                │                     │
@@ -2391,7 +2412,7 @@ least one\&.
 -threshold specifies the minimum movement along either screen axis before a grip drag activates\&. Zero activates on the first motion event\&. A press and release on the grip without motion emits <<SplitlayoutPaneClick>>\&.
 .TP
 \(bu
--structureopts controls the normal and receiving-group outline colors, border thickness, and inner spacing\&. The inset per side is -borderwidth + -padding\&. A zero border width hides the outline; padding can also be zero\&.
+-structureopts controls the outline colors, padding background, border thickness and inner spacing\&. The inset per side is -borderwidth + -padding\&. A zero border width hides the outline; padding can also be zero\&.
 .TP
 \(bu
 -sashpreviewopts controls the manager's deferred-resize marker in both window and inline modes; none remains invisible\&.
@@ -2649,7 +2670,7 @@ Readable, writable\&. Dictionary of deferred sash preview settings: -color and -
 Readable, writable\&. Boolean showing an outline and inset around every split; default false\&. Appearance is set by -structureopts\&. Applies to existing and future splits\&. Changing it cancels active gestures, preserves content, and rebuilds geometry\&. During docking the receiving split outline is highlighted\&.
 .TP
 -structureopts
-Readable, writable\&. Dictionary of split outline settings: -color, -activecolor, -borderwidth, and -padding\&. Defaults come from the Tk option database\&. Partial updates retain other keys\&.
+Readable, writable\&. The -background key colors the padding\&. The -color and -activecolor keys control the normal and receiving outlines\&. Set any color to theme to track the current style\&. The -borderwidth and -padding keys set pixel distances\&. Partial updates retain other keys\&.
 .TP
 -style
 Readable, writable\&. Hull ttk style, delegated to the ttk frame\&.
@@ -2758,7 +2779,7 @@ Deferred sash preview color and width; option-database defaults\&.
 Outline and inset all split regions; default false\&.
 .TP
 -structureopts dictionary
-Split outline colors, border width, and spacing; option-database defaults\&.
+Split outline colors, padding background, border width and spacing\&.
 .TP
 -tabaddbutton boolean
 Show the notebook add button; default true\&.

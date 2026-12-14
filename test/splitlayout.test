@@ -1817,7 +1817,9 @@ test splitlayout-resources-17.2 {resource table maps every key and fallback surv
         dict for {key spec} $schema {
             set fallback [lindex $spec 2]
             if {$fallback eq {theme}} {
-                set fallback [dict get {-color #909090 -focuscolor #448aff -relief solid -separatorcolor {}} $key]
+                set fallback [dict get [dict create -color #909090 -focuscolor #448aff -relief solid \
+                        -separatorcolor {} -activecolor #448aff \
+                        -background [ttk::style lookup Splitlayout.TFrame -background {} #d9d9d9]] $key]
             }
             if {[dict get $defaults $key] ne $fallback} {
                 set ok 0
@@ -8553,6 +8555,89 @@ test splitlayout-theme-64.5 {style edits propagate to nested managers and update
 } -cleanup {
     ::sltest::restorePaneTheme $savedTheme
 } -result {{18 120 52} ivory brown {18 120 52} ivory brown}
+
+test splitlayout-theme-64.6 {nested split padding follows the hull without changing frames or insets} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set m [::sltest::setup -showstructure true]
+    set root [$m root]
+    lassign [$m split $root] a b
+    lassign [$m split $b -orient vertical] c d
+    set frame [$m frame $c]
+    set wrappers [list [$m widget $root] [$m widget $b]]
+    ::sltest::settle $frame
+    ::sltest::observe $m
+} -body {
+    set result [list [lmap w $wrappers {$w cget -background}]]
+    ::sltest::usePaneTheme slDark
+    lappend result [lmap w $wrappers {$w cget -background}] [dict get [$m configure -structureopts] -background]
+    foreach id [list $root $b] w $wrappers {
+        lappend result [expr {[$m widget $id] eq $w}] [expr {[winfo rootx [$m panedwindow $id]]-[winfo rootx $w]}]
+    }
+    ttk::style configure Custom.TFrame -background navy
+    $m configure -style Custom.TFrame
+    lappend result [lmap w $wrappers {$w cget -background}] [expr {[$m frame $c] eq $frame}] [::sltest::operations]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {{white white} {black black} black 1 3 1 3 {navy navy} 1 {}}
+
+test splitlayout-theme-64.7 {structure overrides, validation and return to theme tracking} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slDark
+    ttk::style configure SplitlayoutStructure.TFrame -background gray -bordercolor blue -activecolor red
+    option add *splitlayoutStructureBackground pink userDefault
+    set m [::sltest::setup -showstructure true -structureopts {-color orange}]
+    set root [$m root]
+    $m split $root
+    set w [$m widget $root]
+} -body {
+    set result [list [$w cget -background] [$w cget -highlightbackground]]
+    $m configure -structureopts {-background ivory -activecolor yellow}
+    ttk::style configure SplitlayoutStructure.TFrame -background green -bordercolor purple -activecolor cyan
+    update
+    lappend result [$w cget -background] [$w cget -highlightbackground] \
+            [dict get [$m configure -structureopts] -activecolor]
+    lappend result [catch {$m configure -structureopts {-color blue -background badColorName}}] \
+            [$w cget -highlightbackground]
+    $m configure -structureopts {-background theme -color theme -activecolor theme}
+    lappend result [$w cget -background] [$w cget -highlightbackground] \
+            [dict get [$m configure -structureopts] -activecolor]
+} -cleanup {
+    ttk::style configure SplitlayoutStructure.TFrame -background {} -bordercolor {} -activecolor {}
+    ::sltest::restorePaneTheme $savedTheme
+} -result {pink orange ivory orange yellow 1 orange green purple cyan}
+
+test splitlayout-theme-64.8 {theme changes preserve the current receiving outline until Escape} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    ttk::style configure SplitlayoutStructure.TFrame -background ivory -bordercolor gray -activecolor blue
+    ttk::style theme settings slDark {
+        ttk::style configure SplitlayoutStructure.TFrame -background navy -bordercolor purple -activecolor cyan
+    }
+    lassign [::sltest::docksetup] m root a b
+    $m configure -showstructure true
+    set border [$m widget [$m parent $b]]
+    ::sltest::settle $border
+} -body {
+    set grip [::sltest::dockstart $m $a [::sltest::point [$m widget $b]]]
+    set result [list [$border cget -highlightbackground]]
+    ttk::style theme use slDark
+    update
+    lappend result [$border cget -background] [$border cget -highlightbackground] [$border cget -highlightcolor]
+    event generate $grip <Escape>
+    update
+    lappend result [$border cget -highlightbackground] [grab current $m]
+} -cleanup {
+    foreach name {slLight slDark} {
+        ttk::style theme settings $name {
+            ttk::style configure SplitlayoutStructure.TFrame -background {} -bordercolor {} -activecolor {}
+        }
+    }
+    ::sltest::restorePaneTheme $savedTheme
+} -result {blue navy cyan cyan purple {}}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

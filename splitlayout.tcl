@@ -1551,6 +1551,8 @@ namespace eval ::splitlayout {
         | `SplitlayoutHeader.Toolbutton` | `-foreground`                         | Header controls and their built-in icons.  |
         | `SplitlayoutTabAdd.Toolbutton` | `-foreground`                         | Tab add and scroll controls.               |
         | `SplitlayoutLeaf.TFrame`       | `-bordercolor`, `-focuscolor`         | Leaf border and keyboard focus ring.       |
+        | `SplitlayoutStructure.TFrame`  | `-background`, `-bordercolor`         | Split padding and normal outline.          |
+        | `SplitlayoutStructure.TFrame`  | `-activecolor`                        | Receiving group outline during docking.    |
         | `SplitlayoutHeader.TSeparator` | `-background`                         | Flat separator facing the pane content.    |
 
         The following example configures the current theme. Repeat the settings with a different palette inside
@@ -1849,10 +1851,24 @@ namespace eval ::splitlayout {
         ```
 
         By default, each split receives a one-pixel gray outline and two pixels of inner spacing, giving a three-pixel
-        inset on each side. Customize these dimensions and colors with `-structureopts` or the option database
-        described below. Flat siblings share one enclosing outline; a nested split has an additional inset outline
+        inset on each side. The space inside the outline follows the hull background by default. To customize
+        it independently, set `-background` on `SplitlayoutStructure.TFrame`. Set `-bordercolor` for the normal
+        outline and `-activecolor` for the receiving group during docking. Their fallbacks are `#909090` and
+        `#448aff`. See [Styling panes and tab controls].
+
+        ```tcl
+        ttk::style configure SplitlayoutStructure.TFrame -background #464646 -bordercolor #292929 -activecolor #63a4e8
+        .layout configure -showstructure true -structureopts {-borderwidth 1 -padding 2}
+        ```
+
+        Each manager can override these colors with `-structureopts` keys `-background`, `-color` and
+        `-activecolor`. Explicit settings take precedence over the option database and the theme. Set any of
+        these keys to `theme` to follow the active style again. A theme change repaints existing groups in place
+        and keeps the current docking highlight. The native sash uses its standard ttk styles.
+
+        Flat siblings share one enclosing outline; a nested split has an additional inset outline
         around its children. A sole root leaf has no split outline. The setting is independent of drag handles and
-        applies to future splits. During docking, the receiving group outline turns blue alongside the existing
+        applies to future splits. During docking, the receiving group uses the active outline color alongside the
         destination preview. For a local edge move that creates a new split, the highlighted outline is the current
         enclosing group. Escape, an invalid destination, and release restore the normal outline color.
 
@@ -2084,7 +2100,7 @@ namespace eval ::splitlayout {
         | `-addpanechoicescommand`                                                 | Empty prefix    | Creation, configure | Supply application pane choices for each permitted Add menu placement.                                |
         | `-headeractioncommand`                                                   | Empty prefix    | Creation, configure | Command prefix called with the layout and an action dictionary. Return a boolean to allow the action. |
         | `-dockopts`                                                              | Option database | Creation, configure | Docking preview colors, dimensions, detection zones and drag threshold.                               |
-        | `-structureopts`                                                         | Option database | Creation, configure | Split outline colors, width and padding.                                                              |
+        | `-structureopts`                                                         | Option database | Creation, configure | Split outline colors, padding background, width and padding.                                          |
         | `-sashpreviewopts`                                                       | Option database | Creation, configure | Deferred sash preview color and width.                                                                |
         | `-padding`, `-borderwidth`, `-relief`, `-cursor`, `-takefocus`, `-style` | ttk frame       | Configure only      | Delegate to the hull. Query each property for its current value.                                      |
         | `-class`                                                                 | Empty value     | Query only          | Read the hull’s class override.                                                                       |
@@ -2184,8 +2200,9 @@ namespace eval ::splitlayout {
         | `-sashpreviewopts`       | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
         | `-sashpreviewopts`       | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
         | `-showstructure`         |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
-        | `-structureopts`         | `-color`           | `splitlayoutStructureColor`        | `SplitlayoutStructureColor`        | `#909090`             |
-        | `-structureopts`         | `-activecolor`     | `splitlayoutStructureActiveColor`  | `SplitlayoutStructureActiveColor`  | `#448aff`             |
+        | `-structureopts`         | `-background`      | `splitlayoutStructureBackground`   | `SplitlayoutStructureBackground`   | `theme`               |
+        | `-structureopts`         | `-color`           | `splitlayoutStructureColor`        | `SplitlayoutStructureColor`        | `theme`               |
+        | `-structureopts`         | `-activecolor`     | `splitlayoutStructureActiveColor`  | `SplitlayoutStructureActiveColor`  | `theme`               |
         | `-structureopts`         | `-borderwidth`     | `splitlayoutStructureBorderWidth`  | `SplitlayoutStructureBorderWidth`  | `1`                   |
         | `-structureopts`         | `-padding`         | `splitlayoutStructurePadding`      | `SplitlayoutStructurePadding`      | `2`                   |
         | `-tabaddbutton`          |                    | `splitlayoutTabAddButton`          | `SplitlayoutTabAddButton`          | `true`                |
@@ -2224,7 +2241,7 @@ namespace eval ::splitlayout {
         - `-threshold` specifies the minimum movement along either screen axis before a grip drag activates. Zero
         activates on the first motion event. A press and release on the grip without motion emits
         `<<SplitlayoutPaneClick>>`.
-        - `-structureopts` controls the normal and receiving-group outline colors, border thickness, and inner spacing.
+        - `-structureopts` controls the outline colors, padding background, border thickness and inner spacing.
         The inset per side is `-borderwidth + -padding`. A zero border width hides the outline; padding can also be
         zero.
         - `-sashpreviewopts` controls the manager's deferred-resize marker in both `window` and `inline` modes; `none`
@@ -2293,8 +2310,9 @@ namespace eval ::splitlayout {
             -threshold {splitlayoutDockThreshold nonnegative 5}
         }
         structureopts {
-            -color {splitlayoutStructureColor color #909090}
-            -activecolor {splitlayoutStructureActiveColor color #448aff}
+            -background {splitlayoutStructureBackground color theme}
+            -color {splitlayoutStructureColor color theme}
+            -activecolor {splitlayoutStructureActiveColor color theme}
             -borderwidth {splitlayoutStructureBorderWidth nonnegative 1}
             -padding {splitlayoutStructurePadding nonnegative 2}
         }
@@ -2339,7 +2357,7 @@ proc ::splitlayout::CreationArguments {} {
         {path -help {New non-root Tk widget pathname}}
         {-empty -boolean -help {Start without a root leaf and allow the initial layout to return to zero leaves}}
         {-dockopts= -default {} -help {Drag preview colors, line width, detection areas, and activation threshold}}
-        {-structureopts= -default {} -help {Split outline colors, border width, and spacing}}
+        {-structureopts= -default {} -help {Split outline colors, padding background, border width and spacing}}
         {-headeropts= -default {} -help {Header placement, relief, width, separator color, buttons and close action}}
         {-leafopts= -default {} -help {Leaf border, focus outline and click focus}}
         {-sashpreviewopts= -default {} -help {Deferred sash preview color and width}}
@@ -2510,8 +2528,9 @@ oo::configurable create ::splitlayout::splitlayout {
                     other keys.
                 }
                 -structureopts {
-                    Dictionary of split outline settings: `-color`, `-activecolor`, `-borderwidth`, and
-                    `-padding`. Defaults come from the Tk option database. Partial updates retain other keys.
+                    The `-background` key colors the padding. The `-color` and `-activecolor` keys control the
+                    normal and receiving outlines. Set any color to `theme` to track the current style.
+                    The `-borderwidth` and `-padding` keys set pixel distances. Partial updates retain other keys.
                 }
                 -sashpreviewopts {
                     Dictionary of deferred sash preview settings: `-color` and `-width`. Applies to window and inline
@@ -2790,7 +2809,7 @@ oo::configurable create ::splitlayout::splitlayout {
         my SetAppearance dockopts $value
     }
     property structureopts -get {
-        return [dict get $Settings structureopts]
+        return [my AppearanceDefaults structureopts]
     } -set {
         my SetAppearance structureopts $value
     }
@@ -2838,6 +2857,7 @@ oo::configurable create ::splitlayout::splitlayout {
         return [$Hull cget -style]
     } -set {
         $Hull configure -style $value
+        my HighlightSplit [dict getdef $Dock target {}] 1
     }
     property class -kind readable -get {
         return [$Hull cget -class]
@@ -2922,7 +2942,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default `true`.
         #  -showstructure boolean - Outline and inset all split regions; default `false`.
         #  -dockopts dictionary - Docking colors, preview line width, and detection distances; option-database defaults.
-        #  -structureopts dictionary - Split outline colors, border width, and spacing; option-database defaults.
+        #  -structureopts dictionary - Split outline colors, padding background, border width and spacing.
         #  -sashpreviewopts dictionary - Deferred sash preview color and width; option-database defaults.
         #
         # The hull is a ttk frame. Managed content frames and panedwindows are its immediate Tk children; their logical
@@ -7804,12 +7824,32 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method AppearanceDefaults {group} {
         # Resolves theme-dependent defaults without storing theme colors in pane overrides.
-        #  group - headeropts or leafopts.
+        #  group - headeropts, leafopts or structureopts.
         # Returns: Current effective manager defaults for the group.
         set result [dict get $Settings $group]
         if {$group eq {headeropts}} {
             if {[dict get $result -separatorcolor] eq {theme}} {
                 dict set result -separatorcolor [ttk::style configure SplitlayoutHeader.TSeparator -background]
+            }
+            return $result
+        }
+        if {$group eq {structureopts}} {
+            foreach {key option fallback} {
+                -background  -background  {}
+                -color       -bordercolor #909090
+                -activecolor -activecolor #448aff
+            } {
+                if {[dict get $result $key] ne {theme}} {
+                    continue
+                }
+                set color [ttk::style configure SplitlayoutStructure.TFrame $option]
+                if {$color eq {}} {
+                    set color $fallback
+                    if {$key eq {-background}} {
+                        set color [my HullBackground]
+                    }
+                }
+                dict set result $key $color
             }
             return $result
         }
@@ -7838,6 +7878,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$Closing} {
             return
         }
+        my HighlightSplit [dict getdef $Dock target {}] 1
         dict for {id panel} $Panels {
             set pane [dict get $panel pane]
             set leaf [my LeafSettings [my frame $id]]
@@ -7948,18 +7989,20 @@ oo::configurable create ::splitlayout::splitlayout {
                 set border [frame $W.outline[incr Serial] -borderwidth 0 -takefocus 0]
                 dict set Borders $id $border
             }
-            set border [dict get $Borders $id]
-            $border configure -highlightthickness [dict get $Settings structureopts -borderwidth]\
-                    -highlightbackground [dict get $Settings structureopts -color]\
-                    -highlightcolor [dict get $Settings structureopts -color]
         }
+        my HighlightSplit {} 1
     }
-    method HighlightSplit {target} {
+    method HighlightSplit {target {refresh 0}} {
         # Highlights the receiving split while retaining all other structure outlines.
         #  target - Docking destination dictionary, or empty to clear the highlight.
+        #  refresh - Apply padding background and outline width after creation or a theme change.
         #
         # A perpendicular edge move highlights the current enclosing group, which the move will subdivide.
         # Returns: Nothing.
+        if {![dict size $Borders]} {
+            return
+        }
+        set settings [my AppearanceDefaults structureopts]
         set receiver {}
         if {($target ne {}) && ([dict get $target op] ne {undock}) && ([dict get $target side] ne {tab})} {
             set id [dict get $target target]
@@ -7973,7 +8016,11 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         dict for {id border} $Borders {
             if {[winfo exists $border]} {
-                set color [dict get $Settings structureopts [expr {$id eq $receiver ? {-activecolor} : {-color}}]]
+                if {$refresh} {
+                    $border configure -background [dict get $settings -background]\
+                            -highlightthickness [dict get $settings -borderwidth]
+                }
+                set color [dict get $settings [expr {$id eq $receiver ? {-activecolor} : {-color}}]]
                 $border configure -highlightbackground $color -highlightcolor $color
             }
         }
