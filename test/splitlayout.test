@@ -199,7 +199,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
--lockbuttonmode -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -resizeinterval -sashpreview -sashpreviewopts -showstructure -structureopts -style\
+-lockbuttonmode -menupostcommand -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -resizeinterval -sashpreview -sashpreviewopts -showstructure -structureopts -style\
 -tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -tabmanagement -taboverflow -tabposition -tabrename -tabrenamevalcommand -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
@@ -7162,6 +7162,71 @@ test splitlayout-addmenu-52.12 {a change handler can discard the pane before app
     $sub invoke 0
     list [llength [$m leaves]] [expr {[$m frame [$m root]] eq $original}] $::sltest::callbacks
 } -cleanup {::sltest::cleanup} -result {1 1 {}}
+
+proc ::sltest::captureAddMenu {label menu x y option close} {
+    set ::sltest::posting [list $label $menu $x $y $option $close]
+}
+
+test splitlayout-addmenu-52.13 {custom posting receives the button anchor and clears an unmapped preview} -setup {
+    set prefix [list ::sltest::captureAddMenu {Add pane}]
+    set m [::sltest::setup -draghandles true -menupostcommand $prefix]
+    set a [$m root]
+    set btn [::sltest::grip $m $a].add
+    set mark $m.addMark$a
+    ::sltest::settle $m
+} -body {
+    $btn invoke
+    lassign $::sltest::posting label menu x y option close
+    $menu activate 0
+    uplevel #0 [bind $menu <<MenuSelect>>]
+    set result [list [expr {[$m configure -menupostcommand] eq $prefix}] $label $option\
+            [expr {$x == [winfo rootx $btn] && $y == [winfo rooty $btn]+[winfo height $btn]}]\
+            [winfo ismapped $menu] [winfo exists $mark]]
+    {*}$close $menu cancel
+    lappend result [winfo exists $mark] [llength [$m leaves]]
+} -cleanup {::sltest::cleanup} -result {1 {Add pane} -onclose 1 0 1 0 1}
+
+test splitlayout-addmenu-52.14 {themed submenu preview survives stale callbacks and invokes the original entry} -setup {
+    set m [::sltest::setup -draghandles true -addpanechoicescommand [list ::sltest::paneChoices Graph]]
+    set a [$m root]
+    set btn [::sltest::grip $m $a].add
+    set mark $m.addMark$a
+    set ::sltest::requests {}
+    set ::sltest::callbacks {}
+    $m configure -menupostcommand [list ::sltest::captureAddMenu Graph]
+    ::sltest::settle $m
+} -body {
+    $btn invoke
+    set old [lindex $::sltest::posting end]
+    $btn invoke
+    lassign $::sltest::posting label menu x y option close
+    set sub [$menu entrycget 0 -menu]
+    $sub activate 0
+    uplevel #0 [bind $sub <<MenuSelect>>]
+    {*}$old $menu replace
+    set result [list [winfo exists $mark]]
+    {*}$close $menu invoke
+    lappend result [winfo exists $mark]
+    $sub invoke 0
+    lappend result [llength [$m leaves]] [llength $::sltest::callbacks]
+} -cleanup {::sltest::cleanup} -result {1 0 2 1}
+
+test splitlayout-addmenu-52.15 {failed posting removes the outline and allows restoring native posting} -setup {
+    set m [::sltest::setup -draghandles true]
+    set a [$m root]
+    set btn [::sltest::grip $m $a].add
+    ::sltest::settle $m
+} -body {
+    set result [list [$m configure -menupostcommand] [catch {$m configure -menupostcommand [format %c 123]}]]
+    $m configure -menupostcommand [list apply {{menu args} {
+        $menu activate 0
+        uplevel #0 [bind $menu <<MenuSelect>>]
+        error {popup failed}
+    }}]
+    lappend result [catch {$btn invoke} message] $message [winfo exists $m.addMark$a]
+    $m configure -menupostcommand {}
+    lappend result [$m configure -menupostcommand]
+} -cleanup {::sltest::cleanup} -result {{} 1 1 {popup failed} 0 {}}
 
 namespace eval ::sltest {
     proc observe {m} {

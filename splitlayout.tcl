@@ -1817,6 +1817,24 @@ namespace eval ::splitlayout {
         dimensions in place, reapply its override to refresh header sizing. Tk photo images hold rasterized SVG output,
         not editable vector data.
 
+        #### Presenting the Add menu
+
+        The default `-menupostcommand {}` uses Tk's native popup. To use a different presenter, supply a Tcl
+        command prefix at creation or with `configure`. The package calls the prefix at global scope as
+        `prefix menu rootX rootY -onclose callback`. The coordinates are screen pixels. The presenter may return
+        immediately or wait for dismissal. It must run `{*}$callback $menu $reason` once on dismissal, including
+        cancellation. The reason is informational. The widget owns the menu and its entries.
+
+        ```tcl
+        package require ttkmenu 0.2
+        $manager configure -menupostcommand ::ttkmenu::popup
+        ```
+
+        This option affects the header Add button in this manager. It does not affect application-owned
+        context menus or nested managers. To display placement previews, activate entries on the supplied
+        menu and its submenus and generate `<<MenuSelect>>`. Dismissal and posting errors clear the outline.
+        The presenter can invoke the chosen entry with `$menu invoke $index`.
+
         #### Application-specific pane choices
         Set `-addpanechoicescommand` to offer application pane types under each permitted placement. For example,
         choosing **Right of this pane → Waveform graph** inserts the pane and then creates its contents.
@@ -2158,6 +2176,7 @@ namespace eval ::splitlayout {
         | `-draghandles`                                                           | `false`         | Creation, configure | Show docking grips on all current and future leaves.                                                  |
         | `-showstructure`                                                         | `false`         | Creation, configure | Outline and inset all current and future splits.                                                      |
         | `-addpanechoicescommand`                                                 | Empty prefix    | Creation, configure | Supply application pane choices for each permitted Add menu placement.                                |
+        | `-menupostcommand`                                                       | Empty prefix    | Creation, configure | Replace native posting of the header Add menu.                                                        |
         | `-headeractioncommand`                                                   | Empty prefix    | Creation, configure | Command prefix called with the layout and an action dictionary. Return a boolean to allow the action. |
         | `-dockopts`                                                              | Option database | Creation, configure | Docking preview colors, dimensions, detection zones and drag threshold.                               |
         | `-structureopts`                                                         | Option database | Creation, configure | Split outline colors, padding background, width and padding.                                          |
@@ -2234,6 +2253,7 @@ namespace eval ::splitlayout {
         | `-dockopts`              | `-threshold`       | `splitlayoutDockThreshold`         | `SplitlayoutDockThreshold`         | `5`                   |
         | `-draghandles`           |                    | `splitlayoutDragHandles`           | `SplitlayoutDragHandles`           | `false`               |
         | `-addpanechoicescommand` |                    | `splitlayoutAddPaneChoicesCommand` | `SplitlayoutAddPaneChoicesCommand` | `{}`                  |
+        | `-menupostcommand`       |                    | `splitlayoutMenuPostCommand`       | `SplitlayoutMenuPostCommand`       | `{}`                  |
         | `-headeractioncommand`   |                    | `splitlayoutHeaderActionCommand`   | `SplitlayoutHeaderActionCommand`   | `{}`                  |
         | `-headeropts`            | `-titlealign`      | `splitlayoutHeaderTitleAlign`      | `SplitlayoutHeaderTitleAlign`      | `center`              |
         | `-headeropts`            | `-position`        | `splitlayoutHeaderPosition`        | `SplitlayoutHeaderPosition`        | `top`                 |
@@ -2337,6 +2357,7 @@ namespace eval ::splitlayout {
         taboverflow {splitlayoutTabOverflow compress}
         tabaddbutton {splitlayoutTabAddButton true}
         addpanechoicescommand {splitlayoutAddPaneChoicesCommand {}}
+        menupostcommand {splitlayoutMenuPostCommand {}}
         headeractioncommand {splitlayoutHeaderActionCommand {}}
         tabaddcommand {splitlayoutTabAddCommand {}}
         tabrenamevalcommand {splitlayoutTabRenameValCommand {}}
@@ -2439,6 +2460,7 @@ proc ::splitlayout::CreationArguments {} {
         {-tabmanagement= -enum {native independent} -help {Choose native or independent tab page management}}
         {-taboverflow= -enum {compress scroll} -help {Compress tab labels or scroll the strip at natural width}}
         {-tabaddbutton= -type boolean -help {Show the notebook add button}}
+        {-menupostcommand= -help {Add menu presenter receiving menu rootX rootY -onclose callback}}
         {-addpanechoicescommand= -help {Command prefix receiving the layout, source leaf, target and side;\
                                              return pane choices as label/command dictionaries}}
         {-headeractioncommand= -help {Command prefix receiving the layout and header action dictionary; return a\
@@ -2469,6 +2491,7 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame RejectedTitle CheckingTitle
+    variable MenuPostCommand AddMenuSerial AddMenuPosts
     variable ResizeInterval TabProbe GripLayout TabManagement
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
@@ -2539,6 +2562,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -tabaddbutton {
                     Show the notebook add button; default `true`.
+                }
+                -menupostcommand {
+                    Presenter for the header Add menu. An empty prefix uses `tk_popup`. See [Presenting the Add menu].
                 }
                 -addpanechoicescommand {
                     Command prefix supplying pane choices for each permitted Add menu placement. An empty prefix
@@ -2785,6 +2811,12 @@ oo::configurable create ::splitlayout::splitlayout {
             my ScheduleTabAdd
         }
     }
+    property menupostcommand -get {
+        return $MenuPostCommand
+    } -set {
+        llength $value
+        set MenuPostCommand $value
+    }
     property addpanechoicescommand -get {
         return $AddPaneChoicesCommand
     } -set {
@@ -3027,6 +3059,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabmanagement mode - Select `native` (default) or `independent` page management at creation.
         #  -taboverflow mode - Compress tab labels or `scroll` them at natural width, default is `compress`.
         #  -tabaddbutton boolean - Show the notebook add button; default `true`.
+        #  -menupostcommand prefix - Replace native posting of the header Add menu.
         #  -addpanechoicescommand prefix - Supply application pane types for each permitted **Add menu** placement.
         #  -headeractioncommand prefix - Pre-action callback for pane header buttons.
         #  -tabaddcommand prefix - Override the built-in tab creation action.
@@ -3058,6 +3091,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode?
         # ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix?
         # ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?
+        # ?-menupostcommand prefix?
         foreach var {PanePress HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
                              HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected\
                              TabAddIdle TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag\
@@ -8835,10 +8869,41 @@ oo::configurable create ::splitlayout::splitlayout {
             return
         }
         set button [winfo parent $menu]
-        tk_popup $menu [winfo rootx $button] [expr {[winfo rooty $button]+[winfo height $button]}]
-        # Native Windows popups return after dismissal. X11 unposts asynchronously.
-        if {[tk windowingsystem] eq {win32}} {
-            my ClearAddPreview $W.addMark$leaf
+        set x [winfo rootx $button]
+        set y [expr {[winfo rooty $button]+[winfo height $button]}]
+        set mark $W.addMark$leaf
+        if {![llength $MenuPostCommand]} {
+            tk_popup $menu $x $y
+            # Windows returns after dismissal. X11 uses the menu's Unmap binding.
+            if {[tk windowingsystem] eq {win32}} {
+                my ClearAddPreview $mark
+            }
+            return
+        }
+        set serial [incr AddMenuSerial]
+        set AddMenuPosts($menu) $serial
+        bind $menu <Destroy> +[list unset -nocomplain [namespace current]::AddMenuPosts($menu)]
+        set close [list apply {{ns serial mark menu reason} {
+            if {[namespace exists $ns]} {
+                namespace eval $ns [list my AddMenuClosed $menu $serial $mark]
+            }
+        }} [namespace current] $serial $mark]
+        try {
+            uplevel #0 [list {*}$MenuPostCommand $menu $x $y -onclose $close]
+        } on error {message options} {
+            {*}$close $menu error
+            return -options $options $message
+        }
+        return
+    }
+    method AddMenuClosed {menu serial mark} {
+        # Clear only the preview belonging to this posting, even when a menu pathname is reused.
+        #  menu - Placement menu.
+        #  serial - Posting generation.
+        #  mark - Base pathname of the preview strips.
+        if {[info exists AddMenuPosts($menu)] && $AddMenuPosts($menu) == $serial} {
+            unset AddMenuPosts($menu)
+            my ClearAddPreview $mark
         }
     }
     method AddPaneTypes {leaf choices} {
@@ -8928,7 +8993,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  mark - Base pathname of the preview strips.
         #  choice - Parent target and side.
         # X11 can deliver a final selection notification after both menus have unmapped.
-        if {([tk windowingsystem] eq {x11}) && ![winfo ismapped $menu]} {
+        if {[tk windowingsystem] eq {x11} && ![winfo ismapped $menu] && ![info exists AddMenuPosts([winfo parent $menu])]} {
             return
         }
         if {[string is integer -strict [$menu index active]]} {
