@@ -2440,7 +2440,7 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame RejectedTitle CheckingTitle
-    variable ResizeInterval
+    variable ResizeInterval TabProbe GripLayout
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
@@ -3023,7 +3023,7 @@ oo::configurable create ::splitlayout::splitlayout {
         foreach var {PanePress HeaderRefresh DirtyHeaders Icons LivePress NodeRules ContentRules Minimums Headers\
                              HeaderOptions LeafOptions Hidden Floating Roots AllowEmptyPages Book EditTab LastSelected\
                              TabAddIdle TabOrder TabCloseImages TabCloseSpecs DirtyTabClose Vacancies Settings Drag\
-                             Dock Borders Panels Pending Nodes EditEntry EditFrame} {
+                             Dock Borders Panels Pending Nodes EditEntry EditFrame GripLayout} {
             set $var {}
         }
         set TabOffset 0
@@ -3830,7 +3830,8 @@ oo::configurable create ::splitlayout::splitlayout {
         set oldSerial $Serial
         set saved {}
         foreach var {Nodes Roots AllowEmptyPages InitialLeaf Book Hidden Floating Vacancies HeaderOptions LeafOptions
-                     Minimums ContentRules NodeRules Panels Borders Headers DirtyHeaders DirtyTabClose LastSelected} {
+                     Minimums ContentRules NodeRules Panels Borders Headers GripLayout DirtyHeaders DirtyTabClose
+                     LastSelected} {
             if {[info exists $var]} {
                 dict set saved $var [set $var]
             }
@@ -5414,8 +5415,9 @@ oo::configurable create ::splitlayout::splitlayout {
             my CheckDestroy $id $kind $frame
         }
     }
-    method TabAddWidget {} {
-        # Creates or updates the tab-add button using the active image settings.
+    method TabAddWidget {{refresh 0}} {
+        # Creates the tab-add button and reuses it during geometry changes.
+        #  refresh - Reapply style and image settings even when the button already exists.
         #
         # Returns: Button pathname.
         set button $W.tabAdd
@@ -5429,9 +5431,15 @@ oo::configurable create ::splitlayout::splitlayout {
                     dict unset Icons tabadd
                 }
             }]
-            bind $button <<ThemeChanged>> [namespace code {my ScheduleTabAdd}]
+            bind $button <<ThemeChanged>> [namespace code {
+                my StyleTabAdd %W
+                my ScheduleTabAdd
+            }]
+            set refresh 1
         }
-        my StyleTabAdd $button
+        if {$refresh || [catch {image type [lindex [$button cget -image] 0]}]} {
+            my StyleTabAdd $button
+        }
         return $button
     }
     method StyleTabAdd {button {imageKey tabadd}} {
@@ -5615,12 +5623,13 @@ oo::configurable create ::splitlayout::splitlayout {
             pack $Book -fill both -expand 1
         }
     }
-    method TabControls {{arrows 0}} {
-        # Returns the active controls in visual order, updating application image overrides.
+    method TabControls {{arrows 0} {refresh 0}} {
+        # Returns the active controls in visual order.
         #  arrows - Include previous and next buttons for the current orientation.
+        #  refresh - Reapply images and scroll directions when rebuilding the tab style.
         set controls {}
         if {$TabAddButton} {
-            lappend controls [my TabAddWidget]
+            lappend controls [my TabAddWidget $refresh]
         } elseif {[winfo exists $W.tabAdd]} {
             destroy $W.tabAdd
         }
@@ -5628,11 +5637,14 @@ oo::configurable create ::splitlayout::splitlayout {
             set directions [expr {$TabPosition in {left right} ? {up down} : {left right}}]
             foreach slot {left right} direction $directions {
                 set button $Book.scroll$slot
-                if {![winfo exists $button]} {
+                set create [expr {![winfo exists $button]}]
+                if {$create} {
                     ttk::button $button -style SplitlayoutTabAdd.Toolbutton -width 2 -compound text -padding 1
                 }
-                $button configure -command [namespace code [list my tabscroll $direction]]
-                my StyleTabAdd $button tabscroll$direction
+                if {$create || $refresh || [catch {image type [lindex [$button cget -image] 0]}]} {
+                    my StyleTabAdd $button tabscroll$direction
+                    $button configure -command [namespace code [list my tabscroll $direction]]
+                }
                 lappend controls $button
             }
         }
@@ -5728,13 +5740,13 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set vertical [expr {$TabPosition in {left right}}]
         set arrows [expr {$TabOverflow eq {scroll}}]
-        set controls [my TabControls $arrows]
+        set controls [my TabControls $arrows 1]
         lassign [my TabControlSize $controls] width height
         set minimum 0
         if {$vertical} {
             set bottom [expr {[winfo pixels $Book $bottom]+$height}]
             if {!$arrows && [winfo exists $Book.scrollleft]} {
-                set width [lindex [my TabControlSize [my TabControls 1]] 0]
+                set width [lindex [my TabControlSize [my TabControls 1 1]] 0]
             }
             set minimum [expr {max($width,[winfo pixels $Book [ttk::style lookup $base -mintabwidth {} 0]])}]
         } else {
@@ -5913,6 +5925,13 @@ oo::configurable create ::splitlayout::splitlayout {
         set axis [expr {$vertical ? {y} : {x}}]
         set limit [expr {$vertical ? $height : $width}]
         set index [$Book index $tab]
+        # Reuse a point, never a rectangle. Even a hit on the same tab can have new edges after resizing.
+        if {[info exists TabProbe] && ($TabProbe < $limit)} {
+            set $axis $TabProbe
+            if {[$Book index @$x,$y] eq $index} {
+                return [my TabRectAt $index $x $y]
+            }
+        }
         # The trailing controls query the last tab on every layout pass. Start at that end
         # so an overflowing strip does not scan the full width of all preceding labels.
         set last [expr {$tab eq [lindex [$Book tabs] end]}]
@@ -5944,6 +5963,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 set px [expr {($xlow+$xhigh)/2}]
             }
         }
+        set TabProbe [expr {$TabPosition in {left right} ? ($ylow+$yhigh)/2 : ($xlow+$xhigh)/2}]
         return [list $xlow $ylow [expr {$xhigh-$xlow+1}] [expr {$yhigh-$ylow+1}]]
     }
     method TabCloseAllowed {tab {detachedByPage {}}} {
@@ -6619,7 +6639,11 @@ oo::configurable create ::splitlayout::splitlayout {
         set positions {}
         set sum 0.0
         foreach child [my children $id] fraction [dict get $Nodes $id proportions] {
-            $pw pane [my widget $child] -weight [expr {max(1,round(10000*$fraction))}]
+            set pane [my widget $child]
+            set weight [expr {max(1,round(10000*$fraction))}]
+            if {[$pw pane $pane -weight] != $weight} {
+                $pw pane $pane -weight $weight
+            }
             set sum [expr {$sum+$fraction}]
             lappend positions [expr {round($size*$sum)}]
         }
@@ -6640,10 +6664,16 @@ oo::configurable create ::splitlayout::splitlayout {
         # all ordered target positions regardless of the previous positions.
         set last [expr {[llength $positions]-2}]
         for {set i $last} {$i>=0} {incr i -1} {
-            $pw sashpos $i [lindex $positions $i]
+            set target [lindex $positions $i]
+            if {[$pw sashpos $i] != $target} {
+                $pw sashpos $i $target
+            }
         }
         for {set i 0} {$i<=$last} {incr i} {
-            $pw sashpos $i [lindex $positions $i]
+            set target [lindex $positions $i]
+            if {[$pw sashpos $i] != $target} {
+                $pw sashpos $i $target
+            }
         }
     }
     method Extent {id} {
@@ -8055,6 +8085,9 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
         if {($group eq {buttonimages}) && [dict size $Roots]} {
+            if {($Book eq {}) && [winfo exists $W.tabAdd]} {
+                my StyleTabAdd $W.tabAdd
+            }
             my SyncTabClose
             my ScheduleTabAdd
             my RefreshHeaders
@@ -8588,7 +8621,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 -relief [dict get $header -relief] -highlightthickness 0 -takefocus 0 -cursor {}
         dict set Headers $grip $id
         bind $grip <<ContextMenu>> [namespace code [list my PaneClick $id header context %b %X %Y]]
-        bind $grip <Configure> [namespace code [list my DrawGrip $grip]]
+        bind $grip <Configure> [namespace code [list my ResizeGrip $grip]]
         bind $grip <ButtonPress-1> [namespace code [list my DockPress $id %X %Y]]
         bind $grip <Double-ButtonPress-1> [namespace code [list my HeaderDoublePress $id %X %Y]]
         bind $grip <B1-Motion> [namespace code {my DockMotion %X %Y}]
@@ -9202,6 +9235,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         my CancelDock
         my ClearHeaderTips $grip
+        dict unset GripLayout $grip
         dict unset DirtyHeaders $grip
         if {[dict exists $Headers $grip]} {
             dict unset Headers $grip
@@ -9413,18 +9447,29 @@ oo::configurable create ::splitlayout::splitlayout {
         if {![dict exists $Floating $id] && (![dict exists $Nodes $id] || ([my type $id] ne {leaf}))} {
             return
         }
-        set title [dict get $settings -title]
         set left [expr {$edge+4+([dict get $settings -buttonside] eq {left} ? $buttonsWidth : 0)}]
-        set right [expr {[winfo width $grip]-$edge-4-([dict get $settings -buttonside] eq {right} ? $buttonsWidth : 0)}]
+        set inset [expr {$edge+4+([dict get $settings -buttonside] eq {right} ? $buttonsWidth : 0)}]
+        set text [string map [list \n { } \r { } \t { }] [dict get $settings -title]]
+        dict set GripLayout $grip [list $left $inset $top $bottom $side $text\
+                                       [dict get $settings -titlealign] $font $fg]
+        my ResizeGrip $grip
+    }
+    method ResizeGrip {grip} {
+        # Fits the title and inline editor to the current width. Place tracks the buttons and separator.
+        #  grip - Header canvas whose appearance was established by DrawGrip.
+        if {![dict exists $GripLayout $grip]} {
+            return
+        }
+        lassign [dict get $GripLayout $grip] left inset top bottom side text align font fg
+        set right [expr {[winfo width $grip]-$inset}]
         if {[winfo exists $grip.titleEditor]} {
             place $grip.titleEditor -bordermode ignore -x $left -y $top -height $side\
                     -width [expr {max(1,$right-$left)}]
         }
-        if {$title eq {}} {
+        if {$text eq {}} {
             return
         }
-        set text [string map [list \n { } \r { } \t { }] $title]
-        switch [dict get $settings -titlealign] {
+        switch $align {
             left {
                 set x $left
                 set anchor w
@@ -9442,11 +9487,13 @@ oo::configurable create ::splitlayout::splitlayout {
             }
         }
         if {$available <= 0} {
+            $grip delete heading
             return
         }
         if {[font measure $font $text] > $available} {
             set ellipsis …
             if {[font measure $font $ellipsis] > $available} {
+                $grip delete heading
                 return
             }
             set low 0
@@ -9461,8 +9508,17 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             set text "[string range $text 0 $low-1]$ellipsis"
         }
-        $grip create text $x [expr {($top+[winfo height $grip]-$bottom)/2.0}] -text $text -font $font -fill $fg\
-                -anchor $anchor -tags heading
+        set y [expr {($top+[winfo height $grip]-$bottom)/2.0}]
+        if {[$grip find withtag heading] eq {}} {
+            $grip create text $x $y -text $text -font $font -fill $fg -anchor $anchor -tags heading
+        } else {
+            if {[$grip itemcget heading -text] ne $text} {
+                $grip itemconfigure heading -text $text
+            }
+            if {[$grip coords heading] ne [list [expr {double($x)}] $y]} {
+                $grip coords heading $x $y
+            }
+        }
     }
 
     ### Drag handling methods

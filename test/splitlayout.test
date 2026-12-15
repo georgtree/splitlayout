@@ -8831,6 +8831,118 @@ test splitlayout-throttle-65.5 {deferred preview ignores interval changes until 
     lappend result [expr {[$pw sashpos 0]-$start}] [$m configure -resizeinterval]
 } -cleanup {::sltest::cleanup} -result {1 20 32}
 
+test splitlayout-resize-66.1 {reuse a tab hit but remeasure edges and reject a stale hit} -setup {
+    set m [::sltest::setup]
+    set first [$m addtab A]
+    set last [$m addtab B]
+    set book [winfo parent $first]
+    set ns [info object namespace $m]
+    ::sltest::settle $book
+    set ::sltest::hits 0
+    trace add execution $book enter {apply {{cmd op} {
+        if {([lindex $cmd 1] eq {index}) && [string match @* [lindex $cmd 2]]} {
+            incr ::sltest::hits
+        }
+    }}}
+} -body {
+    set before [namespace eval $ns [list my TabBounds $last]]
+    set ::sltest::hits 0
+    set again [namespace eval $ns [list my TabBounds $last]]
+    set result [list [expr {$before eq $again && $::sltest::hits < 64}]]
+    $m tabtitle $last {Longer label}
+    update
+    set wider [namespace eval $ns [list my TabBounds $last]]
+    lappend result [expr {[lindex $wider 2] > [lindex $before 2]}]
+    # A probe on the first tab must never be accepted for the last one.
+    namespace eval $ns [list my TabBounds $first]
+    lappend result [expr {[namespace eval $ns [list my TabBounds $last]] eq $wider}]
+} -cleanup {
+    ::sltest::cleanup
+    unset -nocomplain ::sltest::hits
+} -result {1 1 1}
+
+test splitlayout-resize-66.2 {resize updates the heading in place and preserves relative button placement} -setup {
+    set m [::sltest::setup -draghandles true]
+    set id [$m root]
+    set grip [::sltest::grip $m $id]
+    $m header $id -title Pane
+    set font [$grip itemcget heading -font]
+    set title [string repeat {Pane } [expr {1+400/[font measure $font {Pane }]}]]
+    $m header $id -title $title -titlealign right -buttons {close}
+    ::sltest::settle $grip
+} -body {
+    set item [$grip find withtag heading]
+    set x [winfo x $grip.delete]
+    wm geometry .sltest 240x600
+    ::sltest::await {[winfo width $grip] < 300 && [winfo x $grip.delete] < $x} {narrow header}
+    set result [list [expr {[$grip find withtag heading] eq $item}]\
+            [string match *… [$grip itemcget heading -text]]]
+    wm geometry .sltest 800x600
+    ::sltest::await {[winfo width $grip] > 700} {wide header}
+    lappend result [expr {[$grip itemcget heading -text] eq $title}] [expr {[$grip find withtag heading] eq $item}]
+    $m header $id -title Changed -titlealign left
+    update
+    lappend result [$grip itemcget heading -text] [$grip itemcget heading -anchor]
+} -cleanup {::sltest::cleanup} -result {1 1 1 1 Changed w}
+
+test splitlayout-resize-66.3 {settled split skips writes and repairs externally changed weights and positions} -setup {
+    set m [::sltest::setup]
+    set id [$m root]
+    $m split $id
+    set pw [$m panedwindow $id]
+    set ns [info object namespace $m]
+    ::sltest::settle $pw
+    set pane [lindex [$pw panes] 0]
+    set ::sltest::writes {}
+    trace add execution $pw enter {apply {{cmd op} {
+        if {(([lindex $cmd 1] eq {pane}) && ([llength $cmd] == 5)) ||\
+                    (([lindex $cmd 1] eq {sashpos}) && ([llength $cmd] == 4))} {
+            lappend ::sltest::writes [lindex $cmd 1]
+        }
+    }}}
+} -body {
+    set position [$pw sashpos 0]
+    set weight [$pw pane $pane -weight]
+    namespace eval $ns [list my ApplyRatio $id]
+    set result [list $::sltest::writes]
+    $pw pane $pane -weight 1
+    $pw sashpos 0 [expr {$position+30}]
+    namespace eval $ns [list my ApplyRatio $id]
+    lappend result [expr {[$pw sashpos 0] == $position}] [expr {[$pw pane $pane -weight] == $weight}]
+} -cleanup {
+    ::sltest::cleanup
+    unset -nocomplain ::sltest::writes
+} -result {{} 1 1}
+
+test splitlayout-resize-66.4 {tab motion avoids restyling and still honors new icons and orientation} -setup {
+    set m [::sltest::setup -taboverflow scroll]
+    set page [$m addtab Home]
+    set book [winfo parent $page]
+    ::sltest::settle $book
+    set icon [image create photo -width 14 -height 14]
+    set ::sltest::styles 0
+    oo::objdefine $m {
+        ::oo::objdefine::method StyleTabAdd {args} {
+            incr ::sltest::styles
+            next {*}$args
+        }
+    }
+} -body {
+    namespace eval [info object namespace $m] {my PlaceTabAdd}
+    set result [list $::sltest::styles]
+    $m configure -buttonimages [list tabadd $icon tabscrollup $icon] -tabposition left
+    update
+    lappend result [expr {[lindex [$m.tabAdd cget -image] 0] eq $icon}]\
+            [expr {[lindex [$book.scrollleft cget -image] 0] eq $icon}]
+    image delete $icon
+    namespace eval [info object namespace $m] {my PlaceTabAdd}
+    lappend result [expr {[lindex [$m.tabAdd cget -image] 0] ne $icon}]
+} -cleanup {
+    ::sltest::cleanup
+    catch {image delete $icon}
+    unset -nocomplain ::sltest::styles
+} -result {0 1 1 1}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors
