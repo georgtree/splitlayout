@@ -1561,7 +1561,7 @@ namespace eval ::splitlayout {
 
         | Style                          | Options                               | Applies to                                 |
         |--------------------------------|---------------------------------------|--------------------------------------------|
-        | `Splitlayout.TFrame`           | `-background`                         | Manager hull and unbordered pane wrappers. |
+        | `Splitlayout.TFrame`           | `-background`                         | Hull, notebook pages and plain wrappers.   |
         | `SplitlayoutHeader.TLabel`     | `-background`, `-foreground`, `-font` | Header canvas and title.                   |
         | `SplitlayoutHeader.Toolbutton` | `-foreground`                         | Header controls and their built-in icons.  |
         | `SplitlayoutTabAdd.Toolbutton` | `-foreground`                         | Tab add and scroll controls.               |
@@ -1587,6 +1587,8 @@ namespace eval ::splitlayout {
         `SplitlayoutHeader.Toolbutton`. The buttons use the active theme's `Toolbutton` layout. The tab add and
         scroll controls share a centered image layout. Their style replaces `SplitlayoutTabAdd.TButton`.
         The hull defaults to `Splitlayout.TFrame`. Its `-style` property can select another frame style.
+        Notebook pages use borderless Tk frames with the hull background. This color may be visible briefly
+        when switching tabs, before Tk maps the new page's panes. It follows theme and hull style changes.
 
         Set border, focus and separator colors directly on the named styles above. This keeps a theme's generic
         frame border and background settings from adding lines to every pane. Without these styles the default
@@ -2916,6 +2918,7 @@ oo::configurable create ::splitlayout::splitlayout {
     } -set {
         $Hull configure -style $value
         if {[dict size $Roots]} {
+            my RefreshPageBackgrounds
             my RefreshContentBackgrounds
         }
         my HighlightSplit [dict getdef $Dock target {}] 1
@@ -5333,7 +5336,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # Creates an empty notebook page and installs its tab drag bindings.
         #  title - Displayed tab label.
         # Returns: Page pathname.
-        set page [ttk::frame $Book.page[incr Serial]]
+        set page [::frame $Book.page[incr Serial] -background [my HullBackground] -borderwidth 0\
+                          -highlightthickness 0 -relief flat]
         bindtags $page [linsert [bindtags $page] 0 ${Tag}TabDrag]
         bind $page <Map> [namespace code {my ScheduleTabAdd}]
         pack propagate $page 0
@@ -7988,6 +7992,18 @@ oo::configurable create ::splitlayout::splitlayout {
             $frame configure -background $color
         }
     }
+    method RefreshPageBackgrounds {} {
+        # Match the hull behind the pane hierarchy on both selected and inactive pages.
+        if {($Book eq {}) || ![winfo exists $Book]} {
+            return
+        }
+        set background [my HullBackground]
+        foreach page [$Book tabs] {
+            if {[$page cget -background] ne $background} {
+                $page configure -background $background
+            }
+        }
+    }
     method RefreshContentBackgrounds {} {
         # Refresh retained content, including hidden frames and leaves without wrappers.
         set background [dict get [my AppearanceDefaults leafopts] -background]
@@ -8001,6 +8017,7 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$Closing} {
             return
         }
+        my RefreshPageBackgrounds
         my RefreshContentBackgrounds
         my HighlightSplit [dict getdef $Dock target {}] 1
         dict for {id panel} $Panels {

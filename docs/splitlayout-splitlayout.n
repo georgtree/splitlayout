@@ -1574,19 +1574,19 @@ Content frames keep their paths and application-supplied images keep their color
 .PP
 .RS 4n
 .nf
-┌──────────────────────────────┬─────────────────────────────────┬────────────────────────────────────────────┐
-│ Style                        │ Options                         │ Applies to                                 │
-├──────────────────────────────┼─────────────────────────────────┼────────────────────────────────────────────┤
-│ Splitlayout\&.TFrame           │ -background                     │ Manager hull and unbordered pane wrappers\&. │
-│ SplitlayoutHeader\&.TLabel     │ -background, -foreground, -font │ Header canvas and title\&.                   │
-│ SplitlayoutHeader\&.Toolbutton │ -foreground                     │ Header controls and their built-in icons\&.  │
-│ SplitlayoutTabAdd\&.Toolbutton │ -foreground                     │ Tab add and scroll controls\&.               │
-│ SplitlayoutLeaf\&.TFrame       │ -background                     │ Content frame behind child widgets\&.        │
-│ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.       │
-│ SplitlayoutStructure\&.TFrame  │ -background, -bordercolor       │ Split padding and normal outline\&.          │
-│ SplitlayoutStructure\&.TFrame  │ -activecolor                    │ Receiving group outline during docking\&.    │
-│ SplitlayoutHeader\&.TSeparator │ -background                     │ Flat separator facing the pane content\&.    │
-└──────────────────────────────┴─────────────────────────────────┴────────────────────────────────────────────┘
+┌──────────────────────────────┬─────────────────────────────────┬───────────────────────────────────────────┐
+│ Style                        │ Options                         │ Applies to                                │
+├──────────────────────────────┼─────────────────────────────────┼───────────────────────────────────────────┤
+│ Splitlayout\&.TFrame           │ -background                     │ Hull, notebook pages and plain wrappers\&.  │
+│ SplitlayoutHeader\&.TLabel     │ -background, -foreground, -font │ Header canvas and title\&.                  │
+│ SplitlayoutHeader\&.Toolbutton │ -foreground                     │ Header controls and their built-in icons\&. │
+│ SplitlayoutTabAdd\&.Toolbutton │ -foreground                     │ Tab add and scroll controls\&.              │
+│ SplitlayoutLeaf\&.TFrame       │ -background                     │ Content frame behind child widgets\&.       │
+│ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.      │
+│ SplitlayoutStructure\&.TFrame  │ -background, -bordercolor       │ Split padding and normal outline\&.         │
+│ SplitlayoutStructure\&.TFrame  │ -activecolor                    │ Receiving group outline during docking\&.   │
+│ SplitlayoutHeader\&.TSeparator │ -background                     │ Flat separator facing the pane content\&.   │
+└──────────────────────────────┴─────────────────────────────────┴───────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1608,6 +1608,8 @@ Header icons follow the title foreground unless you set a foreground directly on
 SplitlayoutHeader\&.Toolbutton\&. The buttons use the active theme's Toolbutton layout\&. The tab add and
 scroll controls share a centered image layout\&. Their style replaces SplitlayoutTabAdd\&.TButton\&.
 The hull defaults to Splitlayout\&.TFrame\&. Its -style property can select another frame style\&.
+Notebook pages use borderless Tk frames with the hull background\&. This color may be visible briefly
+when switching tabs, before Tk maps the new page's panes\&. It follows theme and hull style changes\&.
 .PP
 Set border, focus and separator colors directly on the named styles above\&. This keeps a theme's generic
 frame border and background settings from adding lines to every pane\&. Without these styles the default

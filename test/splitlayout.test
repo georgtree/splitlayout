@@ -8943,6 +8943,33 @@ test splitlayout-resize-66.4 {tab motion avoids restyling and still honors new i
     unset -nocomplain ::sltest::styles
 } -result {0 1 1 1}
 
+test splitlayout-pages-67.1 {page backgrounds follow the hull independently of content colors} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set m [::sltest::setup -leafopts {-background cyan}]
+    set first [$m addtab First]
+    set second [$m addtab Second -empty]
+    set frame [$m frame [$m root $first]]
+    ::sltest::settle $frame
+} -body {
+    set result [list [$first cget -background] [$second cget -background] [$first cget -borderwidth]\
+                        [$first cget -highlightthickness]]
+    $m selecttab $second
+    ::sltest::usePaneTheme slDark
+    lappend result [$first cget -background] [$second cget -background] [$frame cget -background]\
+            [expr {[$m selecttab] eq $second}]
+    ttk::style configure PageTest.TFrame -background navy
+    $m configure -style PageTest.TFrame
+    set third [$m addtab Third]
+    lappend result [$first cget -background] [$second cget -background] [$third cget -background]
+    $m selecttab $first
+    ::sltest::settle $frame
+    lappend result [expr {[$m frame [$m root $first]] eq $frame}] [$frame cget -background]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {white white 0 0 black black cyan 1 navy navy navy 1 cyan}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors
