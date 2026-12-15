@@ -47,7 +47,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ insert\fP \fInode ?-side side? ?-ratio fraction?\fP
 .br
-\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
+\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-background color? ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
 .br
 \fBSPLITLAYOUTOBJ leaves\fP \fI?id?\fP
 .br
@@ -1566,6 +1566,7 @@ Content frames keep their paths and application-supplied images keep their color
 │ SplitlayoutHeader\&.TLabel     │ -background, -foreground, -font │ Header canvas and title\&.                   │
 │ SplitlayoutHeader\&.Toolbutton │ -foreground                     │ Header controls and their built-in icons\&.  │
 │ SplitlayoutTabAdd\&.Toolbutton │ -foreground                     │ Tab add and scroll controls\&.               │
+│ SplitlayoutLeaf\&.TFrame       │ -background                     │ Content frame behind child widgets\&.        │
 │ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.       │
 │ SplitlayoutStructure\&.TFrame  │ -background, -bordercolor       │ Split padding and normal outline\&.          │
 │ SplitlayoutStructure\&.TFrame  │ -activecolor                    │ Receiving group outline during docking\&.    │
@@ -1581,7 +1582,7 @@ ttk::style theme settings for another theme\&. Enable the outlines on each manag
 .nf
 ttk::style configure Splitlayout\&.TFrame -background #f5f6f7
 ttk::style configure SplitlayoutHeader\&.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
-ttk::style configure SplitlayoutLeaf\&.TFrame -bordercolor #cdd3dd -focuscolor #5294e2
+ttk::style configure SplitlayoutLeaf\&.TFrame -background #ffffff -bordercolor #cdd3dd -focuscolor #5294e2
 ttk::style configure SplitlayoutHeader\&.TSeparator -background #cdd3dd
 ttk::style configure SplitlayoutTabAdd\&.Toolbutton -foreground #525c6c
 $manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
@@ -1600,9 +1601,28 @@ has no separator\&. Setting -bordercolor selects flat relief for the default lea
 .PP
 Per-pane \fIleaf\fP and \fIheader\fP overrides take precedence over manager
 settings, which take precedence over option database values and then theme defaults\&. Use inherit on a
-pane to restore the manager setting\&. At manager level, set -leafopts keys -color, -focuscolor,
--relief or the -headeropts key -separatorcolor to theme to resume tracking the theme\&. Queries
-return the current effective values\&.
+pane to restore the manager setting\&. At manager level, set -leafopts keys -background, -color,
+-focuscolor, -relief or the -headeropts key -separatorcolor to theme to resume tracking the theme\&.
+Queries return the current effective values\&.
+.SS "CONTENT BACKGROUNDS"
+.PP
+During a resize, a child widget may briefly expose its content frame\&. Set -background on
+SplitlayoutLeaf\&.TFrame to match the surrounding content\&. The default follows the manager's hull
+background when the leaf style has no explicit background\&. Child widgets keep their own colors\&.
+.PP
+.RS 4n
+.nf
+ttk::style configure SplitlayoutLeaf\&.TFrame -background #373737 -bordercolor #696969
+$manager configure -leafopts {-background theme}
+$manager leaf $id -background navy
+$manager leaf $id -background inherit
+.fi
+.RE
+.PP
+Use \fIleaf\fP for persistent overrides\&. Theme changes also update hidden panes\&.
+A floating pane with a border uses the frame itself to draw the border in -color\&. Docking the pane
+or disabling its border reveals the current content background\&. Changing the background alone
+preserves frame paths, focus and pane geometry\&.
 .SS "LEAF OUTLINES"
 .PP
 Use -leafopts {-border true} to surround each leaf's header and content with one independent outline\&.
@@ -2202,7 +2222,8 @@ ordinary new panes should handle restore separately if the caller populates the 
 │                          │                 │                     │ buttons\&.                                          │
 │ -headeropts              │ Option database │ Creation, configure │ Header position, alignment, buttons, close        │
 │                          │                 │                     │ action, relief, width and separator color\&.        │
-│ -leafopts                │ Option database │ Creation, configure │ Leaf border, focus outline and click focus\&.       │
+│ -leafopts                │ Option database │ Creation, configure │ Content background, border, focus outline and     │
+│                          │                 │                     │ click focus\&.                                      │
 │ -tooltips                │ true            │ Creation, configure │ Use Tklib tooltips when available\&.                │
 │ -draghandles             │ false           │ Creation, configure │ Show docking grips on all current and future      │
 │                          │                 │                     │ leaves\&.                                           │
@@ -2331,6 +2352,8 @@ set docking [$styled configure -dockopts]
 │ -headeropts            │ -closeaction     │ splitlayoutHeaderCloseAc │ SplitlayoutHeaderCloseA │ destroy             │
 │                        │                  │ tion                     │ ction                   │                     │
 │ -height                │                  │ splitlayoutHeight        │ SplitlayoutHeight       │ 600                 │
+│ -leafopts              │ -background      │ splitlayoutLeafBackgroun │ SplitlayoutLeafBackgrou │ theme               │
+│                        │                  │ d                        │ nd                      │                     │
 │ -leafopts              │ -border          │ splitlayoutLeafBorder    │ SplitlayoutLeafBorder   │ 0                   │
 │ -leafopts              │ -borderwidth     │ splitlayoutLeafBorderWid │ SplitlayoutLeafBorderWi │ 1                   │
 │                        │                  │ th                       │ dth                     │                     │
@@ -2510,7 +2533,7 @@ insert
 Inserts an empty leaf beside an existing non-root node\&.
 .TP
 leaf
-Query or update border and focus settings for a docked leaf, floating token or hidden frame\&.
+Query or update background, border and focus settings for a docked leaf, floating token or hidden frame\&.
 .TP
 leaves
 Collects the leaves below a logical node\&.
@@ -2637,7 +2660,7 @@ Readable, writable\&. Manager header defaults: -position (top or bottom), -title
 Readable, writable\&. Requested hull height, delegated to the ttk frame; constructor default 600\&.
 .TP
 -leafopts
-Readable, writable\&. Leaf outline -border, -borderwidth, -relief and -color\&. Outlines default to off with a one-pixel width\&. See \fIStyling panes and tab controls\fP for color and relief defaults\&. Configure the keyboard focus ring with -focusoutline, -focuscolor and -focuswidth and enable click focus with -focusonclick (see \fIKeyboard focus outline\fP)\&. Changes update docked and floating leaves\&.
+Readable, writable\&. Set the content frame color with -background (see \fIContent backgrounds\fP)\&. Leaf outline -border, -borderwidth, -relief and -color\&. Outlines default to off with a one-pixel width\&. See \fIStyling panes and tab controls\fP for color and relief defaults\&. Configure the keyboard focus ring with -focusoutline, -focuscolor and -focuswidth and enable click focus with -focusonclick (see \fIKeyboard focus outline\fP)\&. Changes update docked and floating leaves\&.
 .TP
 -lockbuttonmode
 Readable, writable\&. Lock-button policy: all or outer; default all\&. All blocks all four edges\&. Outer computes edges on the immediate parent split boundary when clicked\&. Root leaves and floating content use all four edges\&. Changing the mode does not rewrite existing constraints or affect direct commands\&.
@@ -2752,7 +2775,7 @@ Header position, alignment, buttons, close action, border and separator color\&.
 Nonnegative requested hull height in pixels; default 600\&.
 .TP
 -leafopts dictionary
-Leaf border, focus outline and click focus\&.
+Content background, border, focus outline and click focus\&.
 .TP
 -lockbuttonmode mode
 Lock-button side policy all or outer; default all\&.
@@ -3334,9 +3357,9 @@ The new leaf identifier\&.
 \fBleaf\fR (::splitlayout::splitlayout)
 .RE
 .PP
-Query or update border and focus settings for a docked leaf, floating token or hidden frame\&.
+Query or update background, border and focus settings for a docked leaf, floating token or hidden frame\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
+\fBSPLITLAYOUTOBJ leaf\fP \fIid ?option? | id ?-background color? ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?\fP
 .br
 .RE
 .PP

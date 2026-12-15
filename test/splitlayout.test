@@ -8639,6 +8639,93 @@ test splitlayout-theme-64.8 {theme changes preserve the current receiving outlin
     ::sltest::restorePaneTheme $savedTheme
 } -result {blue navy cyan cyan purple {}}
 
+test splitlayout-theme-64.9 {nested content backgrounds follow the style independently of borders and focus} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set outer [::sltest::setup -draghandles true -leafopts {-border true -focusoutline true}]
+    set a [$outer root]
+    set host [$outer frame $a]
+    set inner [splitlayout $host.inner -draghandles false]
+    pack $inner -expand 1 -fill both
+    set b [$inner root]
+    set f [$inner frame $b]
+    entry $f.input
+    pack $f.input
+    ::sltest::settle $f.input
+    focus -force $f.input
+    update
+    set geometry [list [winfo geometry $host] [winfo geometry $f]]
+} -body {
+    set result [list [$host cget -background] [$f cget -background]]
+    ttk::style configure SplitlayoutLeaf.TFrame -background #373737
+    update
+    lappend result [$host cget -background] [$f cget -background] [[$outer widget $a] cget -background] \
+            [expr {$geometry eq [list [winfo geometry $host] [winfo geometry $f]]}] [expr {[focus] eq "$f.input"}]
+    $inner leaf $b -background navy
+    ::sltest::usePaneTheme slDark
+    lappend result [$host cget -background] [$f cget -background]
+    $inner leaf $b -background inherit
+    lappend result [$f cget -background]
+} -cleanup {
+    ttk::style theme settings slLight {
+        ttk::style configure SplitlayoutLeaf.TFrame -background {}
+    }
+    ::sltest::restorePaneTheme $savedTheme
+} -result {white white #373737 #373737 gray 1 1 black navy black}
+
+test splitlayout-theme-64.10 {resource, manager and pane backgrounds validate and follow hidden content} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    option add *splitlayoutLeafBackground ivory userDefault
+    set m [::sltest::setup]
+    lassign [$m split [$m root]] a b
+    set f [$m hide $b]
+} -body {
+    set result [list [$f cget -background]]
+    $m configure -leafopts {-background beige}
+    lappend result [$f cget -background]
+    $m leaf $f -background red
+    $m configure -leafopts {-background theme}
+    ::sltest::usePaneTheme slDark
+    lappend result [$f cget -background] [[$m frame $a] cget -background] \
+            [catch {$m leaf $f -background badColorName}] [catch {$m configure -leafopts {-background badColorName}}]
+    set n [splitlayout .sltest.copy -empty]
+    set frames [$n restore [$m snapshot]]
+    lappend result [[dict get $frames $f] cget -background]
+    $m leaf $f -background inherit
+    lappend result [$f cget -background]
+    ::sltest::usePaneTheme slLight
+    lappend result [$f cget -background] [expr {[$m frame [$m show $f]] eq $f}]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {ivory beige red black 1 1 red black white 1}
+
+test splitlayout-theme-64.11 {floating borders retain the latest background for border removal and docking} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    set m [::sltest::setup -draghandles true]
+    set token [$m undock [$m root]]
+    set f [$m frame $token]
+    ::sltest::settle $f
+} -body {
+    ::sltest::usePaneTheme slDark
+    set result [list [$f cget -background]]
+    $m leaf $token -border true -color orange -background navy
+    lappend result [$f cget -background] [$m leaf $token -background]
+    $m leaf $token -border false
+    lappend result [$f cget -background]
+    $m leaf $token -border true -background inherit
+    ::sltest::usePaneTheme slLight
+    lappend result [$f cget -background] [$m leaf $token -background]
+    set id [$m dock $token]
+    lappend result [$f cget -background] [[$m widget $id] cget -background]
+} -cleanup {
+    ::sltest::restorePaneTheme $savedTheme
+} -result {black orange navy navy orange white white orange}
+
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
     set ::sltest::errors

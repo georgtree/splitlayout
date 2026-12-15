@@ -113,6 +113,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#dragging-panes">Dragging panes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#lock-button">Lock button</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#styling-panes-and-tab-controls">Styling panes and tab controls</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#content-backgrounds">Content backgrounds</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#leaf-outlines">Leaf outlines</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#keyboard-focus-outline">Keyboard focus outline</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#per-content-appearance">Per-content appearance</a></li>
@@ -1513,18 +1514,22 @@ Content frames keep their paths and application-supplied images keep their color
 <td><p>Tab add and scroll controls.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeaf.TFrame</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-background</span></code></p></td>
+<td><p>Content frame behind child widgets.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeaf.TFrame</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-bordercolor</span></code>, <code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code></p></td>
 <td><p>Leaf border and keyboard focus ring.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructure.TFrame</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructure.TFrame</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-background</span></code>, <code class="docutils literal notranslate"><span class="pre">-bordercolor</span></code></p></td>
 <td><p>Split padding and normal outline.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructure.TFrame</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructure.TFrame</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-activecolor</span></code></p></td>
 <td><p>Receiving group outline during docking.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutHeader.TSeparator</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutHeader.TSeparator</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-background</span></code></p></td>
 <td><p>Flat separator facing the pane content.</p></td>
 </tr>
@@ -1534,7 +1539,7 @@ Content frames keep their paths and application-supplied images keep their color
 <code class="docutils literal notranslate"><span class="pre">ttk::style</span> <span class="pre">theme</span> <span class="pre">settings</span></code> for another theme. Enable the outlines on each manager that needs them.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>Splitlayout.TFrame<span class="w"> </span><span class="o">-</span>background<span class="w"> </span><span class="err">#</span>f5f6f7
 <span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutHeader.TLabel<span class="w"> </span><span class="o">-</span>background<span class="w"> </span><span class="err">#</span>f5f6f7<span class="w"> </span><span class="o">-</span>foreground<span class="w"> </span><span class="err">#</span><span class="mi">525</span>c6c<span class="w"> </span><span class="o">-</span>font<span class="w"> </span>TkDefaultFont
-<span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutLeaf.TFrame<span class="w"> </span><span class="o">-</span>bordercolor<span class="w"> </span><span class="err">#</span>cdd3dd<span class="w"> </span><span class="o">-</span>focuscolor<span class="w"> </span><span class="err">#</span><span class="mi">5294</span>e2
+<span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutLeaf.TFrame<span class="w"> </span><span class="o">-</span>background<span class="w"> </span><span class="err">#</span>ffffff<span class="w"> </span><span class="o">-</span>bordercolor<span class="w"> </span><span class="err">#</span>cdd3dd<span class="w"> </span><span class="o">-</span>focuscolor<span class="w"> </span><span class="err">#</span><span class="mi">5294</span>e2
 <span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutHeader.TSeparator<span class="w"> </span><span class="o">-</span>background<span class="w"> </span><span class="err">#</span>cdd3dd
 <span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutTabAdd.Toolbutton<span class="w"> </span><span class="o">-</span>foreground<span class="w"> </span><span class="err">#</span><span class="mi">525</span>c6c
 <span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>draghandles<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>leafopts<span class="w"> </span><span class="k">{</span><span class="nv">-border</span><span class="w"> </span>true<span class="w"> </span><span class="o">-</span>focusoutline<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>focuswidth<span class="w"> </span><span class="mi">1</span><span class="k">}</span>
@@ -1550,9 +1555,25 @@ border uses solid relief, the base color is <code class="docutils literal notran
 has no separator. Setting <code class="docutils literal notranslate"><span class="pre">-bordercolor</span></code> selects flat relief for the default leaf border.</p>
 <p>Per-pane <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf</span></a> and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a> overrides take precedence over manager
 settings, which take precedence over option database values and then theme defaults. Use <code class="docutils literal notranslate"><span class="pre">inherit</span></code> on a
-pane to restore the manager setting. At manager level, set <code class="docutils literal notranslate"><span class="pre">-leafopts</span></code> keys <code class="docutils literal notranslate"><span class="pre">-color</span></code>, <code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code>,
-<code class="docutils literal notranslate"><span class="pre">-relief</span></code> or the <code class="docutils literal notranslate"><span class="pre">-headeropts</span></code> key <code class="docutils literal notranslate"><span class="pre">-separatorcolor</span></code> to <code class="docutils literal notranslate"><span class="pre">theme</span></code> to resume tracking the theme. Queries
-return the current effective values.</p>
+pane to restore the manager setting. At manager level, set <code class="docutils literal notranslate"><span class="pre">-leafopts</span></code> keys <code class="docutils literal notranslate"><span class="pre">-background</span></code>, <code class="docutils literal notranslate"><span class="pre">-color</span></code>,
+<code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code>, <code class="docutils literal notranslate"><span class="pre">-relief</span></code> or the <code class="docutils literal notranslate"><span class="pre">-headeropts</span></code> key <code class="docutils literal notranslate"><span class="pre">-separatorcolor</span></code> to <code class="docutils literal notranslate"><span class="pre">theme</span></code> to resume tracking the theme.
+Queries return the current effective values.</p>
+</section>
+<section id="content-backgrounds">
+<span id="r-splitlayout-content-backgrounds"></span><span id="r-3a3asplitlayoutqzcontent20backgrounds"></span><h3>Content backgrounds<a class="headerlink" href="#content-backgrounds" title="Link to this heading"></a></h3>
+<p>During a resize, a child widget may briefly expose its content frame. Set <code class="docutils literal notranslate"><span class="pre">-background</span></code> on
+<code class="docutils literal notranslate"><span class="pre">SplitlayoutLeaf.TFrame</span></code> to match the surrounding content. The default follows the manager’s hull
+background when the leaf style has no explicit background. Child widgets keep their own colors.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">ttk</span><span class="o">::</span>style<span class="w"> </span>configure<span class="w"> </span>SplitlayoutLeaf.TFrame<span class="w"> </span><span class="o">-</span>background<span class="w"> </span><span class="err">#</span><span class="mi">373737</span><span class="w"> </span><span class="o">-</span>bordercolor<span class="w"> </span><span class="err">#</span><span class="mi">696969</span>
+<span class="nv">$manager</span><span class="w"> </span><span class="nv">configure</span><span class="w"> </span><span class="o">-</span>leafopts<span class="w"> </span><span class="k">{</span><span class="nv">-background</span><span class="w"> </span>theme<span class="k">}</span>
+<span class="nv">$manager</span><span class="w"> </span><span class="nv">leaf</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>background<span class="w"> </span>navy
+<span class="nv">$manager</span><span class="w"> </span><span class="nv">leaf</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>background<span class="w"> </span>inherit
+</pre></div>
+</div>
+<p>Use <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf</span></a> for persistent overrides. Theme changes also update hidden panes.
+A floating pane with a border uses the frame itself to draw the border in <code class="docutils literal notranslate"><span class="pre">-color</span></code>. Docking the pane
+or disabling its border reveals the current content background. Changing the background alone
+preserves frame paths, focus and pane geometry.</p>
 </section>
 <section id="leaf-outlines">
 <span id="r-splitlayout-leaf-outlines"></span><span id="r-3a3asplitlayoutqzleaf20outlines"></span><h3>Leaf outlines<a class="headerlink" href="#leaf-outlines" title="Link to this heading"></a></h3>
@@ -2269,7 +2290,7 @@ ordinary new panes should handle <code class="docutils literal notranslate"><spa
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p>Option database</p></td>
 <td><p>Creation, configure</p></td>
-<td><p>Leaf border, focus outline and click focus.</p></td>
+<td><p>Content background, border, focus outline and click focus.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
@@ -2567,198 +2588,204 @@ explicit per-instance overrides. No option instances are created.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-background</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafBackground</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafBackground</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-border</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafBorder</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafBorder</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-borderwidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-relief</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafRelief</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafRelief</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-focusonclick</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafFocusOnClick</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafFocusOnClick</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-focusoutline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafFocusOutline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafFocusOutline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafFocusColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafFocusColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-focuswidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLeafFocusWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLeafFocusWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-lockbuttonmode</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-lockbuttonmode</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutLockButtonMode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutLockButtonMode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">all</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-opaqueresize</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-opaqueresize</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutOpaqueResize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutOpaqueResize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-protectlastpane</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-protectlastpane</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutProtectLastPane</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutProtectLastPane</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreview</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreview</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutSashPreview</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutSashPreview</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">window</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutSashPreviewColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutSashPreviewColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#606060</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-sashpreviewopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutSashPreviewWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutSashPreviewWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">3</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-showstructure</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-showstructure</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutShowStructure</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutShowStructure</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-background</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureBackground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureBackground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-color</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-activecolor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureActiveColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureActiveColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">theme</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-borderwidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructureBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructureBorderWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-structureopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-padding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutStructurePadding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutStructurePadding</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">2</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabaddbutton</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabaddbutton</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabAddButton</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabAddButton</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabaddcommand</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabaddcommand</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabAddCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabAddCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabbuttonorient</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabbuttonorient</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabButtonOrient</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabButtonOrient</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">vertical</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabclosebutton</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabclosebutton</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabCloseButton</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabCloseButton</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hover</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-taboverflow</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-taboverflow</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabOverflow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabOverflow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">compress</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabposition</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabposition</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrename</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrename</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabRename</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabRename</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrenamevalcommand</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrenamevalcommand</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabRenameValCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabRenameValCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-panerename</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-panerename</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutPaneRename</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutPaneRename</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-panerenamevalcommand</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-panerenamevalcommand</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutPaneRenameValCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutPaneRenameValCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrotate</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tabrotate</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTabRotate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTabRotate</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutTooltips</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutTooltips</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span></code></p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">splitlayoutWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SplitlayoutWidth</span></code></p></td>
@@ -2849,7 +2876,7 @@ database; see the namespace resource reference.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3ainsert"><span class="std std-ref">insert</span></a></dt><dd><p>Inserts an empty leaf beside an existing non-root node.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf</span></a></dt><dd><p>Query or update border and focus settings for a docked leaf, floating token or hidden frame.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"><span class="std std-ref">leaf</span></a></dt><dd><p>Query or update background, border and focus settings for a docked leaf, floating token or hidden frame.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a></dt><dd><p>Collects the leaves below a logical node.</p>
 </dd>
@@ -2945,7 +2972,7 @@ database; see the namespace resource reference.</p>
 <dd class="field-even"><p>Readable, writable. Requested hull height, delegated to the ttk frame; constructor default <code class="docutils literal notranslate"><span class="pre">600</span></code>.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-leafopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Leaf outline <code class="docutils literal notranslate"><span class="pre">-border</span></code>, <code class="docutils literal notranslate"><span class="pre">-borderwidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-relief</span></code> and <code class="docutils literal notranslate"><span class="pre">-color</span></code>. Outlines default to off with a one-pixel width. See <a class="reference internal" href="#r-3a3asplitlayoutqzstyling20panes20and20tab20controls"><span class="std std-ref">Styling panes and tab controls</span></a> for color and relief defaults. Configure the keyboard focus ring with <code class="docutils literal notranslate"><span class="pre">-focusoutline</span></code>, <code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code> and <code class="docutils literal notranslate"><span class="pre">-focuswidth</span></code> and enable click focus with <code class="docutils literal notranslate"><span class="pre">-focusonclick</span></code> (see <a class="reference internal" href="#r-3a3asplitlayoutqzkeyboard20focus20outline"><span class="std std-ref">Keyboard focus outline</span></a>). Changes update docked and floating leaves.</p>
+<dd class="field-odd"><p>Readable, writable. Set the content frame color with <code class="docutils literal notranslate"><span class="pre">-background</span></code> (see <a class="reference internal" href="#r-3a3asplitlayoutqzcontent20backgrounds"><span class="std std-ref">Content backgrounds</span></a>). Leaf outline <code class="docutils literal notranslate"><span class="pre">-border</span></code>, <code class="docutils literal notranslate"><span class="pre">-borderwidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-relief</span></code> and <code class="docutils literal notranslate"><span class="pre">-color</span></code>. Outlines default to off with a one-pixel width. See <a class="reference internal" href="#r-3a3asplitlayoutqzstyling20panes20and20tab20controls"><span class="std std-ref">Styling panes and tab controls</span></a> for color and relief defaults. Configure the keyboard focus ring with <code class="docutils literal notranslate"><span class="pre">-focusoutline</span></code>, <code class="docutils literal notranslate"><span class="pre">-focuscolor</span></code> and <code class="docutils literal notranslate"><span class="pre">-focuswidth</span></code> and enable click focus with <code class="docutils literal notranslate"><span class="pre">-focusonclick</span></code> (see <a class="reference internal" href="#r-3a3asplitlayoutqzkeyboard20focus20outline"><span class="std std-ref">Keyboard focus outline</span></a>). Changes update docked and floating leaves.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-lockbuttonmode</span></code><span class="colon">:</span></dt>
 <dd class="field-even"><p>Readable, writable. Lock-button policy: <code class="docutils literal notranslate"><span class="pre">all</span></code> or <code class="docutils literal notranslate"><span class="pre">outer</span></code>; default <code class="docutils literal notranslate"><span class="pre">all</span></code>. All blocks all four edges. Outer computes edges on the immediate parent split boundary when clicked. Root leaves and floating content use all four edges. Changing the mode does not rewrite existing constraints or affect direct commands.</p>
@@ -3052,7 +3079,7 @@ database; see the namespace resource reference.</p>
 <dd class="field-even"><p>Nonnegative requested hull height in pixels; default <code class="docutils literal notranslate"><span class="pre">600</span></code>.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-leafopts</span> <span class="pre">dictionary</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Leaf border, focus outline and click focus.</p>
+<dd class="field-odd"><p>Content background, border, focus outline and click focus.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-lockbuttonmode</span> <span class="pre">mode</span></code><span class="colon">:</span></dt>
 <dd class="field-even"><p>Lock-button side policy <code class="docutils literal notranslate"><span class="pre">all</span></code> or <code class="docutils literal notranslate"><span class="pre">outer</span></code>; default <code class="docutils literal notranslate"><span class="pre">all</span></code>.</p>
@@ -3449,8 +3476,8 @@ Inserting beside the root raises an error; split the root first.</p>
 </section>
 <section id="leaf">
 <span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaf"></span><span id="index-43"></span><span id="index-42"></span><h4><code class="docutils literal notranslate"><span class="pre">leaf</span></code><a class="headerlink" href="#leaf" title="Link to this heading"></a></h4>
-<p>Query or update border and focus settings for a docked leaf, floating token or hidden frame.</p>
-<pre class="literal-block"><strong>SPLITLAYOUTOBJ leaf</strong> <em>id ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?</em></pre>
+<p>Query or update background, border and focus settings for a docked leaf, floating token or hidden frame.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ leaf</strong> <em>id ?option? | id ?-background color? ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">id</span></code><span class="colon">:</span></dt>

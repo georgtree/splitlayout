@@ -1550,6 +1550,7 @@ namespace eval ::splitlayout {
         | `SplitlayoutHeader.TLabel`     | `-background`, `-foreground`, `-font` | Header canvas and title.                   |
         | `SplitlayoutHeader.Toolbutton` | `-foreground`                         | Header controls and their built-in icons.  |
         | `SplitlayoutTabAdd.Toolbutton` | `-foreground`                         | Tab add and scroll controls.               |
+        | `SplitlayoutLeaf.TFrame`       | `-background`                         | Content frame behind child widgets.        |
         | `SplitlayoutLeaf.TFrame`       | `-bordercolor`, `-focuscolor`         | Leaf border and keyboard focus ring.       |
         | `SplitlayoutStructure.TFrame`  | `-background`, `-bordercolor`         | Split padding and normal outline.          |
         | `SplitlayoutStructure.TFrame`  | `-activecolor`                        | Receiving group outline during docking.    |
@@ -1561,7 +1562,7 @@ namespace eval ::splitlayout {
         ```tcl
         ttk::style configure Splitlayout.TFrame -background #f5f6f7
         ttk::style configure SplitlayoutHeader.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
-        ttk::style configure SplitlayoutLeaf.TFrame -bordercolor #cdd3dd -focuscolor #5294e2
+        ttk::style configure SplitlayoutLeaf.TFrame -background #ffffff -bordercolor #cdd3dd -focuscolor #5294e2
         ttk::style configure SplitlayoutHeader.TSeparator -background #cdd3dd
         ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground #525c6c
         $manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
@@ -1579,9 +1580,26 @@ namespace eval ::splitlayout {
 
         Per-pane [leaf][splitlayout.leaf] and [header][splitlayout.header] overrides take precedence over manager
         settings, which take precedence over option database values and then theme defaults. Use `inherit` on a
-        pane to restore the manager setting. At manager level, set `-leafopts` keys `-color`, `-focuscolor`,
-        `-relief` or the `-headeropts` key `-separatorcolor` to `theme` to resume tracking the theme. Queries
-        return the current effective values.
+        pane to restore the manager setting. At manager level, set `-leafopts` keys `-background`, `-color`,
+        `-focuscolor`, `-relief` or the `-headeropts` key `-separatorcolor` to `theme` to resume tracking the theme.
+        Queries return the current effective values.
+
+        ### Content backgrounds
+        During a resize, a child widget may briefly expose its content frame. Set `-background` on
+        `SplitlayoutLeaf.TFrame` to match the surrounding content. The default follows the manager's hull
+        background when the leaf style has no explicit background. Child widgets keep their own colors.
+
+        ```tcl
+        ttk::style configure SplitlayoutLeaf.TFrame -background #373737 -bordercolor #696969
+        $manager configure -leafopts {-background theme}
+        $manager leaf $id -background navy
+        $manager leaf $id -background inherit
+        ```
+
+        Use [leaf][splitlayout.leaf] for persistent overrides. Theme changes also update hidden panes.
+        A floating pane with a border uses the frame itself to draw the border in `-color`. Docking the pane
+        or disabling its border reveals the current content background. Changing the background alone
+        preserves frame paths, focus and pane geometry.
 
         ### Leaf outlines
         Use `-leafopts {-border true}` to surround each leaf's header and content with one independent outline.
@@ -2093,7 +2111,7 @@ namespace eval ::splitlayout {
         | `-tabclosebutton`                                                        | `hover`         | Creation, configure | Tab close cross visibility: hover, always or none.                                                    |
         | `-buttonimages`                                                          | Empty values    | Creation, configure | Custom Tk images for pane header and notebook tab buttons.                                            |
         | `-headeropts`                                                            | Option database | Creation, configure | Header position, alignment, buttons, close action, relief, width and separator color.                 |
-        | `-leafopts`                                                              | Option database | Creation, configure | Leaf border, focus outline and click focus.                                                          |
+        | `-leafopts`                                                              | Option database | Creation, configure | Content background, border, focus outline and click focus.                                            |
         | `-tooltips`                                                              | `true`          | Creation, configure | Use Tklib tooltips when available.                                                                    |
         | `-draghandles`                                                           | `false`         | Creation, configure | Show docking grips on all current and future leaves.                                                  |
         | `-showstructure`                                                         | `false`         | Creation, configure | Outline and inset all current and future splits.                                                      |
@@ -2185,6 +2203,7 @@ namespace eval ::splitlayout {
         | `-headeropts`            | `-adddepth`        | `splitlayoutHeaderAddDepth`        | `SplitlayoutHeaderAddDepth`        | `{}`                  |
         | `-headeropts`            | `-closeaction`     | `splitlayoutHeaderCloseAction`     | `SplitlayoutHeaderCloseAction`     | `destroy`             |
         | `-height`                |                    | `splitlayoutHeight`                | `SplitlayoutHeight`                | `600`                 |
+        | `-leafopts`              | `-background`      | `splitlayoutLeafBackground`        | `SplitlayoutLeafBackground`        | `theme`               |
         | `-leafopts`              | `-border`          | `splitlayoutLeafBorder`            | `SplitlayoutLeafBorder`            | `0`                   |
         | `-leafopts`              | `-borderwidth`     | `splitlayoutLeafBorderWidth`       | `SplitlayoutLeafBorderWidth`       | `1`                   |
         | `-leafopts`              | `-relief`          | `splitlayoutLeafRelief`            | `SplitlayoutLeafRelief`            | `theme`               |
@@ -2328,6 +2347,7 @@ namespace eval ::splitlayout {
             -closeaction {splitlayoutHeaderCloseAction enum destroy {destroy hide none}}
         }
         leafopts {
+            -background {splitlayoutLeafBackground color theme}
             -border {splitlayoutLeafBorder boolean 0}
             -borderwidth {splitlayoutLeafBorderWidth nonnegative 1}
             -relief {splitlayoutLeafRelief enum theme {flat raised sunken ridge groove solid}}
@@ -2359,7 +2379,7 @@ proc ::splitlayout::CreationArguments {} {
         {-dockopts= -default {} -help {Drag preview colors, line width, detection areas, and activation threshold}}
         {-structureopts= -default {} -help {Split outline colors, padding background, border width and spacing}}
         {-headeropts= -default {} -help {Header placement, relief, width, separator color, buttons and close action}}
-        {-leafopts= -default {} -help {Leaf border, focus outline and click focus}}
+        {-leafopts= -default {} -help {Content background, border, focus outline and click focus}}
         {-sashpreviewopts= -default {} -help {Deferred sash preview color and width}}
         {-width= -type integer -help {Nonnegative requested hull width in pixels}}
         {-height= -type integer -help {Nonnegative requested hull height in pixels}}
@@ -2504,6 +2524,7 @@ oo::configurable create ::splitlayout::splitlayout {
                     Partial updates retain other keys. See [Styling panes and tab controls].
                 }
                 -leafopts {
+                    Set the content frame color with `-background` (see [Content backgrounds]).
                     Leaf outline `-border`, `-borderwidth`, `-relief` and `-color`. Outlines default to off with
                     a one-pixel width. See [Styling panes and tab controls] for color and relief defaults.
                     Configure the keyboard focus ring with `-focusoutline`, `-focuscolor` and `-focuswidth`
@@ -2857,6 +2878,9 @@ oo::configurable create ::splitlayout::splitlayout {
         return [$Hull cget -style]
     } -set {
         $Hull configure -style $value
+        if {[dict size $Roots]} {
+            my RefreshContentBackgrounds
+        }
         my HighlightSplit [dict getdef $Dock target {}] 1
     }
     property class -kind readable -get {
@@ -2938,7 +2962,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabclosebutton mode - Show the notebook tab close cross on `hover`, `always`, or never (`none`).
         #  -buttonimages dictionary - Optional pane header and notebook tab images; default built-in SVG icons.
         #  -headeropts dictionary - Header position, alignment, buttons, close action, border and separator color.
-        #  -leafopts dictionary - Leaf border, focus outline and click focus.
+        #  -leafopts dictionary - Content background, border, focus outline and click focus.
         #  -tooltips boolean - Show Tklib tooltips when the optional package is available; default `true`.
         #  -showstructure boolean - Outline and inset all split regions; default `false`.
         #  -dockopts dictionary - Docking colors, preview line width, and detection distances; option-database defaults.
@@ -4151,19 +4175,20 @@ oo::configurable create ::splitlayout::splitlayout {
         return [my ContentAppearance header $parsed]
     }
     method leaf {args} {
-        # Query or update border and focus settings for a docked leaf, floating token or hidden frame.
+        # Query or update background, border and focus settings for a docked leaf, floating token or hidden frame.
         #  id - Content identifier.
         #  option - Single effective option to query.
         # Use inherit to reset one override. Settings follow the application frame through layout edits.
         # Returns: The effective settings dictionary, or one option value.
-        # Synopsis: id ?option? | id ?-border boolean? ?-borderwidth pixels? ?-color color? ?-relief relief?
-        # ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?
+        # Synopsis: id ?option? | id ?-background color? ?-border boolean? ?-borderwidth pixels? ?-color color?
+        # ?-relief relief? ?-focusonclick boolean? ?-focusoutline boolean? ?-focuscolor color? ?-focuswidth pixels?
         if {([llength $args] == 2) && ([lindex $args 1] ne {-help})} {
             set args [linsert $args 1 --]
         }
-        set parsed [argparse -inline -pfirst -help {Query or configure content border and focus settings} {
+        set parsed [argparse -inline -pfirst -help {Query or configure content background, border and focus settings} {
             {id -help {Docked leaf, floating token or hidden frame}}
             {option -optional -help {Single effective leaf option}}
+            {-background= -help {Content frame color or inherit}}
             {-focusonclick= -help {Focus passive content on a primary click: boolean or inherit}}
             {-focusoutline= -help {Highlight keyboard focus within the pane: boolean or inherit}}
             {-focuscolor= -help {Focus outline color or inherit}}
@@ -5089,6 +5114,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 if {[dict exists $pane $key]} {
                     dict set $table $frame [dict get $pane $key]
                 }
+            }
+            if {[dict exists $pane leaf -background]} {
+                $frame configure -background [dict get $pane leaf -background]
             }
         }
         dict for {id node} [dict get $data nodes] {
@@ -6164,7 +6192,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # Allocates the permanent hull child shared by docked, hidden and floating representations.
         #  suffix - Unique serial for this frame.
         # Returns: Content frame path.
-        set frame [::labelframe $W.content$suffix -class Frame -relief flat -borderwidth 0 -highlightthickness 0]
+        set frame [::labelframe $W.content$suffix -class Frame -relief flat -borderwidth 0 -highlightthickness 0\
+                           -background [dict get [my AppearanceDefaults leafopts] -background]]
         bind $frame <<ContextMenu>> [namespace code [list my EmptyPaneClick $frame %W context %b %X %Y]]
         bind $frame <ButtonPress-1> [namespace code [list my EmptyPaneClick $frame %W press 1 %X %Y]]
         bind $frame <B1-Motion> [namespace code [list my EmptyPaneClick $frame %W motion 1 %X %Y]]
@@ -7853,6 +7882,13 @@ oo::configurable create ::splitlayout::splitlayout {
             }
             return $result
         }
+        if {[dict get $result -background] eq {theme}} {
+            set background [ttk::style configure SplitlayoutLeaf.TFrame -background]
+            if {$background eq {}} {
+                set background [my HullBackground]
+            }
+            dict set result -background $background
+        }
         # Only opt in to colored borders on this specific style. Some themes set a global border color.
         set border [ttk::style configure SplitlayoutLeaf.TFrame -bordercolor]
         if {[dict get $result -relief] eq {theme}} {
@@ -7873,11 +7909,31 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return $result
     }
+    method SetContentBackground {id frame color} {
+        # Update the content color without repainting a floating frame's native border.
+        #  id - Docked leaf, floating token or hidden frame.
+        #  frame - Retained content frame.
+        #  color - Resolved background color.
+        if {[dict exists $Floating $id leafbackground]} {
+            dict set Floating $id leafbackground $color
+        } elseif {[$frame cget -background] ne $color} {
+            $frame configure -background $color
+        }
+    }
+    method RefreshContentBackgrounds {} {
+        # Refresh retained content, including hidden frames and leaves without wrappers.
+        set background [dict get [my AppearanceDefaults leafopts] -background]
+        foreach id [my panes] {
+            set frame [my frame $id]
+            my SetContentBackground $id $frame [dict getdef $LeafOptions $frame -background $background]
+        }
+    }
     method RefreshTheme {} {
         # Refresh classic pane decorations in place, including floating and headerless panes.
         if {$Closing} {
             return
         }
+        my RefreshContentBackgrounds
         my HighlightSplit [dict getdef $Dock target {}] 1
         dict for {id panel} $Panels {
             set pane [dict get $panel pane]
@@ -7908,8 +7964,8 @@ oo::configurable create ::splitlayout::splitlayout {
         #
         # On first assignment, query the hull's option database using package-specific resource names and classes.
         # Explicit keys override database defaults before validation. Built-in defaults also survive option clear.
-        # Validation completes before cancellation or mutation. Successful changes cancel gestures; structure changes
-        # rebuild geometry with retained proportions. Setting unchanged values has no effect.
+        # Validation completes before cancellation or mutation. Background-only edits preserve gestures. Structure
+        # changes rebuild geometry with retained proportions. Setting unchanged values has no effect.
         # Returns: Nothing.
         set schema [dict get $::splitlayout::appearanceResources $group]
         set candidate {}
@@ -7943,11 +7999,23 @@ oo::configurable create ::splitlayout::splitlayout {
         if {[dict exists $Settings $group] && ($candidate eq [dict get $Settings $group])} {
             return
         }
-        my CancelDrag
-        if {($group in {structureopts leafopts}) && [dict size $Roots]} {
-            my CaptureAll
+        set backgroundChanged [expr {($group eq {leafopts}) && [dict size $Roots] &&
+                ([dict get $Settings $group -background] ne [dict get $candidate -background])}]
+        set colorOnly [expr {$backgroundChanged && ([dict remove [dict get $Settings $group] -background] eq
+                [dict remove $candidate -background])}]
+        if {!$colorOnly} {
+            my CancelDrag
+            if {($group in {structureopts leafopts}) && [dict size $Roots]} {
+                my CaptureAll
+            }
         }
         dict set Settings $group $candidate
+        if {$backgroundChanged} {
+            my RefreshContentBackgrounds
+            if {$colorOnly} {
+                return
+            }
+        }
         if {($group eq {buttonimages}) && [dict size $Roots]} {
             my SyncTabClose
             my ScheduleTabAdd
@@ -8349,6 +8417,13 @@ oo::configurable create ::splitlayout::splitlayout {
                 my Changed panetitle {} {} node $id frame $frame oldtitle $old title $title
             }
             return $result
+        }
+        if {[dict exists $updates background]} {
+            set leaf [my LeafSettings $frame]
+            my SetContentBackground $id $frame [dict get $leaf -background]
+            if {[dict size $updates] == 1} {
+                return $leaf
+            }
         }
         if {[dict exists $Floating $id]} {
             my CancelDrag
