@@ -199,7 +199,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [lsort [dict keys $values]] [dict get $values -width] [catch {$m cget -width}]\
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
--lockbuttonmode -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -sashpreview -sashpreviewopts -showstructure -structureopts -style\
+-lockbuttonmode -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -resizeinterval -sashpreview -sashpreviewopts -showstructure -structureopts -style\
 -tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrenamevalcommand -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
@@ -8725,6 +8725,111 @@ test splitlayout-theme-64.11 {floating borders retain the latest background for 
 } -cleanup {
     ::sltest::restorePaneTheme $savedTheme
 } -result {black orange navy navy orange white white orange}
+
+test splitlayout-throttle-65.1 {live resize interval defaults, resources and validation} -setup {
+    set m [::sltest::setup]
+    option add *sltest*splitlayoutResizeInterval 32
+    splitlayout .sltest.other
+    splitlayout .sltest.custom -resizeinterval 16
+} -body {
+    set result [list [$m configure -resizeinterval] [.sltest.other configure -resizeinterval]            [.sltest.custom configure -resizeinterval]]
+    $m configure -resizeinterval 25
+    foreach invalid {-1 1.5 bogus 2147483648} {
+        lappend result [catch {$m configure -resizeinterval $invalid}]
+    }
+    lappend result [$m configure -resizeinterval]
+} -cleanup {
+    option clear
+    ::sltest::cleanup
+} -result {0 32 16 1 1 1 1 25}
+
+foreach orient {horizontal vertical} {
+    test splitlayout-throttle-65.2-$orient {first motion is immediate and release overrides queued motion} -setup {
+        set m [::sltest::setup -resizeinterval 60000]
+        set id [$m root]
+        $m split $id -orient $orient
+        set pw [$m widget $id]
+        ::sltest::settle $pw
+        ::sltest::observe $m
+    } -body {
+        set start [$pw sashpos 0]
+        lassign [::sltest::gesture $pw 0 20] x y
+        set axis [expr {$orient eq {horizontal} ? {x} : {y}}]
+        incr $axis 30
+        event generate $pw <B1-Motion> -x $x -y $y
+        update idletasks
+        set result [list [expr {[$pw sashpos 0]-$start}] [::sltest::operations]]
+        incr $axis 15
+        event generate $pw <ButtonRelease-1> -x $x -y $y
+        lappend result [expr {[$pw sashpos 0]-$start}] [::sltest::operations]
+    } -cleanup {::sltest::cleanup} -result {20 {} 65 proportions}
+}
+
+test splitlayout-throttle-65.3 {timer applies only the latest queued position and respects minima} -setup {
+    set m [::sltest::setup -resizeinterval 16]
+    set id [$m root]
+    lassign [$m split $id -orient horizontal] a b
+    $m minsize $a 200 60
+    set pw [$m widget $id]
+    ::sltest::settle $pw
+    ::sltest::observe $m
+} -body {
+    set start [$pw sashpos 0]
+    lassign [::sltest::gesture $pw 0 10] x y
+    foreach delta {10 20 30} {
+        event generate $pw <B1-Motion> -x [expr {$x+$delta}] -y $y
+    }
+    set result [list [expr {[$pw sashpos 0]-$start}]]
+    ::sltest::await {[$pw sashpos 0] == $start+40} {latest motion}
+    event generate $pw <B1-Motion> -x 1 -y $y
+    ::sltest::await {[$pw sashpos 0] == 200} {clamped motion}
+    lappend result [::sltest::operations]
+    event generate $pw <ButtonRelease-1> -x 1 -y $y
+    lappend result [::sltest::operations]
+} -cleanup {::sltest::cleanup} -result {10 {} proportions}
+
+foreach action {escape interval mode destroy} {
+    test splitlayout-throttle-65.4-$action {pending callbacks are retired with the gesture} -setup {
+        set m [::sltest::setup -resizeinterval 60000]
+        set id [$m root]
+        $m split $id -orient horizontal
+        set pw [$m widget $id]
+        ::sltest::settle $pw
+        set ns [info object namespace $m]
+    } -body {
+        lassign [::sltest::gesture $pw 0 20] x y
+        event generate $pw <B1-Motion> -x [expr {$x+40}] -y $y
+        set timer [dict get [set ${ns}::Drag] resizeAfter]
+        set position [$pw sashpos 0]
+        $m configure -resizeinterval 60000
+        set result [list [expr {$timer in [after info]}]]
+        switch -- $action {
+            escape {event generate $pw <Escape>}
+            interval {$m configure -resizeinterval 0}
+            mode {$m configure -opaqueresize false}
+            destroy {destroy $m}
+        }
+        update
+        lappend result [expr {$timer ni [after info]}] [expr {![winfo exists $pw] || [$pw sashpos 0] == $position}]
+    } -cleanup {::sltest::cleanup} -result {1 1 1}
+}
+
+test splitlayout-throttle-65.5 {deferred preview ignores interval changes until live mode resumes} -setup {
+    set m [::sltest::setup -opaqueresize false -resizeinterval 16 -sashpreview inline]
+    set id [$m root]
+    $m split $id
+    set pw [$m widget $id]
+    ::sltest::settle $pw
+} -body {
+    set start [$pw sashpos 0]
+    lassign [::sltest::gesture $pw 0 20] x y
+    $m configure -resizeinterval 32
+    update idletasks
+    set result [list [expr {[$pw sashpos 0] == $start}]]
+    event generate $pw <ButtonRelease-1> -x $x -y $y
+    $m configure -opaqueresize true
+    lappend result [expr {[$pw sashpos 0]-$start}] [$m configure -resizeinterval]
+} -cleanup {::sltest::cleanup} -result {1 20 32}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update

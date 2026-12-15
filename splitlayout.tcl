@@ -1136,14 +1136,29 @@ namespace eval ::splitlayout {
         exposed native panedwindow command bypass the manager until its next geometry application.
 
         ### Resizing
-        Enable deferred resizing at construction or through `configure`:
+        Choose a sash resizing mode at construction or through `configure`.
         ```tcl
+        # Live resizing on every motion (default)
+        .layout configure -opaqueresize true -resizeinterval 0
+
+        # Throttled live resizing, with at least 16 ms between motion updates
+        .layout configure -opaqueresize true -resizeinterval 16
+
+        # Deferred resizing with a preview
         .layout configure -opaqueresize false -sashpreview window
         ```
 
-        In deferred mode, dragging changes only the preview target. Releasing the mouse commits the sash position and
-        resizes the content. Escape cancels the gesture. Changing layout structure or resizing mode, unmapping the
-        pane, or changing geometry in a way that invalidates the gesture also cancels it.
+        In throttled mode the first motion moves the sash immediately. During each interval only the latest
+        pointer position is retained. Release applies its position immediately, even during an interval.
+        Escape discards pending motion and keeps the last applied position. Changing the interval during a live
+        drag also cancels the gesture. As with unrestricted resizing, only a release that changed the sash
+        reports a `proportions` operation. Throttling can reduce intermediate redraws in nested layouts.
+        It does not synchronize widget painting or limit resizing of the toplevel.
+
+        Deferred mode preserves the interval for the next live drag. Dragging changes only the preview target.
+        Releasing the mouse commits the sash position and resizes the content. Escape cancels the gesture.
+        Changing layout structure or resizing mode, unmapping the pane, or changing geometry in a way that
+        invalidates the gesture also cancels it.
 
         | Preview mode | Behavior                                                            |
         |--------------|---------------------------------------------------------------------|
@@ -2095,6 +2110,7 @@ namespace eval ::splitlayout {
         | `-width`                                                                 | `800`           | Creation, configure | Nonnegative requested hull width in pixels.                                                           |
         | `-height`                                                                | `600`           | Creation, configure | Nonnegative requested hull height in pixels.                                                          |
         | `-opaqueresize`                                                          | `true`          | Creation, configure | Resize pane content continuously while dragging a sash.                                               |
+        | `-resizeinterval`                                                        | `0`             | Creation, configure | Minimum milliseconds between live sash updates. Zero disables throttling.                             |
         | `-protectlastpane`                                                       | `false`         | Creation, configure | Keep the last docked pane on each populated page.                                                     |
         | `-sashpreview`                                                           | `window`        | Creation, configure | Deferred preview mode: `window`, `inline`, or `none`.                                                 |
         | `-lockbuttonmode`                                                        | `all`           | Creation, configure | Lock all edges (`all`) or only immediate parent split boundaries (`outer`).                           |
@@ -2214,6 +2230,7 @@ namespace eval ::splitlayout {
         | `-leafopts`              | `-focuswidth`      | `splitlayoutLeafFocusWidth`        | `SplitlayoutLeafFocusWidth`        | `2`                   |
         | `-lockbuttonmode`        |                    | `splitlayoutLockButtonMode`        | `SplitlayoutLockButtonMode`        | `all`                 |
         | `-opaqueresize`          |                    | `splitlayoutOpaqueResize`          | `SplitlayoutOpaqueResize`          | `true`                |
+        | `-resizeinterval`        |                    | `splitlayoutResizeInterval`        | `SplitlayoutResizeInterval`        | `0`                   |
         | `-protectlastpane`       |                    | `splitlayoutProtectLastPane`       | `SplitlayoutProtectLastPane`       | `false`               |
         | `-sashpreview`           |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
         | `-sashpreviewopts`       | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
@@ -2280,6 +2297,7 @@ namespace eval ::splitlayout {
     # Names are package-specific; native ttk resources and styles are untouched.
     variable managerResources {
         opaqueresize {splitlayoutOpaqueResize true}
+        resizeinterval {splitlayoutResizeInterval 0}
         protectlastpane {splitlayoutProtectLastPane false}
         sashpreview {splitlayoutSashPreview window}
         draghandles {splitlayoutDragHandles false}
@@ -2407,6 +2425,7 @@ proc ::splitlayout::CreationArguments {} {
                                                    tabscrollup and tabscrolldown}}
         {-tooltips= -type boolean -help {Enable header and button tooltips when Tklib tooltip is available}}
         {-opaqueresize= -type boolean -help {Resize panes continuously while moving a sash}}
+        {-resizeinterval= -type integer -help {Minimum milliseconds between live sash updates, or 0 for unrestricted}}
         {-protectlastpane= -type boolean -help {Keep the last docked pane on each populated page}}
         {-sashpreview= -enum {window inline none} -help {Preview style when opaque resizing is disabled}}
     }
@@ -2421,6 +2440,7 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame RejectedTitle CheckingTitle
+    variable ResizeInterval
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
@@ -2448,6 +2468,10 @@ oo::configurable create ::splitlayout::splitlayout {
                 -opaqueresize {
                     Boolean enabling live sash resizing; default `true`. Values are normalized to `0` or `1`.
                     Changing the value cancels an active deferred drag without committing its target.
+                }
+                -resizeinterval {
+                    Minimum delay in milliseconds between live sash updates, from `0` to `2147483647`.
+                    The default `0` allows unrestricted movement. Deferred resizing ignores this value. See [Resizing].
                 }
                 -protectlastpane {
                     Boolean protecting the last docked pane on each page; default `false`. Changing the value
@@ -2597,6 +2621,19 @@ oo::configurable create ::splitlayout::splitlayout {
         if {![info exists Opaque] || ($value != $Opaque)} {
             my CancelDrag
             set Opaque $value
+        }
+    }
+    property resizeinterval -get {
+        return $ResizeInterval
+    } -set {
+        if {![string is entier -strict $value] || ($value < 0) || ($value > 2147483647)} {
+            return -code error {-resizeinterval requires an integer from 0 to 2147483647}
+        }
+        if {![info exists ResizeInterval] || ($value != $ResizeInterval)} {
+            if {$Opaque && (($Drag ne {}) || ($LivePress ne {}))} {
+                my CancelDrag
+            }
+            set ResizeInterval [expr {int($value)}]
         }
     }
     property protectlastpane -get {
@@ -2943,6 +2980,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -height height - Nonnegative requested hull height in pixels; default `600`.
         #  -protectlastpane boolean - Keep the last docked pane on each populated page; default `false`.
         #  -opaqueresize boolean - Enable live sash resizing; default `true`.
+        #  -resizeinterval ms - Minimum interval between live sash updates; default `0` (unrestricted).
         #  -sashpreview mode - Deferred preview mode: `window`, `inline`, or `none`; default `window`.
         #  -draghandles boolean - Enable rectangular docking headers on all leaves; default `false`.
         #  -lockbuttonmode mode - Lock-button side policy `all` or `outer`; default `all`.
@@ -2974,8 +3012,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # commands at that pathname, invalid sizes, and invalid options raise an error.
         #
         # Returns: Nothing.
-        # Synopsis: path ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-sashpreview mode?
-        # ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean?
+        # Synopsis: path ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms?
+        # ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean?
         # ?-dockopts dictionary? ?-structureopts dictionary?
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
@@ -10141,20 +10179,18 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
 
-    ### Deferred sash resizing methods
-    # Deferred mode intercepts only sash gestures, before TPanedwindow bindings.  Window preview uses a separate native
-    # surface. Inline preserves the old child-frame preview; none provides a diagnostic/no-overlay mode. Motion updates
-    # coalesce at idle. There are no nested update calls.  Deferred sash mode intercepts gestures before TPanedwindow
-    # bindings.  Its preview mode is independent of the docking preview.
+    ### Sash resizing methods
+    # Manager-controlled gestures run before TPanedwindow bindings. Deferred previews coalesce at idle.
+    # Throttled live gestures use one timer per drag and sample the latest motion without a nested event loop.
     method DeferredPress {pw rootX rootY x y} {
-        # Starts a deferred sash gesture, or a constrained live gesture when content minima are configured.
+        # Starts a deferred, throttled or constrained sash gesture.
         #  pw - Panedwindow receiving the button press.
         #  rootX - Pointer x coordinate in screen coordinates.
         #  rootY - Pointer y coordinate in screen coordinates.
         #  x - Pointer x coordinate relative to the panedwindow.
         #  y - Pointer y coordinate relative to the panedwindow.
         #
-        # Runs before native class bindings. Non-sash presses and unconstrained live-resize mode pass through. An
+        # Runs before native class bindings. Non-sash presses and unrestricted native drags pass through. An
         # accepted gesture applies any pending proportions, records the initial sash and focus state, and creates the
         # configured preview surface without resizing content.
         #
@@ -10173,7 +10209,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set LivePress [dict create pw $pw cancelled 1]
             return -code break
         }
-        if {$Opaque && ![dict size $Minimums] && ![my HasResizeLocks]} {
+        if {$Opaque && !$ResizeInterval && ![dict size $Minimums] && ![my HasResizeLocks]} {
             my CancelDrag
             set LivePress [dict create pw $pw cancelled 0 sash $sash position [$pw sashpos $sash]]
             return
@@ -10202,18 +10238,19 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set Drag [dict create pw $pw id $id sash $sash orient $orient start $coordinate position [$pw sashpos $sash]\
                           target [$pw sashpos $sash] proxy $proxy focus [focus] previewAfter {} shownGeometry {}\
+                          resizeAfter {} motion {}\
                           rootPosition [list [winfo rootx $pw] [winfo rooty $pw]]]
         focus $pw
         my ShowProxy
         return -code break
     }
     method DeferredMotion {pw rootX rootY} {
-        # Handles pointer motion for an active deferred or constrained live sash gesture.
+        # Handles pointer motion for an active manager-controlled sash gesture.
         #  pw - Panedwindow receiving the motion event.
         #  rootX - Pointer x coordinate in screen coordinates.
         #  rootY - Pointer y coordinate in screen coordinates.
         #
-        # Only a gesture belonging to this panedwindow updates the target; live mode applies it immediately.
+        # During a throttle interval retain only the latest pointer coordinates for the next update.
         #
         # Returns: Nothing for an unrelated event; Tcl break completion for handled motion.
         if {($LivePress ne {}) && [dict get $LivePress pw] eq $pw && [dict get $LivePress cancelled]} {
@@ -10222,15 +10259,38 @@ oo::configurable create ::splitlayout::splitlayout {
         if {($Drag eq {}) || ([dict get $Drag pw] ne $pw)} {
             return
         }
-        my MoveProxy $rootX $rootY
-        if {$Opaque} {
-            $pw sashpos [dict get $Drag sash] [dict get $Drag target]
-            my SashMoved $pw
+        if {!$Opaque} {
+            my MoveProxy $rootX $rootY
+        } elseif {[dict get $Drag resizeAfter] ne {}} {
+            dict set Drag motion [list $rootX $rootY]
+        } else {
+            my ApplyLiveMotion $rootX $rootY
         }
         return -code break
     }
+    method ApplyLiveMotion {rootX rootY} {
+        # Applies a live sash position using the current bounds and starts the next throttle interval.
+        #  rootX - Pointer x coordinate in screen coordinates.
+        #  rootY - Pointer y coordinate in screen coordinates.
+        my MoveProxy $rootX $rootY 0
+        set pw [dict get $Drag pw]
+        $pw sashpos [dict get $Drag sash] [dict get $Drag target]
+        my SashMoved $pw
+        if {$ResizeInterval} {
+            dict set Drag resizeAfter [after $ResizeInterval [namespace code {my FlushLiveMotion}]]
+        }
+    }
+    method FlushLiveMotion {} {
+        # Applies the latest queued motion. Leave the timer stopped when the pointer has been stationary.
+        dict set Drag resizeAfter {}
+        set motion [dict get $Drag motion]
+        if {$motion ne {}} {
+            dict set Drag motion {}
+            my ApplyLiveMotion {*}$motion
+        }
+    }
     method MoveProxy {rootX rootY {show 1}} {
-        # Updates the target position for an active deferred gesture.
+        # Updates the target position for a manager-controlled sash gesture.
         #  rootX - Current pointer x coordinate in screen coordinates.
         #  rootY - Current pointer y coordinate in screen coordinates.
         #  show - Whether to schedule a preview refresh; defaults to 1.
@@ -10314,7 +10374,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     method DeferredRelease {pw rootX rootY} {
-        # Commits the final position of a deferred sash gesture.
+        # Commits the release position without waiting for a preview or live resize timer.
         #  pw - Panedwindow receiving the button release.
         #  rootX - Pointer x coordinate in screen coordinates.
         #  rootY - Pointer y coordinate in screen coordinates.
@@ -10345,7 +10405,7 @@ oo::configurable create ::splitlayout::splitlayout {
         return -code break
     }
     method DeferredEscape {} {
-        # Cancels a deferred sash gesture in response to Escape.
+        # Cancels a manager-controlled sash gesture in response to Escape.
         #
         # Discards the deferred target; movement already applied in live mode is retained.
         #
@@ -10357,9 +10417,9 @@ oo::configurable create ::splitlayout::splitlayout {
         return -code break
     }
     method CancelDrag {} {
-        # Cancels deferred dragging and removes its preview resources.
+        # Cancels dragging and releases pending callbacks and preview resources.
         #
-        # Clears gesture state, cancels a queued preview callback, and destroys the preview widget. Restores the
+        # Clears gesture state, cancels preview and resize callbacks, and destroys any preview. Restores the
         # previous focus when it still exists, focus remains on the dragged panedwindow, and teardown is not underway.
         # The target sash position is not committed. Safe without an active gesture.
         #
@@ -10374,6 +10434,9 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set drag $Drag
         set Drag {}
+        if {[dict get $drag resizeAfter] ne {}} {
+            after cancel [dict get $drag resizeAfter]
+        }
         if {[dict get $drag previewAfter] ne {}} {
             after cancel [dict get $drag previewAfter]
         }
