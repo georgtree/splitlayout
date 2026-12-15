@@ -742,7 +742,7 @@ namespace eval ::splitlayout {
         when the inner requirements change.
 
         ## Notebook workspaces
-        The first `addtab title` puts the existing tree in a notebook page (see [addtab][splitlayout.addtab]). By
+        The first `addtab title` assigns the existing tree to a tab (see [addtab][splitlayout.addtab]). By
         default each further call creates a root leaf. [tabs][splitlayout.tabs] lists stable page pathnames, `selecttab
         ?page?` queries or selects a page, and `root ?page?` returns the selected or specified root (see
         [selecttab][splitlayout.selecttab], [root][splitlayout.root]). For example:
@@ -788,6 +788,29 @@ namespace eval ::splitlayout {
         selectable. An empty page is a single drop target.  `move $leaf -tab $page` and `dock $floating -tab $page`
         place the incoming pane at its root (see [move][splitlayout.move], [dock][splitlayout.dock]).  `addleaf $page`
         creates a fresh leaf there without changing the selected tab (see [addleaf][splitlayout.addleaf]).
+
+        ### Tab page management
+        By default (`-tabmanagement native`) the pane tree is packed into its native notebook page. If a page
+        background flashes during tab switches, try `independent` when creating the manager that owns the tabs.
+
+        ```tcl
+        set plots [splitlayout .plots -tabmanagement independent -draghandles true]
+        pack $plots -fill both -expand 1
+        set first [$plots addtab First]
+        set second [$plots addtab Second]
+        $plots selecttab $second
+        ```
+
+        The notebook still handles labels, selection, scrolling and tab placement. Its empty pages supply the
+        tab identifiers and geometry. A persistent viewport covers the native page area. Splitlayout uses
+        `place` to show only the selected pane tree inside it. Inactive trees remain unmapped. This can
+        reduce flicker on repeated switches. A new widget may still expose its background on first display.
+
+        Both modes use the same page identifiers in [tabs][splitlayout.tabs], [selecttab][splitlayout.selecttab]
+        and [container][splitlayout.container]. Use [frame][splitlayout.frame] for application content. The
+        internal frame used for placement is private. Query the creation setting with `configure -tabmanagement`.
+        It cannot be changed on an existing manager. A [snapshot][splitlayout.snapshot] can be restored in either
+        mode. The receiving manager keeps its own setting (see [restore][splitlayout.restore]).
 
         ### Reordering tabs
         Use `movetab $page -before $other` or `movetab $page -after $other` to reorder the tab strip (see
@@ -2119,6 +2142,7 @@ namespace eval ::splitlayout {
         | `-tabrotate`                                                             | `false`         | Creation, configure | Rotate titles on left and right strips.                                                               |
         | `-tabbuttonorient`                                                       | `vertical`      | Creation, configure | Side-strip + and scroll group orientation: `horizontal` or `vertical`.                                |
         | `-tabposition`                                                           | `top`           | Creation, configure | Tab strip edge: `top`, `bottom`, `left` or `right`.                                                   |
+        | `-tabmanagement`                                                         | `native`        | Creation only       | Page management: `native` or `independent`. See [Tab page management].                                |
         | `-taboverflow`                                                           | `compress`      | Creation, configure | Tab overflow policy: compress or scroll.                                                              |
         | `-tabaddbutton`                                                          | `true`          | Creation, configure | Show the add button on the tab strip or in a rootless layout.                                         |
         | `-tabaddcommand`                                                         | Empty prefix    | Creation, configure | Replace the built-in action when the add button is invoked.                                           |
@@ -2247,6 +2271,7 @@ namespace eval ::splitlayout {
         | `-tabaddcommand`         |                    | `splitlayoutTabAddCommand`         | `SplitlayoutTabAddCommand`         | `{}`                  |
         | `-tabbuttonorient`       |                    | `splitlayoutTabButtonOrient`       | `SplitlayoutTabButtonOrient`       | `vertical`            |
         | `-tabclosebutton`        |                    | `splitlayoutTabCloseButton`        | `SplitlayoutTabCloseButton`        | `hover`               |
+        | `-tabmanagement`         |                    | `splitlayoutTabManagement`         | `SplitlayoutTabManagement`         | `native`              |
         | `-taboverflow`           |                    | `splitlayoutTabOverflow`           | `SplitlayoutTabOverflow`           | `compress`            |
         | `-tabposition`           |                    | `splitlayoutTabPosition`           | `SplitlayoutTabPosition`           | `top`                 |
         | `-tabrename`             |                    | `splitlayoutTabRename`             | `SplitlayoutTabRename`             | `true`                |
@@ -2308,6 +2333,7 @@ namespace eval ::splitlayout {
         tabrotate {splitlayoutTabRotate false}
         tabbuttonorient {splitlayoutTabButtonOrient vertical}
         tabposition {splitlayoutTabPosition top}
+        tabmanagement {splitlayoutTabManagement native}
         taboverflow {splitlayoutTabOverflow compress}
         tabaddbutton {splitlayoutTabAddButton true}
         addpanechoicescommand {splitlayoutAddPaneChoicesCommand {}}
@@ -2410,6 +2436,7 @@ proc ::splitlayout::CreationArguments {} {
         {-tabrotate= -type boolean -help {Rotate left and right tab titles to follow the strip}}
         {-tabbuttonorient= -enum {horizontal vertical} -help {Arrange side-strip buttons in a row or column}}
         {-tabposition= -enum {top bottom left right} -help {Place tabs and controls along this edge}}
+        {-tabmanagement= -enum {native independent} -help {Choose native or independent tab page management}}
         {-taboverflow= -enum {compress scroll} -help {Compress tab labels or scroll the strip at natural width}}
         {-tabaddbutton= -type boolean -help {Show the notebook add button}}
         {-addpanechoicescommand= -help {Command prefix receiving the layout, source leaf, target and side;\
@@ -2442,7 +2469,7 @@ proc ::splitlayout::CreationHelp {args} {
 
 oo::configurable create ::splitlayout::splitlayout {
     variable TabRenameValCommand PaneRename PaneRenameValCommand EditEntry EditFrame RejectedTitle CheckingTitle
-    variable ResizeInterval TabProbe GripLayout
+    variable ResizeInterval TabProbe GripLayout TabManagement
     variable W Hull Nodes Roots AllowEmptyPages InitialLeaf Book EditTab LastSelected EditOwner TabRename TabAddButton\
             TabRotate TabButtonOrient TabPosition TabOverflow TabOffset TabRowHeight RevealTab HeaderActionCommand\
             AddPaneChoicesCommand PanePress TabAddCommand TabAddIdle TabOrder TabCloseButton TabCloseImages\
@@ -2503,6 +2530,9 @@ oo::configurable create ::splitlayout::splitlayout {
                 }
                 -tabposition {
                     Notebook edge for tabs and controls. Accepts `top` (default), `bottom`, `left` or `right`.
+                }
+                -tabmanagement {
+                    Read-only after creation. Defaults to `native`. See [Tab page management].
                 }
                 -taboverflow {
                     Tab strip overflow policy: `compress` (default) or `scroll`.
@@ -2727,6 +2757,9 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         set TabPosition $value
         my RefreshTabStrip
+    }
+    property tabmanagement -kind readable -get {
+        return $TabManagement
     }
     property taboverflow -get {
         return $TabOverflow
@@ -2991,6 +3024,7 @@ oo::configurable create ::splitlayout::splitlayout {
         #  -tabbuttonorient orientation - Arrange the + and scroll buttons layout on side strips, `vertical` (default)
         #    or `horizontal`.
         #  -tabposition side - Position tabs at the `top`, `bottom`, `left` or `right`.
+        #  -tabmanagement mode - Select `native` (default) or `independent` page management at creation.
         #  -taboverflow mode - Compress tab labels or `scroll` them at natural width, default is `compress`.
         #  -tabaddbutton boolean - Show the notebook add button; default `true`.
         #  -addpanechoicescommand prefix - Supply application pane types for each permitted **Add menu** placement.
@@ -3020,6 +3054,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # ?-dockopts dictionary? ?-structureopts dictionary?
         # ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean?
         # ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean?
+        # ?-tabmanagement mode?
         # ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode?
         # ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix?
         # ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?
@@ -3057,6 +3092,13 @@ oo::configurable create ::splitlayout::splitlayout {
                 if {$value eq {}} {
                     set value $fallback
                 }
+            }
+            if {$key eq {tabmanagement}} {
+                if {$value ni {native independent}} {
+                    return -code error {expected -tabmanagement native or independent}
+                }
+                set TabManagement $value
+                continue
             }
             if {($key in {width height}) && (![string is integer -strict $value] || $value < 0)} {
                 return -code error "-$key must be nonnegative"
@@ -3338,6 +3380,9 @@ oo::configurable create ::splitlayout::splitlayout {
         $Book forget $tab
         dict unset Roots $tab
         dict unset AllowEmptyPages $tab
+        if {$TabManagement eq {independent}} {
+            destroy [my PageBody $tab]
+        }
         destroy $tab
         if {![dict size $Roots]} {
             my RestorePlainLayout
@@ -3729,7 +3774,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # A node identifier or wrapper path resolves to the outer geometry container. A content frame pathname
         # resolves to its pane wrapper when handles are enabled. A native panedwindow path resolves to its
         # enclosing split wrapper when showstructure is enabled.
-        # Returns: The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate.
+        # A tab root reports its public page identifier in both tab management modes.
+        # Returns: The hull, notebook page, parent panedwindow, or enclosing leaf/split wrapper as appropriate.
         # Synopsis: value
         argparse -pfirst -help {Return the geometry container of a managed node or exact managed widget} {
             {value -help {Logical node identifier or exact managed widget pathname}}
@@ -5205,6 +5251,9 @@ oo::configurable create ::splitlayout::splitlayout {
         if {$Book ne {}} {
             set LastSelected [dict get $pageMap $selected]
             $Book select $LastSelected
+            if {$TabManagement eq {independent}} {
+                my ShowPage $LastSelected
+            }
         }
         my Rebuild
         my SyncTabClose
@@ -5229,6 +5278,9 @@ oo::configurable create ::splitlayout::splitlayout {
     method NotifySelection {} {
         # Publishes a page transition once, including entry to or exit from notebook mode.
         set page [expr {$Book eq {} ? {} : [$Book select]}]
+        if {($TabManagement eq {independent}) && ($page ne {})} {
+            my ShowPage $page
+        }
         if {$page ne $LastSelected} {
             set old $LastSelected
             set LastSelected $page
@@ -5329,6 +5381,11 @@ oo::configurable create ::splitlayout::splitlayout {
     method NewNotebook {} {
         # Creates the page container and installs the manager's notebook bindings.
         set Book [ttk::notebook $W.notebook]
+        if {$TabManagement eq {independent}} {
+            # Cover the native page area continuously, including while Tk switches placeholders.
+            ::frame $Book.body -background [my HullBackground] -borderwidth 0 -highlightthickness 0
+            bindtags $Book.body [linsert [bindtags $Book.body] 0 ${Tag}TabDrag]
+        }
         my SetTabViewport
         my BindNotebook
     }
@@ -5341,8 +5398,49 @@ oo::configurable create ::splitlayout::splitlayout {
         bindtags $page [linsert [bindtags $page] 0 ${Tag}TabDrag]
         bind $page <Map> [namespace code {my ScheduleTabAdd}]
         pack propagate $page 0
+        if {$TabManagement eq {independent}} {
+            set body [my PageBody $page]
+            ::frame $body -background [my HullBackground] -borderwidth 0 -highlightthickness 0 -relief flat
+            pack propagate $body 0
+            bindtags $body [linsert [bindtags $body] 0 ${Tag}TabDrag]
+            bind $page <Map> +[namespace code [list my FitPageViewport $page]]
+            bind $page <Configure> [namespace code [list my FitPageViewport $page]]
+            raise $Book.body $page
+        }
         $Book add $page -text $title
         return $page
+    }
+    method PageBody {page} {
+        # Returns the private frame that holds a pane tree, or the original container in native mode.
+        #  page - Public notebook page pathname or the plain manager hull.
+        if {($TabManagement eq {independent}) && ($page ne $W)} {
+            return $Book.body.[winfo name $page]
+        }
+        return $page
+    }
+    method FitPageViewport {page} {
+        # Fit the persistent viewport to the native page rectangle. This includes theme margins,
+        # strip position and scrolling offsets. Only the selected tree is placed in the viewport.
+        #  page - Native page that just mapped or changed geometry.
+        if {$Closing || ![winfo ismapped $page] || ([$Book select] ne $page)} {
+            return
+        }
+        set view $Book.body
+        place $view -bordermode ignore -x [winfo x $page] -y [winfo y $page]\
+                -width [winfo width $page] -height [winfo height $page]
+    }
+    method ShowPage {page} {
+        # Switch pane trees after native selection. Leave the viewport mapped during the transition.
+        #  page - Selected tab identifier.
+        set body [my PageBody $page]
+        set current [lindex [place slaves $Book.body] 0]
+        if {$current eq $body} {
+            return
+        }
+        if {$current ne {}} {
+            place forget $current
+        }
+        place $body -relwidth 1 -relheight 1
     }
     method BindNotebook {} {
         # Label gestures start only on the notebook. Pane drags have their own bindings and state.
@@ -6539,7 +6637,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 continue
             }
             my Attach $root
-            pack [my widget $root] -in $page -fill both -expand 1
+            pack [my widget $root] -in [my PageBody $page] -fill both -expand 1
             my Stack $root
         }
         if {$Book ne {}} {
@@ -6554,7 +6652,7 @@ oo::configurable create ::splitlayout::splitlayout {
         # New roots have no geometry to detach and no siblings to restack.
         my SyncLeafPanel $root
         my Attach $root
-        pack [my widget $root] -in $page -fill both -expand 1
+        pack [my widget $root] -in [my PageBody $page] -fill both -expand 1
         my Stack $root
         my RefreshHeaders
     }
@@ -7998,9 +8096,16 @@ oo::configurable create ::splitlayout::splitlayout {
             return
         }
         set background [my HullBackground]
+        if {$TabManagement eq {independent}} {
+            $Book.body configure -background $background
+        }
         foreach page [$Book tabs] {
             if {[$page cget -background] ne $background} {
                 $page configure -background $background
+            }
+            set body [my PageBody $page]
+            if {($body ne $page) && ([$body cget -background] ne $background)} {
+                $body configure -background $background
             }
         }
     }

@@ -5,9 +5,9 @@
 .SH NAME
 splitlayout - Commands in namespace splitlayout
 .SH SYNOPSIS
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabmanagement mode? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabmanagement mode? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 \fBSPLITLAYOUTOBJ destroy\fP
 .br
@@ -636,7 +636,7 @@ application widgets\&. To constrain the host leaf, set its content minimum from 
 when the inner requirements change\&.
 .SH "NOTEBOOK WORKSPACES"
 .PP
-The first addtab title puts the existing tree in a notebook page (see \fIaddtab\fP)\&. By
+The first addtab title assigns the existing tree to a tab (see \fIaddtab\fP)\&. By
 default each further call creates a root leaf\&. \fItabs\fP lists stable page pathnames, selecttab
 ?page? queries or selects a page, and root ?page? returns the selected or specified root (see
 \fIselecttab\fP, \fIroot\fP)\&. For example:
@@ -687,6 +687,31 @@ with a placeholder (see \fIaddtab\fP)\&. addtab title -empty starts with zero le
 selectable\&. An empty page is a single drop target\&.  move $leaf -tab $page and dock $floating -tab $page
 place the incoming pane at its root (see \fImove\fP, \fIdock\fP)\&.  addleaf $page
 creates a fresh leaf there without changing the selected tab (see \fIaddleaf\fP)\&.
+.SS "TAB PAGE MANAGEMENT"
+.PP
+By default (-tabmanagement native) the pane tree is packed into its native notebook page\&. If a page
+background flashes during tab switches, try independent when creating the manager that owns the tabs\&.
+.PP
+.RS 4n
+.nf
+set plots [splitlayout \&.plots -tabmanagement independent -draghandles true]
+pack $plots -fill both -expand 1
+set first [$plots addtab First]
+set second [$plots addtab Second]
+$plots selecttab $second
+.fi
+.RE
+.PP
+The notebook still handles labels, selection, scrolling and tab placement\&. Its empty pages supply the
+tab identifiers and geometry\&. A persistent viewport covers the native page area\&. Splitlayout uses
+place to show only the selected pane tree inside it\&. Inactive trees remain unmapped\&. This can
+reduce flicker on repeated switches\&. A new widget may still expose its background on first display\&.
+.PP
+Both modes use the same page identifiers in \fItabs\fP, \fIselecttab\fP
+and \fIcontainer\fP\&. Use \fIframe\fP for application content\&. The
+internal frame used for placement is private\&. Query the creation setting with configure -tabmanagement\&.
+It cannot be changed on an existing manager\&. A \fIsnapshot\fP can be restored in either
+mode\&. The receiving manager keeps its own setting (see \fIrestore\fP)\&.
 .SS "REORDERING TABS"
 .PP
 Use movetab $page -before $other or movetab $page -after $other to reorder the tab strip (see
@@ -2224,6 +2249,8 @@ ordinary new panes should handle restore separately if the caller populates the 
 │ -tabbuttonorient         │ vertical        │ Creation, configure │ Side-strip + and scroll group orientation:        │
 │                          │                 │                     │ horizontal or vertical\&.                           │
 │ -tabposition             │ top             │ Creation, configure │ Tab strip edge: top, bottom, left or right\&.       │
+│ -tabmanagement           │ native          │ Creation only       │ Page management: native or independent\&. See [Tab  │
+│                          │                 │                     │ page management]\&.                                 │
 │ -taboverflow             │ compress        │ Creation, configure │ Tab overflow policy: compress or scroll\&.          │
 │ -tabaddbutton            │ true            │ Creation, configure │ Show the add button on the tab strip or in a      │
 │                          │                 │                     │ rootless layout\&.                                  │
@@ -2417,6 +2444,8 @@ set docking [$styled configure -dockopts]
 │                        │                  │ nt                       │ ent                     │                     │
 │ -tabclosebutton        │                  │ splitlayoutTabCloseButto │ SplitlayoutTabCloseButt │ hover               │
 │                        │                  │ n                        │ on                      │                     │
+│ -tabmanagement         │                  │ splitlayoutTabManagement │ SplitlayoutTabManagemen │ native              │
+│                        │                  │                          │ t                       │                     │
 │ -taboverflow           │                  │ splitlayoutTabOverflow   │ SplitlayoutTabOverflow  │ compress            │
 │ -tabposition           │                  │ splitlayoutTabPosition   │ SplitlayoutTabPosition  │ top                 │
 │ -tabrename             │                  │ splitlayoutTabRename     │ SplitlayoutTabRename    │ true                │
@@ -2515,7 +2544,7 @@ constraints
 Queries or atomically updates restrictions for a node, floating token, or hidden frame\&.
 .TP
 container
-Returns the geometry container for a managed node\&. The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
+Returns the geometry container for a managed node\&. The hull, notebook page, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
 .TP
 contents
 Lists immediate application widgets in one pane or across the layout\&.
@@ -2734,6 +2763,9 @@ Readable, writable\&. Layout of the + and scroll buttons on side strips, vertica
 -tabclosebutton
 Readable, writable\&. Notebook tab close cross visibility: hover (default), always, or none\&.
 .TP
+-tabmanagement
+Readable\&. Read-only after creation\&. Defaults to native\&. See \fITab page management\fP\&.
+.TP
 -taboverflow
 Readable, writable\&. Tab strip overflow policy: compress (default) or scroll\&.
 .TP
@@ -2765,9 +2797,9 @@ Readable, writable\&. Requested hull width, delegated to the ttk frame; construc
 .PP
 Creates a split layout with one root leaf by default\&.
 .RS 4n
-\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout create OBJNAME\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabmanagement mode? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
-\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
+\fBsplitlayout new\fP \fIpath ?-empty? ?-width width? ?-height height? ?-opaqueresize boolean? ?-resizeinterval ms? ?-sashpreview mode? ?-protectlastpane boolean? ?-draghandles boolean? ?-showstructure boolean? ?-dockopts dictionary? ?-structureopts dictionary? ?-sashpreviewopts dictionary? ?-headeropts dictionary? ?-leafopts dictionary? ?-tooltips boolean? ?-buttonimages dictionary? ?-lockbuttonmode mode? ?-tabclosebutton mode? ?-tabrename boolean? ?-tabmanagement mode? ?-tabposition side? ?-tabrotate boolean? ?-tabbuttonorient orientation? ?-taboverflow mode? ?-tabrenamevalcommand prefix? ?-panerename boolean? ?-panerenamevalcommand prefix? ?-tabaddbutton boolean? ?-tabaddcommand prefix? ?-headeractioncommand prefix? ?-addpanechoicescommand prefix?\fP
 .br
 .RE
 .PP
@@ -2842,6 +2874,9 @@ Arrange the + and scroll buttons layout on side strips, vertical (default) or ho
 .TP
 -tabclosebutton mode
 Show the notebook tab close cross on hover, always, or never (none)\&.
+.TP
+-tabmanagement mode
+Select native (default) or independent page management at creation\&.
 .TP
 -taboverflow mode
 Compress tab labels or scroll them at natural width, default is compress\&.
@@ -3019,7 +3054,7 @@ One queried value, or the settings dictionary for this identifier, including def
 .RE
 .PP
 Returns the geometry container for a managed node\&.
-The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
+The hull, notebook page, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
 .RS 4n
 \fBSPLITLAYOUTOBJ container\fP \fIvalue\fP
 .br
@@ -3039,11 +3074,12 @@ The container can differ from the actual Tk parent\&. Unknown identifiers and un
 A node identifier or wrapper path resolves to the outer geometry container\&. A content frame pathname
 resolves to its pane wrapper when handles are enabled\&. A native panedwindow path resolves to its
 enclosing split wrapper when showstructure is enabled\&.
+A tab root reports its public page identifier in both tab management modes\&.
 .PP
 \fBReturn value\fR
 .PP
 Returns the geometry container for a managed node\&.
-The hull, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
+The hull, notebook page, parent panedwindow, or enclosing leaf/split wrapper as appropriate\&.
 .PP
 .RS -4n
 \fBcontents\fR (::splitlayout::splitlayout)

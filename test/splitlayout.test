@@ -200,7 +200,7 @@ test splitlayout-properties-1.1 {native property configuration and discovery} -s
             [catch {$m configure -class Other}] [$m configure -class]
 } -cleanup {::sltest::cleanup} -result {1 1 {-addpanechoicescommand -borderwidth -buttonimages -class -cursor -dockopts -draghandles -headeractioncommand -headeropts -height -leafopts\
 -lockbuttonmode -opaqueresize -padding -panerename -panerenamevalcommand -protectlastpane -relief -resizeinterval -sashpreview -sashpreviewopts -showstructure -structureopts -style\
--tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -taboverflow -tabposition -tabrename -tabrenamevalcommand -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
+-tabaddbutton -tabaddcommand -tabbuttonorient -tabclosebutton -tabmanagement -taboverflow -tabposition -tabrename -tabrenamevalcommand -tabrotate -takefocus -tooltips -width} 800 1 1 {}}
 
 test splitlayout-properties-1.2 {native ordered setters and rejected values} -setup {
     set m [::sltest::setup]
@@ -8969,6 +8969,133 @@ test splitlayout-pages-67.1 {page backgrounds follow the hull independently of c
 } -cleanup {
     ::sltest::restorePaneTheme $savedTheme
 } -result {white white 0 0 black black cyan 1 navy navy navy 1 cyan}
+
+test splitlayout-management-68.1 {tab management is resolved once at creation} -setup {
+    ::sltest::resetResources
+    set m [::sltest::setup]
+    option add *splitlayoutTabManagement independent
+    splitlayout .sltest.byOption
+    splitlayout .sltest.explicit -tabmanagement native
+} -body {
+    set result [list [$m configure -tabmanagement] [.sltest.byOption configure -tabmanagement]\
+            [.sltest.explicit configure -tabmanagement] [catch {$m configure -tabmanagement independent}]\
+            [catch {splitlayout .sltest.bad -tabmanagement unknown}]]
+    option add *splitlayoutTabManagement invalid
+    lappend result [catch {splitlayout .sltest.invalid}] [winfo exists .sltest.invalid]
+} -cleanup {
+    ::sltest::cleanup
+    ::sltest::resetResources
+} -result {native independent native 1 1 1 0}
+
+test splitlayout-management-68.2 {only the active tree maps and the viewport survives native and command selection} -setup {
+    set m [::sltest::setup -tabmanagement independent -draghandles true -showstructure true]
+    set root [$m root]
+    lassign [$m split $root] a b
+    set frame [$m frame $a]
+    set chart [canvas $frame.graph -width 50 -height 40]
+    pack $chart -fill both -expand 1
+    set line [$chart create line 0 0 10 10]
+    set first [$m addtab A]
+    set next [$m addtab B]
+    set book [winfo parent $first]
+    set other [$m frame [$m root $next]]
+    ::sltest::settle $chart
+    set view [winfo parent [dict get [pack info [$m widget $root]] -in]]
+    set ::sltest::unmaps 0
+    bind $view <Unmap> {incr ::sltest::unmaps}
+    ::sltest::observe $m
+} -body {
+    set result [list [expr {[$m container $root] eq $first}] [winfo ismapped $other] [winfo manager $view]]
+    $book select $next
+    ::sltest::settle $other
+    lappend result [winfo ismapped $chart] [winfo ismapped $frame]
+    $m selecttab $first
+    ::sltest::settle $chart
+    lappend result [winfo ismapped $other] [expr {[$m frame $a] eq $frame && [$chart type $line] eq {line}}]\
+            $::sltest::unmaps [llength $::sltest::selections]
+} -cleanup {
+    ::sltest::cleanup
+    unset -nocomplain ::sltest::unmaps
+} -result {1 0 place 0 0 0 1 0 2}
+
+foreach overflow {compress scroll} {
+    test splitlayout-management-68.3-$overflow {independent pages track tab geometry on all edges} -setup {
+        set m [::sltest::setup -tabmanagement independent -taboverflow $overflow]
+        set first [$m addtab First]
+        set book [winfo parent $first]
+        for {set i 0} {$i < 10} {incr i} {
+            set last [$m addtab "A long tab title number $i"]
+        }
+        ::sltest::settle $first
+    } -body {
+        set result {}
+        foreach edge {left right bottom top} {
+            $m configure -tabposition $edge
+            foreach page [list $last $first] {
+                $m selecttab $page
+                set root [$m widget [$m root $page]]
+                ::sltest::settle $root
+                set body [dict get [pack info $root] -in]
+                set view [winfo parent $body]
+                lappend result [expr {[winfo manager $body] eq {place} && [place slaves $view] eq [list $body] &&
+                        [winfo rootx $page] == [winfo rootx $body] && [winfo rooty $page] == [winfo rooty $body] &&
+                        [winfo width $page] == [winfo width $body] && [winfo height $page] == [winfo height $body]}]
+            }
+        }
+        set result
+    } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1 1 1}
+}
+
+test splitlayout-management-68.4 {empty tabs, reordering, deletion and returning to plain layout} -setup {
+    set m [::sltest::setup -tabmanagement independent]
+    set first [$m addtab First]
+    set empty [$m addtab Empty -empty]
+    set book [winfo parent $first]
+    set original [$m frame [$m root $first]]
+    ::sltest::settle $original
+} -body {
+    $m selecttab $empty
+    update
+    set result [list [$m root] [winfo ismapped $original]]
+    set leaf [$m addleaf $empty]
+    set f [$m frame $leaf]
+    ::sltest::settle $f
+    $m movetab $empty -before $first
+    lappend result [expr {[$m tabs] eq [list $empty $first] && [$m selecttab] eq $empty}]
+    $m deletetab $empty
+    ::sltest::settle $original
+    lappend result [winfo exists $f] [expr {[$m selecttab] eq $first}]
+    $m deletetab $first
+    lappend result [winfo exists $book] [$m tabs]
+    set again [$m addtab Again]
+    set leaf [$m addleaf $again]
+    ::sltest::settle [$m frame $leaf]
+    lappend result [expr {[$m container $leaf] eq $again}]
+} -cleanup {::sltest::cleanup} -result {{} 0 1 0 1 0 {} 1}
+
+foreach mode {native independent} {
+    test splitlayout-management-68.5-$mode {restore follows the receiving manager and retains selection} -setup {
+        set m [::sltest::setup -tabmanagement $mode]
+        set first [$m addtab A]
+        set second [$m addtab B]
+        $m selecttab $second
+        set data [$m snapshot]
+        destroy $m
+        set target [expr {$mode eq {native} ? {independent} : {native}}]
+        set n [splitlayout .sltest.restored -tabmanagement $target]
+        pack $n -fill both -expand 1
+    } -body {
+        $n restore $data
+        lassign [$n tabs] a b
+        set fa [$n frame [$n root $a]]
+        set fb [$n frame [$n root $b]]
+        ::sltest::settle $fb
+        set result [list [expr {[$n selecttab] eq $b}] [winfo ismapped $fa] [expr {[$n configure -tabmanagement] eq $target}]]
+        $n selecttab $a
+        ::sltest::settle $fa
+        lappend result [winfo ismapped $fb]
+    } -cleanup {::sltest::cleanup} -result {1 0 1 0}
+}
 
 test splitlayout-errors-8.1 {no background callback errors during tests} -body {
     update
