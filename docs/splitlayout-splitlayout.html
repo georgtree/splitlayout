@@ -373,6 +373,16 @@ find the containing leaf:</p>
 <span class="k">}</span>
 </pre></div>
 </div>
+<p>By default <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a> searches docked leaves only. Supply <code class="docutils literal notranslate"><span class="pre">-state</span></code> to include
+detached panes. The result uses the identifiers returned by <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanes"><span class="std std-ref">panes</span></a>, so the same
+code can query the title and home page of a docked, floating or hidden pane.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>locate<span class="w"> </span><span class="nv">$applicationWidget</span><span class="w"> </span><span class="o">-</span>state<span class="w"> </span><span class="k">{</span><span class="nv">docked</span><span class="w"> </span>floating<span class="w"> </span>hidden<span class="k">}]</span>
+<span class="k">if</span><span class="w"> </span><span class="k">{</span><span class="nv">$id</span><span class="w"> </span><span class="nv">ne</span><span class="w"> </span><span class="k">{}}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>title<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>header<span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>title<span class="k">]</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>page<span class="w"> </span><span class="k">[</span><span class="nv">.layout</span><span class="w"> </span>tab<span class="w"> </span><span class="nv">$id</span><span class="k">]</span>
+<span class="k">}</span>
+</pre></div>
+</div>
 <p><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a> returns nested dictionaries containing <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">parent</span></code>, <code class="docutils literal notranslate"><span class="pre">widget</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">children</span></code>. Leaves also contain <code class="docutils literal notranslate"><span class="pre">frame</span></code>. Splits contain <code class="docutils literal notranslate"><span class="pre">panedwindow</span></code>, <code class="docutils literal notranslate"><span class="pre">orient</span></code>, and <code class="docutils literal notranslate"><span class="pre">proportions</span></code>, plus
 <code class="docutils literal notranslate"><span class="pre">ratio</span></code> when they have two children. Split <code class="docutils literal notranslate"><span class="pre">children</span></code> are nested node dictionaries in pane order.</p>
@@ -869,8 +879,9 @@ frame removes its record.</p>
 reused. <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a> lists these tokens; <code class="docutils literal notranslate"><span class="pre">floating</span> <span class="pre">$token</span></code> returns a
 dictionary with <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">frame</span></code>, <code class="docutils literal notranslate"><span class="pre">title</span></code>, <code class="docutils literal notranslate"><span class="pre">geometry</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code>, and <code class="docutils literal notranslate"><span class="pre">onclose</span></code> (see
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3afloating"><span class="std std-ref">floating</span></a>). <code class="docutils literal notranslate"><span class="pre">frame</span> <span class="pre">$token</span></code> returns the retained frame (see
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). Docked-tree commands (<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a>,
-<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a>, and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a>) exclude floating content;
+<a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>). <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a> and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a>
+exclude floating content. Use <code class="docutils literal notranslate"><span class="pre">locate</span> <span class="pre">$widget</span> <span class="pre">-state</span> <span class="pre">floating</span></code> to retrieve a floating token from
+a descendant widget (see <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a>).
 <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a> still exposes its actual Tk ancestry and <code class="docutils literal notranslate"><span class="pre">wm</span></code> geometry manager.</p>
 <p>Content frames are <strong>classic ``labelframe`` widgets with class ``Frame``</strong>, borderless while docked, because Tk’s
 <code class="docutils literal notranslate"><span class="pre">wm</span> <span class="pre">manage</span></code> cannot promote <code class="docutils literal notranslate"><span class="pre">ttk::frame</span></code>. The hull, panedwindows, and header buttons retain their ttk behavior;
@@ -2988,7 +2999,7 @@ database; see the namespace resource reference.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a></dt><dd><p>Collects the leaves below a logical node.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a></dt><dd><p>Finds the leaf containing an application widget.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a></dt><dd><p>Finds the pane containing an application widget.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aminsize"><span class="std std-ref">minsize</span></a></dt><dd><p>Gets or sets the minimum content-area dimensions of a docked, floating, or hidden pane.</p>
 </dd>
@@ -3499,7 +3510,8 @@ The new docked leaf identifier.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Floating content is absent from tree, leaves, node, and locate. Its actual widgets remain visible in widgets.
+<p>Floating content is absent from <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atree"><span class="std std-ref">tree</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aleaves"><span class="std std-ref">leaves</span></a> and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3anode"><span class="std std-ref">node</span></a>. Include floating in the state filter
+of <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"><span class="std std-ref">locate</span></a> to find a token by widget. The actual widgets remain visible in <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3awidgets"><span class="std std-ref">widgets</span></a>.
 The snapshot contains id, frame, title, geometry, state, and onclose. Tokens expire on docking or removal.</p>
 <p class="rubric">Return value</p>
 <p>A list of floating tokens, or a dictionary describing one floating window.</p>
@@ -3638,19 +3650,23 @@ Inserting beside the root raises an error; split the root first.</p>
 </section>
 <section id="locate">
 <span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3alocate"></span><span id="index-47"></span><span id="index-46"></span><h4><code class="docutils literal notranslate"><span class="pre">locate</span></code><a class="headerlink" href="#locate" title="Link to this heading"></a></h4>
-<p>Finds the leaf containing an application widget.</p>
-<pre class="literal-block"><strong>SPLITLAYOUTOBJ locate</strong> <em>path</em></pre>
+<p>Finds the pane containing an application widget.</p>
+<pre class="literal-block"><strong>SPLITLAYOUTOBJ locate</strong> <em>path ?-state stateList?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">path</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Widget pathname to locate.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-state</span> <span class="pre">stateList</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>States to include. Defaults to docked. An empty list selects none.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">path</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Widget pathname to locate.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Walks the actual Tk parent chain looking for a managed content frame.
-A split panedwindow does not identify a leaf.</p>
+<p>Walks the actual Tk parent chain, considering only panes owned by this manager.
+A split panedwindow does not identify a pane. The filter accepts the same states as <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3apanes"><span class="std std-ref">panes</span></a>.</p>
 <p class="rubric">Return value</p>
-<p>The containing leaf identifier, or empty for a missing or unrelated widget.</p>
+<p>A docked leaf ID, floating token or hidden frame pathname suitable for <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3atab"><span class="std std-ref">tab</span></a>, <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aframe"><span class="std std-ref">frame</span></a>
+and <a class="reference internal" href="#r-symbolqz3a3asplitlayout3a3asplitlayout3a3aheader"><span class="std std-ref">header</span></a>. Returns empty for a missing, unrelated or excluded widget.</p>
 </section>
 <section id="minsize">
 <span id="r-symbolqz3a3asplitlayout3a3asplitlayout3a3aminsize"></span><span id="index-49"></span><span id="index-48"></span><h4><code class="docutils literal notranslate"><span class="pre">minsize</span></code><a class="headerlink" href="#minsize" title="Link to this heading"></a></h4>

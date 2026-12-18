@@ -51,7 +51,7 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ leaves\fP \fI?id?\fP
 .br
-\fBSPLITLAYOUTOBJ locate\fP \fIpath\fP
+\fBSPLITLAYOUTOBJ locate\fP \fIpath ?-state stateList?\fP
 .br
 \fBSPLITLAYOUTOBJ minsize\fP \fIid ?width height?\fP
 .br
@@ -265,6 +265,20 @@ set leaf [\&.layout node $contentFrame]
 set applicationWidget [lindex [\&.layout contents $leaf] 0]
 if {$applicationWidget ne {}} {
     set leaf [\&.layout locate $applicationWidget]
+}
+.fi
+.RE
+.PP
+By default \fIlocate\fP searches docked leaves only\&. Supply -state to include
+detached panes\&. The result uses the identifiers returned by \fIpanes\fP, so the same
+code can query the title and home page of a docked, floating or hidden pane\&.
+.PP
+.RS 4n
+.nf
+set id [\&.layout locate $applicationWidget -state {docked floating hidden}]
+if {$id ne {}} {
+    set title [\&.layout header $id -title]
+    set page [\&.layout tab $id]
 }
 .fi
 .RE
@@ -933,8 +947,9 @@ Floating tokens are opaque, manager-specific handles\&. They expire on docking o
 reused\&. \fIfloating\fP lists these tokens; floating $token returns a
 dictionary with id, frame, title, geometry, state, and onclose (see
 \fIfloating\fP)\&. frame $token returns the retained frame (see
-\fIframe\fP)\&. Docked-tree commands (\fItree\fP, \fIleaves\fP,
-\fInode\fP, and \fIlocate\fP) exclude floating content;
+\fIframe\fP)\&. \fItree\fP, \fIleaves\fP and \fInode\fP
+exclude floating content\&. Use locate $widget -state floating to retrieve a floating token from
+a descendant widget (see \fIlocate\fP)\&.
 \fIwidgets\fP still exposes its actual Tk ancestry and wm geometry manager\&.
 .PP
 Content frames are \fBclassic labelframe widgets with class Frame\fP, borderless while docked, because Tk's
@@ -2633,7 +2648,7 @@ leaves
 Collects the leaves below a logical node\&.
 .TP
 locate
-Finds the leaf containing an application widget\&.
+Finds the pane containing an application widget\&.
 .TP
 minsize
 Gets or sets the minimum content-area dimensions of a docked, floating, or hidden pane\&.
@@ -3303,7 +3318,8 @@ Floating token returned by undock; omit to list tokens\&.
 .PP
 \fBDescription\fR
 .PP
-Floating content is absent from tree, leaves, node, and locate\&. Its actual widgets remain visible in widgets\&.
+Floating content is absent from \fItree\fP, \fIleaves\fP and \fInode\fP\&. Include floating in the state filter
+of \fIlocate\fP to find a token by widget\&. The actual widgets remain visible in \fIwidgets\fP\&.
 The snapshot contains id, frame, title, geometry, state, and onclose\&. Tokens expire on docking or removal\&.
 .PP
 \fBReturn value\fR
@@ -3526,14 +3542,17 @@ A list of leaf identifiers in depth-first pane order\&.
 \fBlocate\fR (::splitlayout::splitlayout)
 .RE
 .PP
-Finds the leaf containing an application widget\&.
+Finds the pane containing an application widget\&.
 .RS 4n
-\fBSPLITLAYOUTOBJ locate\fP \fIpath\fP
+\fBSPLITLAYOUTOBJ locate\fP \fIpath ?-state stateList?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-state stateList
+States to include\&. Defaults to docked\&. An empty list selects none\&.
 .TP
 path
 Widget pathname to locate\&.
@@ -3541,12 +3560,13 @@ Widget pathname to locate\&.
 .PP
 \fBDescription\fR
 .PP
-Walks the actual Tk parent chain looking for a managed content frame\&.
-A split panedwindow does not identify a leaf\&.
+Walks the actual Tk parent chain, considering only panes owned by this manager\&.
+A split panedwindow does not identify a pane\&. The filter accepts the same states as \fIpanes\fP\&.
 .PP
 \fBReturn value\fR
 .PP
-The containing leaf identifier, or empty for a missing or unrelated widget\&.
+A docked leaf ID, floating token or hidden frame pathname suitable for \fItab\fP, \fIframe\fP
+and \fIheader\fP\&. Returns empty for a missing, unrelated or excluded widget\&.
 .PP
 .RS -4n
 \fBminsize\fR (::splitlayout::splitlayout)

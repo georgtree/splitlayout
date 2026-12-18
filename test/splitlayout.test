@@ -587,6 +587,57 @@ test splitlayout-query-6.11 {plain layouts validate identifiers and return no ta
     lappend result [expr {[$m tab $b] eq $page}] [expr {[$m tab $frame] eq $page}] [catch {$m tab missing}]
 } -cleanup {::sltest::cleanup} -result {{} {} 1 {} {} 1 1 1}
 
+test splitlayout-query-6.12 {locate follows a descendant through undock, hide, show and dock} -setup {
+    set m [::sltest::setup -draghandles true]
+    set home [$m addtab Plot]
+    lassign [$m split [$m root]] a b
+    set frame [$m frame $a]
+    pack [frame $frame.toolbar]
+    set graph [canvas $frame.toolbar.graph]
+    pack $graph
+    set states {docked floating hidden}
+    ::sltest::settle $graph
+} -body {
+    set result [list [expr {[$m locate $graph -state $states] eq $a}] [$m locate $graph -state floating]]
+    set token [$m undock $a]
+    set found [$m locate $graph -state {docked floating}]
+    lappend result [$m locate $graph] [expr {$found eq $token}] [expr {[$m tab $found] eq $home}] \
+            [expr {[$m locate $frame -state floating] eq $token}]
+    $m hide $token
+    lappend result [$m locate $graph] [$m locate $graph -state {docked floating}] \
+            [expr {[$m locate $graph -state $states] eq $frame}] [expr {[$m locate $frame -state hidden] eq $frame}]
+    set token [$m show $frame -state floating]
+    lappend result [expr {[$m locate $graph -state {hidden floating floating}] eq $token}]
+    set leaf [$m dock $token]
+    lappend result [expr {[$m locate $graph] eq $leaf}] [$m locate $graph -state {floating hidden}]
+} -cleanup {::sltest::cleanup} -result {1 {} {} 1 1 1 {} {} 1 1 1 1 {}}
+
+test splitlayout-query-6.13 {nested managers resolve only their own panes across floating windows} -setup {
+    set m [::sltest::setup]
+    lassign [$m split [$m root]] a b
+    set host [$m frame $a]
+    set inner [splitlayout $host.inner]
+    pack $inner -fill both -expand 1
+    set leaf [$inner root]
+    set child [entry [$inner frame $leaf].e]
+    pack $child
+    ::sltest::settle $child
+} -body {
+    set token [$m undock $a]
+    set states {docked floating hidden}
+    list [expr {[$m locate $child -state $states] eq $token}] [expr {[$inner locate $child -state $states] eq $leaf}] \
+            [$inner locate $child -state floating] [$m locate $child] [$inner locate $host -state $states]
+} -cleanup {::sltest::cleanup} -result {1 1 {} {} {}}
+
+test splitlayout-query-6.14 {locate validates filters even for missing widgets} -setup {
+    set m [::sltest::setup]
+    set frame [$m frame [$m root]]
+} -body {
+    list [$m locate $frame -state {}] [$m locate .missing -state {docked hidden}] \
+            [catch {$m locate .missing -state {floating invalid}}] [catch {$m locate $frame -state "\{"}] \
+            [catch {$m locate $frame -unknown 1}]
+} -cleanup {::sltest::cleanup} -result {{} {} 1 1 1}
+
 test splitlayout-lifetime-7.1 {object destruction destroys hull and cancels idle work} -setup {
     set m [::sltest::setup]
     $m split [$m root]
@@ -5764,6 +5815,7 @@ foreach {method phrase} {
     dock {Dock owned floating content}
     state {Return the layout state of a retained content frame}
     show {Restore a hidden content frame}
+    locate {Find the pane containing an application widget by walking its Tk parents}
     tab {Return the tab that owns a node or detached pane}
     panes {List pane identifiers by state and page}
     contents {List immediate application widgets in one pane or across the layout}

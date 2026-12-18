@@ -425,6 +425,18 @@ namespace eval ::splitlayout {
         }
         ```
 
+        By default [locate][splitlayout.locate] searches docked leaves only. Supply `-state` to include
+        detached panes. The result uses the identifiers returned by [panes][splitlayout.panes], so the same
+        code can query the title and home page of a docked, floating or hidden pane.
+
+        ```tcl
+        set id [.layout locate $applicationWidget -state {docked floating hidden}]
+        if {$id ne {}} {
+            set title [.layout header $id -title]
+            set page [.layout tab $id]
+        }
+        ```
+
         [tree][splitlayout.tree] returns nested dictionaries containing `id`, `type`, `parent`, `widget`, and
         `children`. Leaves also contain `frame`. Splits contain `panedwindow`, `orient`, and `proportions`, plus
         `ratio` when they have two children. Split `children` are nested node dictionaries in pane order.
@@ -1011,8 +1023,9 @@ namespace eval ::splitlayout {
         reused. [floating][splitlayout.floating] lists these tokens; `floating $token` returns a
         dictionary with `id`, `frame`, `title`, `geometry`, `state`, and `onclose` (see
         [floating][splitlayout.floating]). `frame $token` returns the retained frame (see
-        [frame][splitlayout.frame]). Docked-tree commands ([tree][splitlayout.tree], [leaves][splitlayout.leaves],
-        [node][splitlayout.node], and [locate][splitlayout.locate]) exclude floating content;
+        [frame][splitlayout.frame]). [tree][splitlayout.tree], [leaves][splitlayout.leaves] and [node][splitlayout.node]
+        exclude floating content. Use `locate $widget -state floating` to retrieve a floating token from
+        a descendant widget (see [locate][splitlayout.locate]).
         [widgets][splitlayout.widgets] still exposes its actual Tk ancestry and `wm` geometry manager.
 
         Content frames are **classic `labelframe` widgets with class `Frame`**, borderless while docked, because Tk's
@@ -3654,11 +3667,7 @@ oo::configurable create ::splitlayout::splitlayout {
             {-tab= -help {Restrict results to one home page; empty selects the active page}}
         }]
         set states [dict get $opts state]
-        foreach state $states {
-            if {$state ni {docked floating hidden}} {
-                return -code error "unknown pane state '$state': expected docked, floating or hidden"
-            }
-        }
+        my CheckPaneStates $states
         set page {}
         if {[dict exists $opts tab]} {
             set page [dict get $opts tab]
@@ -3815,24 +3824,36 @@ oo::configurable create ::splitlayout::splitlayout {
         return
     }
     method locate {args} {
-        # Finds the leaf containing an application widget.
+        # Finds the pane containing an application widget.
         #  path - Widget pathname to locate.
+        #  -state stateList - States to include. Defaults to docked. An empty list selects none.
         #
-        # Walks the actual Tk parent chain looking for a managed content frame.
-        # A split panedwindow does not identify a leaf.
+        # Walks the actual Tk parent chain, considering only panes owned by this manager.
+        # A split panedwindow does not identify a pane. The filter accepts the same states as [panes].
         #
-        # Returns: The containing leaf identifier, or empty for a missing or unrelated widget.
-        # Synopsis: path
-        argparse -pfirst -help {Find the docked leaf containing an application widget by walking its Tk parents} {
+        # Returns: A docked leaf ID, floating token or hidden frame pathname suitable for [tab], [frame]
+        # and [header]. Returns empty for a missing, unrelated or excluded widget.
+        # Synopsis: path ?-state stateList?
+        argparse -pfirst -help {Find the pane containing an application widget by walking its Tk parents} {
             {path -help {Widget pathname; missing or unrelated widgets return empty}}
+            {-state= -default docked -help {List of states to include: docked, floating, hidden}}
         }
-        if {![winfo exists $path]} {
+        my CheckPaneStates $state
+        if {![llength $state] || ![winfo exists $path]} {
             return
         }
         while {($path ne {}) && ($path ne $W)} {
-            set id [my node $path]
-            if {($id ne {}) && ([my type $id] eq {leaf})} {
-                return $id
+            if {({hidden} in $state) && [dict exists $Hidden $path]} {
+                return $path
+            }
+            if {({floating} in $state) && ([set token [my FloatingToken $path]] ne {})} {
+                return $token
+            }
+            if {{docked} in $state} {
+                set id [my node $path]
+                if {($id ne {}) && ([my type $id] eq {leaf})} {
+                    return $id
+                }
             }
             set path [winfo parent $path]
         }
@@ -4358,7 +4379,8 @@ oo::configurable create ::splitlayout::splitlayout {
         # Lists floating content or describes one floating window owned by this manager.
         #  id - Floating token returned by undock; omit to list tokens.
         #
-        # Floating content is absent from tree, leaves, node, and locate. Its actual widgets remain visible in widgets.
+        # Floating content is absent from [tree], [leaves] and [node]. Include floating in the state filter
+        # of [locate] to find a token by widget. The actual widgets remain visible in [widgets].
         # The snapshot contains id, frame, title, geometry, state, and onclose. Tokens expire on docking or removal.
         # Returns: A list of floating tokens, or a dictionary describing one floating window.
         # Synopsis: ?id?
@@ -6296,6 +6318,16 @@ oo::configurable create ::splitlayout::splitlayout {
             set id $parent
         }
         return [my PageOfRoot $id]
+    }
+    method CheckPaneStates {states} {
+        # Validates a state filter before searching for panes.
+        #  states - List of pane states, possibly empty.
+        # Returns: Nothing. An unknown state raises an error.
+        foreach state $states {
+            if {$state ni {docked floating hidden}} {
+                return -code error "unknown pane state '$state': expected docked, floating or hidden"
+            }
+        }
     }
     method PanePage {id} {
         # Resolves a node or detached pane to its current or remembered page.
