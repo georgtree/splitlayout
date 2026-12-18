@@ -1592,6 +1592,7 @@ namespace eval ::splitlayout {
         | `SplitlayoutLeaf.TFrame`       | `-bordercolor`, `-focuscolor`         | Leaf border and keyboard focus ring.       |
         | `SplitlayoutStructure.TFrame`  | `-background`, `-bordercolor`         | Split padding and normal outline.          |
         | `SplitlayoutStructure.TFrame`  | `-activecolor`                        | Receiving group outline during docking.    |
+        | `SplitlayoutPreview.TFrame`    | `-background`                         | Pane, tab and deferred sash previews.      |
         | `SplitlayoutHeader.TSeparator` | `-background`                         | Flat separator facing the pane content.    |
 
         The following example configures the current theme. Repeat the settings with a different palette inside
@@ -1601,6 +1602,7 @@ namespace eval ::splitlayout {
         ttk::style configure Splitlayout.TFrame -background #f5f6f7
         ttk::style configure SplitlayoutHeader.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
         ttk::style configure SplitlayoutLeaf.TFrame -background #ffffff -bordercolor #cdd3dd -focuscolor #5294e2
+        ttk::style configure SplitlayoutPreview.TFrame -background #5294e2
         ttk::style configure SplitlayoutHeader.TSeparator -background #cdd3dd
         ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground #525c6c
         $manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
@@ -1617,6 +1619,15 @@ namespace eval ::splitlayout {
         frame border and background settings from adding lines to every pane. Without these styles the default
         border uses solid relief, the base color is `#909090`, the focus color is `#448aff` and a flat header
         has no separator. Setting `-bordercolor` selects flat relief for the default leaf border.
+
+        Set `-background` directly on `SplitlayoutPreview.TFrame` to color the Add pane outline, move, swap and
+        docking previews, the tab insertion marker and the deferred sash marker. Visible previews follow theme
+        changes during a gesture. The receiving group outline uses `SplitlayoutStructure.TFrame -activecolor`.
+
+        Without a preview style, pane and tab previews use `#448aff` and deferred sash markers use `#606060`.
+        An explicit `-color` in `-dockopts` or `-sashpreviewopts` overrides the corresponding option database
+        value, which takes precedence over the style. Set `-color theme` in either dictionary to resume tracking
+        the style. Querying the dictionary returns the effective color.
 
         Per-pane [leaf][splitlayout.leaf] and [header][splitlayout.header] overrides take precedence over manager
         settings, which take precedence over option database values and then theme defaults. Use `inherit` on a
@@ -2246,7 +2257,7 @@ namespace eval ::splitlayout {
         | `-buttonimages`          | `tabscrollright`   | `splitlayoutTabScrollRightImage`   | `SplitlayoutTabScrollRightImage`   | Empty                 |
         | `-buttonimages`          | `tabscrolldown`    | `splitlayoutTabScrollDownImage`    | `SplitlayoutTabScrollDownImage`    | Empty                 |
         | `-buttonimages`          | `tabclosedisabled` | `splitlayoutTabCloseDisabledImage` | `SplitlayoutTabCloseDisabledImage` | Empty                 |
-        | `-dockopts`              | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `#448aff`             |
+        | `-dockopts`              | `-color`           | `splitlayoutDockColor`             | `SplitlayoutDockColor`             | `theme`               |
         | `-dockopts`              | `-linewidth`       | `splitlayoutDockLineWidth`         | `SplitlayoutDockLineWidth`         | `3`                   |
         | `-dockopts`              | `-edgewidth`       | `splitlayoutDockEdgeWidth`         | `SplitlayoutDockEdgeWidth`         | `24`                  |
         | `-dockopts`              | `-outerwidth`      | `splitlayoutDockOuterWidth`        | `SplitlayoutDockOuterWidth`        | `12`                  |
@@ -2279,7 +2290,7 @@ namespace eval ::splitlayout {
         | `-resizeinterval`        |                    | `splitlayoutResizeInterval`        | `SplitlayoutResizeInterval`        | `0`                   |
         | `-protectlastpane`       |                    | `splitlayoutProtectLastPane`       | `SplitlayoutProtectLastPane`       | `false`               |
         | `-sashpreview`           |                    | `splitlayoutSashPreview`           | `SplitlayoutSashPreview`           | `window`              |
-        | `-sashpreviewopts`       | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `#606060`             |
+        | `-sashpreviewopts`       | `-color`           | `splitlayoutSashPreviewColor`      | `SplitlayoutSashPreviewColor`      | `theme`               |
         | `-sashpreviewopts`       | `-width`           | `splitlayoutSashPreviewWidth`      | `SplitlayoutSashPreviewWidth`      | `3`                   |
         | `-showstructure`         |                    | `splitlayoutShowStructure`         | `SplitlayoutShowStructure`         | `false`               |
         | `-structureopts`         | `-background`      | `splitlayoutStructureBackground`   | `SplitlayoutStructureBackground`   | `theme`               |
@@ -2310,10 +2321,11 @@ namespace eval ::splitlayout {
         `configure`; an empty dictionary leaves current settings unchanged.
 
         All dimensions are integer **screen pixels**, from zero to 2147483647, without additional DPI scaling. Colors
-        must be valid Tk colors. Preview line widths (`-dockopts -linewidth` and `-sashpreviewopts -width`) must be at
-        least one.
+        must be valid Tk colors unless the key accepts `theme`. Preview line widths (`-dockopts -linewidth` and
+        `-sashpreviewopts -width`) must be at least one.
 
-        - `-dockopts -color` colors all docking preview rectangles. `-linewidth` controls the center-swap outline and
+        - `-dockopts -color` controls pane and tab previews. Both this color and `-sashpreviewopts -color` accept
+        `theme` as described in [Styling panes and tab controls]. `-linewidth` controls the center-swap outline and
         sash insertion line; edge-preview bands use the corresponding detection width. Preview strokes are clipped to
         the region.
         - `-outerwidth` specifies the band inside the hull for docking beside the entire layout, capped at one eighth
@@ -2389,7 +2401,7 @@ namespace eval ::splitlayout {
             tabclosedisabled {splitlayoutTabCloseDisabledImage image {}}
         }
         dockopts {
-            -color {splitlayoutDockColor color #448aff}
+            -color {splitlayoutDockColor color theme}
             -linewidth {splitlayoutDockLineWidth positive 3}
             -edgewidth {splitlayoutDockEdgeWidth nonnegative 24}
             -outerwidth {splitlayoutDockOuterWidth nonnegative 12}
@@ -2425,7 +2437,7 @@ namespace eval ::splitlayout {
             -color {splitlayoutLeafColor color theme}
         }
         sashpreviewopts {
-            -color {splitlayoutSashPreviewColor color #606060}
+            -color {splitlayoutSashPreviewColor color theme}
             -width {splitlayoutSashPreviewWidth positive 3}
         }
     }
@@ -2628,7 +2640,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 -dockopts {
                     Dictionary of docking preview and detection settings: `-color`, `-linewidth`, `-edgewidth`,
                     `-outerwidth`, and `-threshold`. Defaults come from the Tk option database. Partial updates retain
-                    other keys.
+                    other keys. Set `-color theme` to follow `SplitlayoutPreview.TFrame -background`.
                 }
                 -structureopts {
                     The `-background` key colors the padding. The `-color` and `-activecolor` keys control the
@@ -2638,6 +2650,7 @@ oo::configurable create ::splitlayout::splitlayout {
                 -sashpreviewopts {
                     Dictionary of deferred sash preview settings: `-color` and `-width`. Applies to window and inline
                     preview modes. Defaults come from the Tk option database. Partial updates retain other keys.
+                    Set `-color theme` to follow `SplitlayoutPreview.TFrame -background`.
                 }
                 -width {
                     Requested hull width, delegated to the ttk frame; constructor default `800`.
@@ -2929,7 +2942,7 @@ oo::configurable create ::splitlayout::splitlayout {
         }
     }
     property dockopts -get {
-        return [dict get $Settings dockopts]
+        return [my AppearanceDefaults dockopts]
     } -set {
         my SetAppearance dockopts $value
     }
@@ -2939,7 +2952,7 @@ oo::configurable create ::splitlayout::splitlayout {
         my SetAppearance structureopts $value
     }
     property sashpreviewopts -get {
-        return [dict get $Settings sashpreviewopts]
+        return [my AppearanceDefaults sashpreviewopts]
     } -set {
         my SetAppearance sashpreviewopts $value
     }
@@ -8057,9 +8070,19 @@ oo::configurable create ::splitlayout::splitlayout {
     }
     method AppearanceDefaults {group} {
         # Resolves theme-dependent defaults without storing theme colors in pane overrides.
-        #  group - headeropts, leafopts or structureopts.
+        #  group - Appearance dictionary with theme-dependent settings.
         # Returns: Current effective manager defaults for the group.
         set result [dict get $Settings $group]
+        if {$group in {dockopts sashpreviewopts}} {
+            if {[dict get $result -color] eq {theme}} {
+                set color [ttk::style configure SplitlayoutPreview.TFrame -background]
+                if {$color eq {}} {
+                    set color [expr {$group eq {dockopts} ? {#448aff} : {#606060}}]
+                }
+                dict set result -color $color
+            }
+            return $result
+        }
         if {$group eq {headeropts}} {
             if {[dict get $result -separatorcolor] eq {theme}} {
                 dict set result -separatorcolor [ttk::style configure SplitlayoutHeader.TSeparator -background]
@@ -8112,6 +8135,21 @@ oo::configurable create ::splitlayout::splitlayout {
             dict set result -focuscolor $focus
         }
         return $result
+    }
+    method CreatePreview {kind path group args} {
+        # Creates a preview surface and keeps its color current during a gesture.
+        #  kind - Tk frame or toplevel command.
+        #  path - Preview widget pathname.
+        #  group - dockopts or sashpreviewopts.
+        #  args - Additional widget options.
+        $kind $path -background [dict get [my AppearanceDefaults $group] -color] -takefocus 0 {*}$args
+        bind $path <<ThemeChanged>> [namespace code [list my RefreshPreview $path $group]]
+    }
+    method RefreshPreview {path group} {
+        # Recolors an existing preview without changing its geometry or the current grab.
+        #  path - Preview widget pathname.
+        #  group - dockopts or sashpreviewopts.
+        $path configure -background [dict get [my AppearanceDefaults $group] -color]
     }
     method SetContentBackground {id frame color} {
         # Update the content color without repainting a floating frame's native border.
@@ -9039,7 +9077,7 @@ oo::configurable create ::splitlayout::splitlayout {
             lassign $strip suffix rx ry anchor rw rh width height
             set path $mark$suffix
             if {![winfo exists $path]} {
-                frame $path -background [dict get $Settings dockopts -color] -borderwidth 0 -takefocus 0
+                my CreatePreview frame $path dockopts -borderwidth 0
             }
             place $path -in $pane -bordermode outside -relx $rx -rely $ry -anchor $anchor -relwidth $rw -relheight $rh\
                     -width $width -height $height
@@ -9778,7 +9816,7 @@ oo::configurable create ::splitlayout::splitlayout {
         set target [my TabOrderTarget $x $y]
         if {$target ne {}} {
             if {![winfo exists $marker]} {
-                frame $marker -background [dict get $Settings dockopts -color] -takefocus 0 -cursor [$Book cget -cursor]
+                my CreatePreview frame $marker dockopts -cursor [$Book cget -cursor]
                 bindtags $marker [linsert [bindtags $marker] 0 ${Tag}TabDrag]
             }
             lassign [lindex $target 2] px py width height
@@ -10272,11 +10310,11 @@ oo::configurable create ::splitlayout::splitlayout {
             for {set i 0} {$i < 4} {incr i} {
                 set path $W.drop[incr Serial]
                 if {$external} {
-                    toplevel $path -background [dict get $Settings dockopts -color] -borderwidth 0 -takefocus 0
+                    my CreatePreview toplevel $path dockopts -borderwidth 0
                     wm overrideredirect $path 1
                     wm withdraw $path
                 } else {
-                    frame $path -background [dict get $Settings dockopts -color] -borderwidth 0 -takefocus 0
+                    my CreatePreview frame $path dockopts -borderwidth 0
                 }
                 lappend overlays $path
             }
@@ -10469,14 +10507,13 @@ oo::configurable create ::splitlayout::splitlayout {
         if {!$Opaque && ($Preview ne {none})} {
             set proxy $W.proxy[incr Serial]
             if {$Preview eq {window}} {
-                toplevel $proxy -background [dict get $Settings sashpreviewopts -color] -borderwidth 0 -takefocus 0
+                my CreatePreview toplevel $proxy sashpreviewopts -borderwidth 0
                 wm withdraw $proxy
                 wm overrideredirect $proxy 1
                 wm transient $proxy $Owner
                 wm resizable $proxy 0 0
             } else {
-                frame $proxy -background [dict get $Settings sashpreviewopts -color] -borderwidth 1 -relief raised\
-                        -takefocus 0
+                my CreatePreview frame $proxy sashpreviewopts -borderwidth 1 -relief raised
             }
         }
         set Drag [dict create pw $pw id $id sash $sash orient $orient start $coordinate position [$pw sashpos $sash]\

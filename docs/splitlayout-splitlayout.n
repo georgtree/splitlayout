@@ -1610,6 +1610,7 @@ Content frames keep their paths and application-supplied images keep their color
 │ SplitlayoutLeaf\&.TFrame       │ -bordercolor, -focuscolor       │ Leaf border and keyboard focus ring\&.      │
 │ SplitlayoutStructure\&.TFrame  │ -background, -bordercolor       │ Split padding and normal outline\&.         │
 │ SplitlayoutStructure\&.TFrame  │ -activecolor                    │ Receiving group outline during docking\&.   │
+│ SplitlayoutPreview\&.TFrame    │ -background                     │ Pane, tab and deferred sash previews\&.     │
 │ SplitlayoutHeader\&.TSeparator │ -background                     │ Flat separator facing the pane content\&.   │
 └──────────────────────────────┴─────────────────────────────────┴───────────────────────────────────────────┘
 .fi
@@ -1623,6 +1624,7 @@ ttk::style theme settings for another theme\&. Enable the outlines on each manag
 ttk::style configure Splitlayout\&.TFrame -background #f5f6f7
 ttk::style configure SplitlayoutHeader\&.TLabel -background #f5f6f7 -foreground #525c6c -font TkDefaultFont
 ttk::style configure SplitlayoutLeaf\&.TFrame -background #ffffff -bordercolor #cdd3dd -focuscolor #5294e2
+ttk::style configure SplitlayoutPreview\&.TFrame -background #5294e2
 ttk::style configure SplitlayoutHeader\&.TSeparator -background #cdd3dd
 ttk::style configure SplitlayoutTabAdd\&.Toolbutton -foreground #525c6c
 $manager configure -draghandles true -leafopts {-border true -focusoutline true -focuswidth 1}
@@ -1640,6 +1642,15 @@ Set border, focus and separator colors directly on the named styles above\&. Thi
 frame border and background settings from adding lines to every pane\&. Without these styles the default
 border uses solid relief, the base color is #909090, the focus color is #448aff and a flat header
 has no separator\&. Setting -bordercolor selects flat relief for the default leaf border\&.
+.PP
+Set -background directly on SplitlayoutPreview\&.TFrame to color the Add pane outline, move, swap and
+docking previews, the tab insertion marker and the deferred sash marker\&. Visible previews follow theme
+changes during a gesture\&. The receiving group outline uses SplitlayoutStructure\&.TFrame -activecolor\&.
+.PP
+Without a preview style, pane and tab previews use #448aff and deferred sash markers use #606060\&.
+An explicit -color in -dockopts or -sashpreviewopts overrides the corresponding option database
+value, which takes precedence over the style\&. Set -color theme in either dictionary to resume tracking
+the style\&. Querying the dictionary returns the effective color\&.
 .PP
 Per-pane \fIleaf\fP and \fIheader\fP overrides take precedence over manager
 settings, which take precedence over option database values and then theme defaults\&. Use inherit on a
@@ -2387,7 +2398,7 @@ set docking [$styled configure -dockopts]
 │                        │                  │ Image                    │ nImage                  │                     │
 │ -buttonimages          │ tabclosedisabled │ splitlayoutTabCloseDisab │ SplitlayoutTabCloseDisa │ Empty               │
 │                        │                  │ ledImage                 │ bledImage               │                     │
-│ -dockopts              │ -color           │ splitlayoutDockColor     │ SplitlayoutDockColor    │ #448aff             │
+│ -dockopts              │ -color           │ splitlayoutDockColor     │ SplitlayoutDockColor    │ theme               │
 │ -dockopts              │ -linewidth       │ splitlayoutDockLineWidth │ SplitlayoutDockLineWidt │ 3                   │
 │                        │                  │                          │ h                       │                     │
 │ -dockopts              │ -edgewidth       │ splitlayoutDockEdgeWidth │ SplitlayoutDockEdgeWidt │ 24                  │
@@ -2444,7 +2455,7 @@ set docking [$styled configure -dockopts]
 │ -protectlastpane       │                  │ splitlayoutProtectLastPa │ SplitlayoutProtectLastP │ false               │
 │                        │                  │ ne                       │ ane                     │                     │
 │ -sashpreview           │                  │ splitlayoutSashPreview   │ SplitlayoutSashPreview  │ window              │
-│ -sashpreviewopts       │ -color           │ splitlayoutSashPreviewCo │ SplitlayoutSashPreviewC │ #606060             │
+│ -sashpreviewopts       │ -color           │ splitlayoutSashPreviewCo │ SplitlayoutSashPreviewC │ theme               │
 │                        │                  │ lor                      │ olor                    │                     │
 │ -sashpreviewopts       │ -width           │ splitlayoutSashPreviewWi │ SplitlayoutSashPreviewW │ 3                   │
 │                        │                  │ dth                      │ idth                    │                     │
@@ -2492,11 +2503,11 @@ application calls option clear\&. The appearance dictionaries are accepted both 
 configure; an empty dictionary leaves current settings unchanged\&.
 .PP
 All dimensions are integer \fBscreen pixels\fP, from zero to 2147483647, without additional DPI scaling\&. Colors
-must be valid Tk colors\&. Preview line widths (-dockopts -linewidth and -sashpreviewopts -width) must be at
-least one\&.
+must be valid Tk colors unless the key accepts theme\&. Preview line widths (-dockopts -linewidth and
+-sashpreviewopts -width) must be at least one\&.
 .TP
 \(bu
--dockopts -color colors all docking preview rectangles\&. -linewidth controls the center-swap outline and sash insertion line; edge-preview bands use the corresponding detection width\&. Preview strokes are clipped to the region\&.
+-dockopts -color controls pane and tab previews\&. Both this color and -sashpreviewopts -color accept theme as described in \fIStyling panes and tab controls\fP\&. -linewidth controls the center-swap outline and sash insertion line; edge-preview bands use the corresponding detection width\&. Preview strokes are clipped to the region\&.
 .TP
 \(bu
 -outerwidth specifies the band inside the hull for docking beside the entire layout, capped at one eighth of each hull dimension\&. Zero disables outer docking zones\&.
@@ -2718,7 +2729,7 @@ Readable\&. Read-only hull class override; empty when the default ttk class is u
 Readable, writable\&. Hull cursor, delegated to the ttk frame\&.
 .TP
 -dockopts
-Readable, writable\&. Dictionary of docking preview and detection settings: -color, -linewidth, -edgewidth, -outerwidth, and -threshold\&. Defaults come from the Tk option database\&. Partial updates retain other keys\&.
+Readable, writable\&. Dictionary of docking preview and detection settings: -color, -linewidth, -edgewidth, -outerwidth, and -threshold\&. Defaults come from the Tk option database\&. Partial updates retain other keys\&. Set -color theme to follow SplitlayoutPreview\&.TFrame -background\&.
 .TP
 -draghandles
 Readable, writable\&. Boolean enabling manager-owned rectangular headers for every leaf; default false\&. Drag a grip to swap at a leaf center, move at an edge, or insert at a sash\&. Escape cancels; an outside drop undocks\&. Floating grips move and dock owned content\&. Disabling removes docked and floating grips without destroying content\&. This setting is independent of -opaqueresize and applies to future leaves as well\&.
@@ -2766,7 +2777,7 @@ Readable, writable\&. Minimum delay in milliseconds between live sash updates, f
 Readable, writable\&. Deferred sash preview: window, inline, or none; default window\&. Changing the value cancels an active deferred drag\&. Invalid values preserve the old value\&.
 .TP
 -sashpreviewopts
-Readable, writable\&. Dictionary of deferred sash preview settings: -color and -width\&. Applies to window and inline preview modes\&. Defaults come from the Tk option database\&. Partial updates retain other keys\&.
+Readable, writable\&. Dictionary of deferred sash preview settings: -color and -width\&. Applies to window and inline preview modes\&. Defaults come from the Tk option database\&. Partial updates retain other keys\&. Set -color theme to follow SplitlayoutPreview\&.TFrame -background\&.
 .TP
 -showstructure
 Readable, writable\&. Boolean showing an outline and inset around every split; default false\&. Appearance is set by -structureopts\&. Applies to existing and future splits\&. Changing it cancels active gestures, preserves content, and rebuilds geometry\&. During docking the receiving split outline is highlighted\&.

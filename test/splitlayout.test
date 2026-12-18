@@ -1816,7 +1816,9 @@ test splitlayout-resources-17.2 {resource table maps every key and fallback surv
         set defaults [$m configure -$group]
         dict for {key spec} $schema {
             set fallback [lindex $spec 2]
-            if {$fallback eq {theme}} {
+            if {($group in {dockopts sashpreviewopts}) && ($key eq {-color})} {
+                set fallback [expr {$group eq {dockopts} ? {#448aff} : {#606060}}]
+            } elseif {$fallback eq {theme}} {
                 set fallback [dict get [dict create -color #909090 -focuscolor #448aff -relief solid \
                         -separatorcolor {} -activecolor #448aff \
                         -background [ttk::style lookup Splitlayout.TFrame -background {} #d9d9d9]] $key]
@@ -8679,7 +8681,9 @@ test splitlayout-theme-64.8 {theme changes preserve the current receiving outlin
     ::sltest::resetResources
     ::sltest::usePaneTheme slLight
     ttk::style configure SplitlayoutStructure.TFrame -background ivory -bordercolor gray -activecolor blue
+    ttk::style configure SplitlayoutPreview.TFrame -background gold
     ttk::style theme settings slDark {
+        ttk::style configure SplitlayoutPreview.TFrame -background orange
         ttk::style configure SplitlayoutStructure.TFrame -background navy -bordercolor purple -activecolor cyan
     }
     lassign [::sltest::docksetup] m root a b
@@ -8688,21 +8692,23 @@ test splitlayout-theme-64.8 {theme changes preserve the current receiving outlin
     ::sltest::settle $border
 } -body {
     set grip [::sltest::dockstart $m $a [::sltest::point [$m widget $b]]]
-    set result [list [$border cget -highlightbackground]]
+    set overlay [lindex [dict get [::sltest::dockstate $m] overlays] 0]
+    set result [list [$border cget -highlightbackground] [$overlay cget -background]]
     ttk::style theme use slDark
     update
-    lappend result [$border cget -background] [$border cget -highlightbackground] [$border cget -highlightcolor]
+    lappend result [$overlay cget -background] [$border cget -background] [$border cget -highlightbackground] [$border cget -highlightcolor]
     event generate $grip <Escape>
     update
     lappend result [$border cget -highlightbackground] [grab current $m]
 } -cleanup {
     foreach name {slLight slDark} {
         ttk::style theme settings $name {
+            ttk::style configure SplitlayoutPreview.TFrame -background {}
             ttk::style configure SplitlayoutStructure.TFrame -background {} -bordercolor {} -activecolor {}
         }
     }
     ::sltest::restorePaneTheme $savedTheme
-} -result {blue navy cyan cyan purple {}}
+} -result {blue gold orange navy cyan cyan purple {}}
 
 test splitlayout-theme-64.9 {nested content backgrounds follow the style independently of borders and focus} -setup {
     set savedTheme [ttk::style theme use]
@@ -8790,6 +8796,106 @@ test splitlayout-theme-64.11 {floating borders retain the latest background for 
 } -cleanup {
     ::sltest::restorePaneTheme $savedTheme
 } -result {black orange navy navy orange white white orange}
+
+test splitlayout-theme-64.12 {nested preview defaults, resource precedence and independent theme resets} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    ttk::style configure SplitlayoutPreview.TFrame -background blue
+    set outer [::sltest::setup]
+    option add *splitlayoutDockColor red interactive
+    option add *splitlayoutSashPreviewColor green interactive
+    set inner [splitlayout [$outer frame [$outer root]].inner -sashpreviewopts {-color gold}]
+    pack $inner -expand 1 -fill both
+    ::sltest::settle $inner
+} -body {
+    set result {}
+    foreach m [list $outer $inner] {
+        lappend result [dict get [$m configure -dockopts] -color] [dict get [$m configure -sashpreviewopts] -color]
+    }
+    $inner configure -dockopts {-color theme}
+    ttk::style configure SplitlayoutPreview.TFrame -background cyan
+    update
+    lappend result [dict get [$outer configure -sashpreviewopts] -color] [dict get [$inner configure -dockopts] -color]            [dict get [$inner configure -sashpreviewopts] -color]
+    $inner configure -sashpreviewopts {-color theme}
+    ttk::style configure SplitlayoutPreview.TFrame -background {}
+    lappend result [dict get [$inner configure -dockopts] -color] [dict get [$inner configure -sashpreviewopts] -color]
+} -cleanup {
+    ttk::style configure SplitlayoutPreview.TFrame -background {}
+    ::sltest::restorePaneTheme $savedTheme
+} -result {blue blue red gold cyan cyan gold #448aff #606060}
+
+test splitlayout-theme-64.13 {visible Add pane strips track the style and preserve an explicit preview color} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    ttk::style configure SplitlayoutPreview.TFrame -background blue
+    set m [::sltest::setup -draghandles true]
+    set leaf [$m root]
+    set mark $m.addMark$leaf
+    set ns [info object namespace $m]
+} -body {
+    namespace eval $ns [list my DrawAddPreview $mark $leaf left]
+    set result [list [$mark cget -background]]
+    ttk::style configure SplitlayoutPreview.TFrame -background cyan
+    update
+    foreach strip [list $mark ${mark}Top ${mark}Right ${mark}Bottom] {
+        lappend result [$strip cget -background]
+    }
+    namespace eval $ns [list my ClearAddPreview $mark]
+    $m configure -dockopts {-color orange}
+    namespace eval $ns [list my DrawAddPreview $mark $leaf right]
+    ttk::style configure SplitlayoutPreview.TFrame -background green
+    update
+    lappend result [$mark cget -background]
+} -cleanup {
+    ttk::style configure SplitlayoutPreview.TFrame -background {}
+    ::sltest::restorePaneTheme $savedTheme
+} -result {blue cyan cyan cyan cyan orange}
+
+foreach mode {inline window} {
+    test splitlayout-theme-64.14-$mode {live preview edits preserve the deferred sash gesture} -setup {
+        set savedTheme [ttk::style theme use]
+        ::sltest::resetResources
+        ::sltest::usePaneTheme slLight
+        ttk::style configure SplitlayoutPreview.TFrame -background blue
+        set m [::sltest::setup -opaqueresize false -sashpreview $mode]
+        set root [$m root]
+        $m split $root
+        update
+    } -body {
+        ::sltest::gesture [$m panedwindow $root] 0 30
+        set proxy [dict get [set [info object namespace $m]::Drag] proxy]
+        set result [list [$proxy cget -background]]
+        ttk::style configure SplitlayoutPreview.TFrame -background cyan
+        update
+        lappend result [$proxy cget -background] [winfo ismapped $proxy]
+    } -cleanup {
+        ttk::style configure SplitlayoutPreview.TFrame -background {}
+        ::sltest::restorePaneTheme $savedTheme
+    } -result {blue cyan 1}
+}
+
+test splitlayout-theme-64.15 {tab insertion marker uses the docking preview color} -setup {
+    set savedTheme [ttk::style theme use]
+    ::sltest::resetResources
+    ::sltest::usePaneTheme slLight
+    ttk::style configure SplitlayoutPreview.TFrame -background blue
+    set m [::sltest::setup]
+    set a [$m addtab Alpha]
+    set b [$m addtab Bravo]
+    set book [winfo parent $a]
+    ::sltest::settle $m
+} -body {
+    ::sltest::dockevent $book <ButtonPress-1> [::sltest::tabpoint $book $a 0.5]
+    ::sltest::dockevent $book <B1-Motion> [::sltest::tabpoint $book $b 0.8]
+    set result [$book.orderMarker cget -background]
+    event generate $book <Escape>
+    set result
+} -cleanup {
+    ttk::style configure SplitlayoutPreview.TFrame -background {}
+    ::sltest::restorePaneTheme $savedTheme
+} -result blue
 
 test splitlayout-throttle-65.1 {live resize interval defaults, resources and validation} -setup {
     set m [::sltest::setup]
