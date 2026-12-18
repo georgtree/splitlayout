@@ -538,6 +538,55 @@ test splitlayout-query-6.8 {empty manager and invalid pane filters} -setup {
             [catch {$m panes -state "\{"}] [catch {$m panes -unknown 1}]
 } -cleanup {::sltest::cleanup} -result {{} 1 1 1 1}
 
+foreach mode {native independent} {
+    test splitlayout-query-6.9-$mode {tab resolves nested nodes across inactive pages and moves} -setup {
+        set m [::sltest::setup -tabmanagement $mode]
+        set home [$m addtab Plot]
+        set root [$m root $home]
+        lassign [$m split $root] group right
+        lassign [$m split $group] a b
+        set other [$m addtab Plot]
+        $m selecttab $other
+    } -body {
+        set result [lmap id [list $root $group $a] {
+            expr {[$m tab $id] eq $home}
+        }]
+        lappend result [expr {[$m selecttab] eq $other}]
+        $m move $a -right [$m root $other]
+        lappend result [expr {[$m tab $a] eq $other}] [expr {[$m tab $b] eq $home}]
+    } -cleanup {::sltest::cleanup} -result {1 1 1 1 1 1}
+}
+
+test splitlayout-query-6.10 {tab follows detached panes through empty pages and redocking} -setup {
+    set m [::sltest::setup -empty]
+    set home [$m addtab Home -empty]
+    set other [$m addtab Other -empty]
+    set leaf [$m addleaf $home]
+    set frame [$m frame $leaf]
+} -body {
+    set token [$m undock $leaf]
+    set result [list [$m root $home] [expr {[$m tab $token] eq $home}]]
+    $m hide $token
+    lappend result [expr {[$m tab $frame] eq $home}]
+    set token [$m show $frame -state floating]
+    set leaf [$m dock $token -tab $other]
+    lappend result [expr {[$m tab $leaf] eq $other}] [catch {$m tab $token}]
+} -cleanup {::sltest::cleanup} -result {{} 1 1 1 1}
+
+test splitlayout-query-6.11 {plain layouts validate identifiers and return no tab until the first addtab} -setup {
+    set m [::sltest::setup]
+    set root [$m root]
+    lassign [$m split $root] a b
+} -body {
+    set result [list [$m tab $root] [$m tab $a] [catch {$m tab missing}]]
+    set token [$m undock $a]
+    lappend result [$m tab $token]
+    set frame [$m hide $token]
+    lappend result [$m tab $frame]
+    set page [$m addtab Main]
+    lappend result [expr {[$m tab $b] eq $page}] [expr {[$m tab $frame] eq $page}] [catch {$m tab missing}]
+} -cleanup {::sltest::cleanup} -result {{} {} 1 {} {} 1 1 1}
+
 test splitlayout-lifetime-7.1 {object destruction destroys hull and cancels idle work} -setup {
     set m [::sltest::setup]
     $m split [$m root]
@@ -5715,6 +5764,7 @@ foreach {method phrase} {
     dock {Dock owned floating content}
     state {Return the layout state of a retained content frame}
     show {Restore a hidden content frame}
+    tab {Return the tab that owns a node or detached pane}
     panes {List pane identifiers by state and page}
     contents {List immediate application widgets in one pane or across the layout}
     split {Turn a leaf into a two-child split}

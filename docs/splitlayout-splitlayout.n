@@ -93,6 +93,8 @@ splitlayout - Commands in namespace splitlayout
 .br
 \fBSPLITLAYOUTOBJ swap\fP \fIa b\fP
 .br
+\fBSPLITLAYOUTOBJ tab\fP \fIid\fP
+.br
 \fBSPLITLAYOUTOBJ tabs\fP \fI\fP
 .br
 \fBSPLITLAYOUTOBJ tabscroll\fP \fIleft|right|up|down\fP
@@ -219,7 +221,8 @@ set widgetTree [\&.layout widgets]
 Use \fIpanes\fP to list every pane in the manager, including panes without application
 widgets\&. Docked leaf IDs come first in tab order and depth-first pane order, followed by floating tokens
 and then hidden frame paths, each in registration order\&. Pass these identifiers directly to
-\fIheader\fP to collect titles, or to \fIframe\fP for stable frame paths\&.
+\fIheader\fP to collect titles, to \fIframe\fP for stable frame paths,
+or to \fItab\fP for the owning page\&.
 .PP
 .RS 4n
 .nf
@@ -647,8 +650,15 @@ set transient [\&.layout addtab Transient]
 set ac [\&.layout addtab AC]
 set plot [lindex [\&.layout leaves [\&.layout root $transient]] 0]
 \&.layout move $plot -right [\&.layout root $ac]
+set page [\&.layout tab $plot]
+set title [\&.layout tabtitle $page]
 .fi
 .RE
+.PP
+\fItab\fP returns the page pathname without selecting it, even when several tabs share a
+title\&. Pass a leaf or split ID, a floating token or a hidden frame pathname\&. Floating and hidden panes
+report their remembered home page\&. In a plain layout the result is empty\&. For a widget inside a docked
+pane, use \fIlocate\fP to obtain its leaf ID first\&.
 .PP
 Commands accepting node IDs can operate across pages\&. With no node argument, \fItree\fP,
 \fIleaves\fP and \fIclear\fP apply to the selected page\&. Hidden and floating
@@ -2685,6 +2695,9 @@ Returns the layout state of a retained content frame\&. One of docked, floating 
 swap
 Exchanges the content frames assigned to two leaves\&.
 .TP
+tab
+Returns the tab that owns a node or detached pane\&. Page pathname accepted by \fItabtitle\fP and \fIselecttab\fP, or empty for a plain layout\&.
+.TP
 tabs
 Lists tab pathnames in notebook order\&. Empty for a plain layout\&.
 .TP
@@ -4101,6 +4114,34 @@ widget pathnames remain unchanged\&. Equal identifiers do nothing\&.
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBtab\fR (::splitlayout::splitlayout)
+.RE
+.PP
+Returns the tab that owns a node or detached pane\&.
+Page pathname accepted by \fItabtitle\fP and \fIselecttab\fP, or empty for a plain layout\&.
+.RS 4n
+\fBSPLITLAYOUTOBJ tab\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Docked leaf or split ID, floating token, or hidden frame pathname\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Floating and hidden panes use their remembered home tab\&. The lookup leaves the selected tab
+unchanged\&. Unknown identifiers raise an error, including in a plain layout\&.
+.PP
+\fBReturn value\fR
+.PP
+Returns the tab that owns a node or detached pane\&.
+Page pathname accepted by \fItabtitle\fP and \fIselecttab\fP, or empty for a plain layout\&.
 .PP
 .RS -4n
 \fBtabs\fR (::splitlayout::splitlayout)

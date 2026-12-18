@@ -384,7 +384,8 @@ namespace eval ::splitlayout {
         Use [panes][splitlayout.panes] to list every pane in the manager, including panes without application
         widgets. Docked leaf IDs come first in tab order and depth-first pane order, followed by floating tokens
         and then hidden frame paths, each in registration order. Pass these identifiers directly to
-        [header][splitlayout.header] to collect titles, or to [frame][splitlayout.frame] for stable frame paths.
+        [header][splitlayout.header] to collect titles, to [frame][splitlayout.frame] for stable frame paths,
+        or to [tab][splitlayout.tab] for the owning page.
 
         ```tcl
         set titles [lmap id [.layout panes] {
@@ -751,7 +752,14 @@ namespace eval ::splitlayout {
         set ac [.layout addtab AC]
         set plot [lindex [.layout leaves [.layout root $transient]] 0]
         .layout move $plot -right [.layout root $ac]
+        set page [.layout tab $plot]
+        set title [.layout tabtitle $page]
         ```
+
+        [tab][splitlayout.tab] returns the page pathname without selecting it, even when several tabs share a
+        title. Pass a leaf or split ID, a floating token or a hidden frame pathname. Floating and hidden panes
+        report their remembered home page. In a plain layout the result is empty. For a widget inside a docked
+        pane, use [locate][splitlayout.locate] to obtain its leaf ID first.
 
         Commands accepting node IDs can operate across pages. With no node argument, [tree][splitlayout.tree],
         [leaves][splitlayout.leaves] and [clear][splitlayout.clear] apply to the selected page. Hidden and floating
@@ -3332,6 +3340,24 @@ oo::configurable create ::splitlayout::splitlayout {
         }
         return {}
     }
+    method tab {args} {
+        # Returns the tab that owns a node or detached pane.
+        #  id - Docked leaf or split ID, floating token, or hidden frame pathname.
+        #
+        # Floating and hidden panes use their remembered home tab. The lookup leaves the selected tab
+        # unchanged. Unknown identifiers raise an error, including in a plain layout.
+        #
+        # Returns: Page pathname accepted by [tabtitle] and [selecttab], or empty for a plain layout.
+        # Synopsis: id
+        argparse -pfirst -help {Return the tab that owns a node or detached pane} {
+            {id -help {Docked leaf or split ID, floating token, or hidden frame pathname}}
+        }
+        set page [my PanePage $id]
+        if {$Book eq {}} {
+            return {}
+        }
+        return $page
+    }
     method tabtitle {args} {
         # Queries or sets a notebook tab label.
         #  tab - Page returned by addtab.
@@ -4152,14 +4178,7 @@ oo::configurable create ::splitlayout::splitlayout {
             set NodeRules $nodes
             set ContentRules $contents
             if {$Book ne {}} {
-                if {[dict exists $Floating $id]} {
-                    set page [dict get $Floating $id placement page]
-                } elseif {[dict exists $Hidden $id]} {
-                    set page [dict get $Hidden $id page]
-                } else {
-                    set page [my NodePage $id]
-                }
-                dict set DirtyTabClose $page 1
+                dict set DirtyTabClose [my PanePage $id] 1
             }
             my RefreshHeaders
         }
@@ -6277,6 +6296,18 @@ oo::configurable create ::splitlayout::splitlayout {
             set id $parent
         }
         return [my PageOfRoot $id]
+    }
+    method PanePage {id} {
+        # Resolves a node or detached pane to its current or remembered page.
+        #  id - Docked node ID, floating token, or hidden frame pathname.
+        # Returns: Owning page, including the hull for a plain layout.
+        if {[dict exists $Floating $id]} {
+            return [dict get $Floating $id placement page]
+        }
+        if {[dict exists $Hidden $id]} {
+            return [dict get $Hidden $id page]
+        }
+        return [my NodePage [my Check $id]]
     }
     method CheckEmptyTab {page} {
         # Require the plain layout or an owned page with no current tree.
